@@ -5,7 +5,7 @@
 #   pip freeze --exclude-editable | grep -v psycopg2-binary
 
 amqp==5.4.2
-babel==2.18.0
+babel==2.19.0
 baseplate @ git+https://github.com/TechIdiots-LLC/tippr-baseplate.py.git@7f57e13a8f1016f57e8dc8d59059fa8fc2f96d9c
 bcrypt==5.0.0
 beautifulsoup4==4.15.0
