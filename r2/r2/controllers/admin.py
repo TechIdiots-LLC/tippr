@@ -328,11 +328,13 @@ class AdminToolController(TipprController):
                                                   bot)).render()
 
     @validate(VAdmin(), task=nop("task"), ref=nop("ref"),
-              outcome=nop("outcome"))
-    def GET_llm(self, task, ref, outcome):
+              outcome=nop("outcome"), before=VInt("before", min=1))
+    def GET_llm(self, task, ref, outcome, before):
         """Model servers, the tasks that use them and their recent calls
-        (r2.lib.llm), the calls narrowed by task, ref and outcome."""
-        return AdminPage(content=AdminLLM(task, ref, outcome)).render()
+        (r2.lib.llm), the calls narrowed by task, ref and outcome, a page
+        at a time (before: older than that call)."""
+        return AdminPage(content=AdminLLM(task, ref, outcome,
+                                          before)).render()
 
     @validate(VAdmin(), task=nop("task"), ref=nop("ref"),
               outcome=nop("outcome"), days=VInt("days", min=1, max=365))

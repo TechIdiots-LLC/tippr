@@ -4682,8 +4682,11 @@ class AdminAntispam(Templated):
 
 class AdminLLM(Templated):
     """/admin/llm (r2.lib.llm): model servers, which task uses which, and
-    the recent calls, narrowed by task, ref (e.g. "feed:12") and outcome."""
-    def __init__(self, task=None, ref=None, outcome=None):
+    the recent calls, narrowed by task, ref (e.g. "feed:12") and outcome,
+    PAGE_SIZE at a time (before: older than that call id)."""
+    PAGE_SIZE = 50
+
+    def __init__(self, task=None, ref=None, outcome=None, before=None):
         from r2.lib import llm
         self.task = task if task in llm.TASKS else ""
         self.ref = (ref or "").strip()[:100]
@@ -4705,8 +4708,14 @@ class AdminLLM(Templated):
         self.summary_days = 7
         self.summary = llm.summary(self.summary_days, self.task or None,
                                    self.ref or None)
-        self.calls = llm.recent(self.task or None, self.ref or None,
-                                self.outcome or None)
+        self.before = before or None
+        calls = llm.recent(self.task or None, self.ref or None,
+                           self.outcome or None, limit=self.PAGE_SIZE + 1,
+                           before=self.before)
+        self.calls = calls[:self.PAGE_SIZE]
+        # the next page starts after the last call shown
+        self.older = (self.calls[-1]["id"]
+                      if len(calls) > self.PAGE_SIZE else None)
         # what the calls were about: {link id or ref: its address}
         self.permalinks = llm.permalinks(self.calls)
         self.outcome_names = llm.OUTCOMES
@@ -4714,7 +4723,9 @@ class AdminLLM(Templated):
 
     def link(self, **changes):
         from urllib.parse import urlencode
-        params = dict(task=self.task, ref=self.ref, outcome=self.outcome)
+        # (a filter starts again from the newest: before only if given)
+        params = dict(task=self.task, ref=self.ref, outcome=self.outcome,
+                      before="")
         params.update(changes)
         query = urlencode({k: v for k, v in params.items() if v})
         return "/admin/llm" + ("?" + query if query else "")

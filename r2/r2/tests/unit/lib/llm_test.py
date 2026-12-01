@@ -164,3 +164,35 @@ class TestExport(TipprTestCase):
             {"role": "system", "content": "Sort."},
             {"role": "user", "content": "Item"}]),
             "[system]\nSort.\n\n[user]\nItem")
+
+
+class TestCallPages(TipprTestCase):
+    def page(self, n, before=None):
+        from r2.lib.pages import AdminLLM
+        rows = [dict(id=100 - i, ref=None, link_id=None) for i in range(n)]
+        with patch.object(llm, "servers", return_value=[]), \
+                patch.object(llm, "task_settings",
+                             return_value={"server": "", "mode": "advise"}), \
+                patch.object(llm, "summary", return_value={}), \
+                patch.object(llm, "permalinks", return_value={}), \
+                patch.object(llm, "recent", return_value=rows) as recent:
+            page = AdminLLM(task="spam", before=before)
+        return page, recent
+
+    def test_full_page_has_older(self):
+        size = 50
+        page, recent = self.page(size + 1, before=200)
+        self.assertEqual(recent.call_args[1]["limit"], size + 1)
+        self.assertEqual(recent.call_args[1]["before"], 200)
+        self.assertEqual(len(page.calls), size)
+        self.assertEqual(page.older, page.calls[-1]["id"])
+        self.assertEqual(page.link(before=page.older),
+                         "/admin/llm?task=spam&before=%d" % page.older)
+        # (a filter starts from the newest again)
+        self.assertEqual(page.link(outcome="error"),
+                         "/admin/llm?task=spam&outcome=error")
+        self.assertEqual(page.export_link(), "/admin/llm/export?task=spam")
+
+    def test_last_page(self):
+        page, _ = self.page(3)
+        self.assertIsNone(page.older)

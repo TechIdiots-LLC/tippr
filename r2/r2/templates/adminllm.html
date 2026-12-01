@@ -271,4 +271,17 @@
 %else:
   <p>${_("No calls.")}</p>
 %endif
+%if thing.before or thing.older:
+  <p class="admin-llm-pages">
+    %if thing.before:
+      <a href="${thing.link()}">${_("« newest calls")}</a>
+    %endif
+    %if thing.before and thing.older:
+      ·
+    %endif
+    %if thing.older:
+      <a href="${thing.link(before=thing.older)}">${_("older calls »")}</a>
+    %endif
+  </p>
+%endif
 </div>

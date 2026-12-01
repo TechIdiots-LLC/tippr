@@ -453,8 +453,13 @@ def test_server(server):
 # The log
 ###############################################################################
 
-def recent(task=None, ref=None, outcome=None, limit=100, since=None):
-    query = sa.select(calls).order_by(calls.c.started.desc()).limit(limit)
+def recent(task=None, ref=None, outcome=None, limit=100, since=None,
+           before=None):
+    """The calls, newest logged first; before: only those older than that
+    call id (the next page)."""
+    query = sa.select(calls).order_by(calls.c.id.desc()).limit(limit)
+    if before:
+        query = query.where(calls.c.id < before)
     if task:
         query = query.where(calls.c.task == task)
     if ref:
