@@ -502,9 +502,29 @@ def permalinks(rows, full=False):
 
 EXPORT_LIMIT = 20000
 EXPORT_COLUMNS = (
-    "started", "task", "ref", "subject", "outcome", "flags", "note", "link",
-    "model", "server", "ms", "prompt_tokens", "answer_tokens", "error",
-    "request", "answer", "thinking")
+    "started", "task", "ref", "feed", "subject", "outcome", "flags", "note",
+    "link", "model", "server", "ms", "prompt_tokens", "answer_tokens",
+    "error", "request", "answer", "thinking")
+
+
+def feed_names(rows):
+    """{"feed:id": "its title (/v/its vault)"} for the calls about feeds."""
+    from r2.lib import feeds
+    from r2.models import Vault
+    ids = {int(r["ref"][5:]) for r in rows
+           if (r["ref"] or "").startswith("feed:") and r["ref"][5:].isdigit()}
+    if not ids:
+        return {}
+    found = [f for f in feeds.all_feeds() if f["id"] in ids]
+    vaults = Vault._byID(list({f["vault_id"] for f in found}), data=True,
+                         return_dict=True, ignore_missing=True)
+    names = {}
+    for f in found:
+        vault = vaults.get(f["vault_id"])
+        names["feed:%d" % f["id"]] = "%s%s" % (
+            f["feed_title"] or f["url"],
+            " (/v/%s)" % vault.name if vault else "")
+    return names
 
 
 def export(task=None, ref=None, outcome=None, days=None):
@@ -517,12 +537,13 @@ def export(task=None, ref=None, outcome=None, days=None):
     since = _now() - timedelta(days=days) if days else None
     rows = recent(task, ref, outcome, limit=EXPORT_LIMIT, since=since)
     links = permalinks(rows, full=True)
+    feeds = feed_names(rows)
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(EXPORT_COLUMNS)
     for r in rows:
         link = links.get(r["link_id"] or r["ref"]) or ""
-        values = dict(r, link=link,
+        values = dict(r, link=link, feed=feeds.get(r["ref"], ""),
                       started=r["started"].astimezone(
                           timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
         writer.writerow([_safe("" if values[c] is None else str(values[c]))

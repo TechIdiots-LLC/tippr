@@ -204,7 +204,10 @@
       <a href="${thing.link(task=name)}" class="${'selected' if thing.task == name else ''}">${_(thing.task_names[name])}</a> ·
     %endfor
   %endif
-  %if thing.ref:
+  %if thing.ref in thing.feeds:
+    ${_("about the feed %(name)s") % dict(name=thing.feeds[thing.ref]['name'])}
+    (<a href="${thing.feeds[thing.ref]['edit']}">${_("edit the feed")}</a>) ·
+  %elif thing.ref:
     ${_("about %(ref)s") % dict(ref=thing.ref)} ·
   %endif
   %if thing.outcome:
@@ -225,7 +228,15 @@
           <br><small>${_(thing.task_names.get(r['task'], r['task']))}</small></td>
         <td>
           ${r['subject'] or ''}
-          %if r['ref']:
+          <% feed = thing.feeds.get(r['ref']) %>
+          %if feed:
+            <br><small>${_("feed:")} <strong>${feed['name']}</strong>
+              %if feed['vault']:
+                (/v/${feed['vault']})
+              %endif
+              · <a href="${feed['edit']}">${_("edit the feed")}</a>
+              · <a href="${thing.link(ref=r['ref'], outcome='')}">${_("its calls")}</a></small>
+          %elif r['ref']:
             <br><small><a href="${thing.link(ref=r['ref'], outcome='')}">${r['ref']}</a></small>
           %endif
           <details><summary><small>${_("what the model was sent")}</small></summary>

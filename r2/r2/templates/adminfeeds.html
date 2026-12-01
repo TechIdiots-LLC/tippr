@@ -299,7 +299,7 @@
         vault_name = f['vault_name']
         bot_name = f['bot_name']
       %>
-      <tr class="${'' if f['enabled'] else 'admin-feed-disabled'}">
+      <tr id="feed-${f['id']}" class="${'' if f['enabled'] else 'admin-feed-disabled'}${' admin-feed-picked' if f['id'] == thing.edit else ''}">
         <td>
           %if f['feed_title']:
             <strong>${f['feed_title']}</strong><br>
@@ -423,7 +423,7 @@
             ${action(f['id'], 'enable', _('resume'))}
           %endif
           <button type="button" class="btn admin-feed-edit-toggle"
-                  aria-expanded="false" aria-controls="admin-feed-edit-${f['id']}"
+                  aria-expanded="${'true' if f['id'] == thing.edit else 'false'}" aria-controls="admin-feed-edit-${f['id']}"
                   onclick="var row = document.getElementById('admin-feed-edit-${f['id']}'); row.hidden = !row.hidden; this.setAttribute('aria-expanded', String(!row.hidden));">${_("edit")}</button>
           <button type="button" class="btn admin-feed-edit-toggle"
                   aria-expanded="false" aria-controls="admin-feed-delete-${f['id']}"
@@ -434,7 +434,7 @@
       </tr>
       ## its settings, under it the width of the table: the address, the
       ## vault it posts to, the bot, how often, the labels
-      <tr class="admin-feed-edit-row" id="admin-feed-edit-${f['id']}" hidden>
+      <tr class="admin-feed-edit-row" id="admin-feed-edit-${f['id']}" ${'' if f['id'] == thing.edit else 'hidden'}>
         <td colspan="10">
           ${feed_form('edit', f, vault_name, bot_name)}
           <p><small>${_("Changing the vault moves where new items go; posts already made stay where they are.")}</small></p>

@@ -196,3 +196,27 @@ class TestCallPages(TipprTestCase):
     def test_last_page(self):
         page, _ = self.page(3)
         self.assertIsNone(page.older)
+
+
+class TestFeedLinks(TipprTestCase):
+    def test_calls_name_their_feeds(self):
+        from types import SimpleNamespace
+        from r2.lib import feeds
+        from r2.lib.pages import AdminLLM
+        from r2.models import Vault
+        rows = [dict(id=12, feed_title="Hackaday", url="https://h.example/",
+                     vault_id=5),
+                dict(id=13, feed_title=None, url="https://x.example/",
+                     vault_id=6)]
+        refs = [dict(ref="feed:12"), dict(ref="feed:13"), dict(ref="t3_a"),
+                dict(ref=None)]
+        with patch.object(feeds, "all_feeds", return_value=rows), \
+                patch.object(Vault, "_byID", return_value={
+                    5: SimpleNamespace(name="electronics")}):
+            names = llm.feed_names(refs)
+            page_feeds = AdminLLM._feeds([r["ref"] for r in refs])
+        self.assertEqual(names, {"feed:12": "Hackaday (/v/electronics)",
+                                 "feed:13": "https://x.example/"})
+        self.assertEqual(page_feeds["feed:12"]["edit"],
+                         "/admin/feeds?edit=12#feed-12")
+        self.assertEqual(page_feeds["feed:13"]["vault"], "")

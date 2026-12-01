@@ -4192,7 +4192,9 @@ class AdminFeeds(Templated, FeedView):
     """Feeds posted to vaults by bot accounts (r2.lib.feeds), searched,
     filtered and sorted by the page's query (r2.lib.feed_view)."""
     def __init__(self, q="", vault="", bot="", status="all", sort=None,
-                 order=None):
+                 order=None, edit=None):
+        # a feed to show with its edit form open (/admin/feeds?edit=id)
+        self.edit = edit
         from r2.lib import feeds
         everything = feeds.all_feeds()
         vault_ids = {f["vault_id"] for f in everything}
@@ -4721,6 +4723,9 @@ class AdminLLM(Templated):
                       if len(calls) > self.PAGE_SIZE else None)
         # what the calls were about: {link id or ref: its address}
         self.permalinks = llm.permalinks(self.calls)
+        # the feeds the calls (and ref) are about: {"feed:12": its row}
+        self.feeds = self._feeds([r["ref"] for r in self.calls]
+                                 + [self.ref])
         self.outcome_names = llm.OUTCOMES
         Templated.__init__(self)
 
@@ -4732,6 +4737,27 @@ class AdminLLM(Templated):
         params.update(changes)
         query = urlencode({k: v for k, v in params.items() if v})
         return "/admin/llm" + ("?" + query if query else "")
+
+    @staticmethod
+    def _feeds(refs):
+        """{"feed:id": the feed, with name (its title or address), vault
+        and edit (its row on /admin/feeds, edit form open)}."""
+        from r2.lib import feeds
+        ids = {int(ref[5:]) for ref in refs
+               if ref and ref.startswith("feed:") and ref[5:].isdigit()}
+        if not ids:
+            return {}
+        rows = [f for f in feeds.all_feeds() if f["id"] in ids]
+        vaults = Vault._byID(list({f["vault_id"] for f in rows}), data=True,
+                             return_dict=True, ignore_missing=True)
+        found = {}
+        for f in rows:
+            vault = vaults.get(f["vault_id"])
+            found["feed:%d" % f["id"]] = dict(
+                f, name=f["feed_title"] or f["url"],
+                vault=vault.name if vault else "",
+                edit="/admin/feeds?edit=%d#feed-%d" % (f["id"], f["id"]))
+        return found
 
     def export_link(self):
         """The calls in this view as a CSV (GET_llm_export)."""

@@ -354,12 +354,14 @@ class AdminToolController(TipprController):
         return "﻿" + text
 
     @validate(VAdmin(), q=nop("q"), vault=nop("vault"), bot=nop("bot"),
-              status=nop("status"), sort=nop("sort"), order=nop("order"))
-    def GET_feeds(self, q, vault, bot, status, sort, order):
+              status=nop("status"), sort=nop("sort"), order=nop("order"),
+              edit=VInt("edit", min=1))
+    def GET_feeds(self, q, vault, bot, status, sort, order, edit):
         """Feeds posted to vaults by bot accounts (r2.lib.feeds): searched,
-        filtered and sorted by the query (AdminFeeds)."""
+        filtered and sorted by the query (AdminFeeds), with edit's form
+        open."""
         return AdminPage(content=AdminFeeds(q, vault, bot, status, sort,
-                                            order)).render()
+                                            order, edit)).render()
 
     @validate(VAdmin(), q=nop("q"), vault=nop("vault"), bot=nop("bot"),
               status=nop("status"), sort=nop("sort"), order=nop("order"))
