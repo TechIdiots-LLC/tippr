@@ -129,3 +129,94 @@ class TestChat(TipprTestCase):
         with self.assertRaises(llm.LLMError):
             llm.chat(server(), [{"role": "user", "content": "x"}],
                      images=[b"x"])
+
+
+class TestExport(TipprTestCase):
+    def test_csv(self):
+        import csv
+        import io
+        from datetime import datetime, timezone
+        row = dict(id=1, task="spam", server="text", model="gpt-oss:20b",
+                   started=datetime(2026, 12, 1, 12, 30, tzinfo=timezone.utc),
+                   ms=1500, prompt_tokens=300, answer_tokens=50, ref="t3_a",
+                   subject="=HYPERLINK(\"x\")", request="[system]\nCheck.\n\n[user]\nhi",
+                   answer='{"spam": true}', thinking="hmm", error=None,
+                   outcome="spam_marked", note="a shop", link_id=10,
+                   flags="spam, removed")
+        with patch.object(llm, "recent", return_value=[row]) as recent, \
+                patch.object(llm, "permalinks",
+                             return_value={10: "https://tippr.test/v/a/1"}):
+            text = llm.export(task="spam", days=7)
+        self.assertEqual(recent.call_args[0][:3], ("spam", None, None))
+        self.assertIsNotNone(recent.call_args[1]["since"])
+        rows = list(csv.reader(io.StringIO(text)))
+        self.assertEqual(tuple(rows[0]), llm.EXPORT_COLUMNS)
+        got = dict(zip(rows[0], rows[1]))
+        self.assertEqual(got["started"], "2026-12-01 12:30:00")
+        self.assertEqual(got["link"], "https://tippr.test/v/a/1")
+        # (a member's text can't run as a spreadsheet formula)
+        self.assertEqual(got["subject"], "'=HYPERLINK(\"x\")")
+        self.assertEqual(got["error"], "")
+        self.assertEqual(got["request"], "[system]\nCheck.\n\n[user]\nhi")
+
+    def test_prompt_text(self):
+        self.assertEqual(llm.prompt_text([
+            {"role": "system", "content": "Sort."},
+            {"role": "user", "content": "Item"}]),
+            "[system]\nSort.\n\n[user]\nItem")
+
+
+class TestCallPages(TipprTestCase):
+    def page(self, n, before=None):
+        from r2.lib.pages import AdminLLM
+        rows = [dict(id=100 - i, ref=None, link_id=None) for i in range(n)]
+        with patch.object(llm, "servers", return_value=[]), \
+                patch.object(llm, "task_settings",
+                             return_value={"server": "", "mode": "advise"}), \
+                patch.object(llm, "summary", return_value={}), \
+                patch.object(llm, "permalinks", return_value={}), \
+                patch.object(llm, "recent", return_value=rows) as recent:
+            page = AdminLLM(task="spam", before=before)
+        return page, recent
+
+    def test_full_page_has_older(self):
+        size = 50
+        page, recent = self.page(size + 1, before=200)
+        self.assertEqual(recent.call_args[1]["limit"], size + 1)
+        self.assertEqual(recent.call_args[1]["before"], 200)
+        self.assertEqual(len(page.calls), size)
+        self.assertEqual(page.older, page.calls[-1]["id"])
+        self.assertEqual(page.link(before=page.older),
+                         "/admin/llm?task=spam&before=%d" % page.older)
+        # (a filter starts from the newest again)
+        self.assertEqual(page.link(outcome="error"),
+                         "/admin/llm?task=spam&outcome=error")
+        self.assertEqual(page.export_link(), "/admin/llm/export?task=spam")
+
+    def test_last_page(self):
+        page, _ = self.page(3)
+        self.assertIsNone(page.older)
+
+
+class TestFeedLinks(TipprTestCase):
+    def test_calls_name_their_feeds(self):
+        from types import SimpleNamespace
+        from r2.lib import feeds
+        from r2.lib.pages import AdminLLM
+        from r2.models import Vault
+        rows = [dict(id=12, feed_title="Hackaday", url="https://h.example/",
+                     vault_id=5),
+                dict(id=13, feed_title=None, url="https://x.example/",
+                     vault_id=6)]
+        refs = [dict(ref="feed:12"), dict(ref="feed:13"), dict(ref="t3_a"),
+                dict(ref=None)]
+        with patch.object(feeds, "all_feeds", return_value=rows), \
+                patch.object(Vault, "_byID", return_value={
+                    5: SimpleNamespace(name="electronics")}):
+            names = llm.feed_names(refs)
+            page_feeds = AdminLLM._feeds([r["ref"] for r in refs])
+        self.assertEqual(names, {"feed:12": "Hackaday (/v/electronics)",
+                                 "feed:13": "https://x.example/"})
+        self.assertEqual(page_feeds["feed:12"]["edit"],
+                         "/admin/feeds?edit=12#feed-12")
+        self.assertEqual(page_feeds["feed:13"]["vault"], "")

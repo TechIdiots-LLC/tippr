@@ -28,7 +28,7 @@ import json
 import re
 import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import requests
 import sqlalchemy as sa
@@ -43,7 +43,7 @@ KEEP_DAYS = 30
 CONNECT_TIMEOUT = 5
 DEFAULT_TIMEOUT = 60
 MAX_TIMEOUT = 600
-MAX_KEPT_TEXT = 8000
+MAX_KEPT_TEXT = 20000
 
 # task -> its name on /admin/llm
 TASKS = {
@@ -368,6 +368,12 @@ def _kept(text):
     return text[:MAX_KEPT_TEXT] if text else text
 
 
+def prompt_text(messages):
+    """The whole prompt as kept in the log: each message under its role."""
+    return "\n\n".join("[%s]\n%s" % (m["role"], m["content"])
+                       for m in messages)
+
+
 def ask(task, messages, schema=None, images=None, ref=None, subject=None):
     """chat() with the task's server, kept in the log. Returns (the answer,
     the log entry's id, for finish()). Raises LLMError when the task is
@@ -377,7 +383,7 @@ def ask(task, messages, schema=None, images=None, ref=None, subject=None):
         raise LLMError("no server is set for this task")
     row = dict(task=task, server=server["name"], model=server["model"],
                started=_now(), ref=ref, subject=_kept(subject),
-               request=_kept(messages[-1]["content"]))
+               request=_kept(prompt_text(messages)))
     try:
         result = chat(server, messages, schema, images)
     except LLMError as e:
@@ -447,16 +453,102 @@ def test_server(server):
 # The log
 ###############################################################################
 
-def recent(task=None, ref=None, outcome=None, limit=100):
-    query = sa.select(calls).order_by(calls.c.started.desc()).limit(limit)
+def recent(task=None, ref=None, outcome=None, limit=100, since=None,
+           before=None):
+    """The calls, newest logged first; before: only those older than that
+    call id (the next page)."""
+    query = sa.select(calls).order_by(calls.c.id.desc()).limit(limit)
+    if before:
+        query = query.where(calls.c.id < before)
     if task:
         query = query.where(calls.c.task == task)
     if ref:
         query = query.where(calls.c.ref == ref)
     if outcome:
         query = query.where(calls.c.outcome == outcome)
+    if since:
+        query = query.where(calls.c.started >= since)
     with ENGINE.connect() as conn:
         return [dict(r) for r in conn.execute(query).mappings()]
+
+
+def permalinks(rows, full=False):
+    """{link id or ref: the address of what each call was about}: its post
+    (link_id), the post or comment it names (ref t3_/t1_), or its ticket.
+    full: with the site's domain, for use outside the site."""
+    from r2.models import Link
+    found = {}
+    link_ids = list({r["link_id"] for r in rows if r["link_id"]})
+    for link in (Link._byID(link_ids, data=True, return_dict=False,
+                            ignore_missing=True) if link_ids else []):
+        found[link._id] = link.make_permalink_slow(force_domain=full)
+    names = list({r["ref"] for r in rows
+                  if r["ref"] and r["ref"].startswith(("t1_", "t3_"))})
+    if names:
+        from r2.lib.db.thing import Thing
+        things = Thing._by_fullname(names, data=True, return_dict=True,
+                                    ignore_missing=True)
+        for name, thing in things.items():
+            try:
+                found[name] = thing.make_permalink_slow(force_domain=full)
+            except Exception:
+                g.log.exception("llm: no address for %s", name)
+    site = ("https://%s" % g.domain) if full else ""
+    for r in rows:
+        if (r["ref"] or "").startswith("ticket:"):
+            found[r["ref"]] = "%s/admin/support/%s" % (site, r["ref"][7:])
+    return found
+
+
+EXPORT_LIMIT = 20000
+EXPORT_COLUMNS = (
+    "started", "task", "ref", "feed", "subject", "outcome", "flags", "note",
+    "link", "model", "server", "ms", "prompt_tokens", "answer_tokens",
+    "error", "request", "answer", "thinking")
+
+
+def feed_names(rows):
+    """{"feed:id": "its title (/v/its vault)"} for the calls about feeds."""
+    from r2.lib import feeds
+    from r2.models import Vault
+    ids = {int(r["ref"][5:]) for r in rows
+           if (r["ref"] or "").startswith("feed:") and r["ref"][5:].isdigit()}
+    if not ids:
+        return {}
+    found = [f for f in feeds.all_feeds() if f["id"] in ids]
+    vaults = Vault._byID(list({f["vault_id"] for f in found}), data=True,
+                         return_dict=True, ignore_missing=True)
+    names = {}
+    for f in found:
+        vault = vaults.get(f["vault_id"])
+        names["feed:%d" % f["id"]] = "%s%s" % (
+            f["feed_title"] or f["url"],
+            " (/v/%s)" % vault.name if vault else "")
+    return names
+
+
+def export(task=None, ref=None, outcome=None, days=None):
+    """The calls as a CSV (newest first), narrowed like /admin/llm, for
+    reading in a spreadsheet or handing to someone to judge the answers."""
+    import csv
+    import io
+
+    from r2.lib.vault_list import _safe
+    since = _now() - timedelta(days=days) if days else None
+    rows = recent(task, ref, outcome, limit=EXPORT_LIMIT, since=since)
+    links = permalinks(rows, full=True)
+    feeds = feed_names(rows)
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow(EXPORT_COLUMNS)
+    for r in rows:
+        link = links.get(r["link_id"] or r["ref"]) or ""
+        values = dict(r, link=link, feed=feeds.get(r["ref"], ""),
+                      started=r["started"].astimezone(
+                          timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+        writer.writerow([_safe("" if values[c] is None else str(values[c]))
+                         for c in EXPORT_COLUMNS])
+    return out.getvalue()
 
 
 def latest(task, ref_prefix, answered=True):

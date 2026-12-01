@@ -107,6 +107,10 @@
             <span class="error">${_("The feed items task has no model server yet (/admin/llm), so items go to this vault, posted as set here.")}</span>
           %endif
           </small></td></tr>
+      <tr><th>${_("note to the model")}</th>
+        <td><textarea name="ai_note" rows="2" cols="60" maxlength="500"
+                      placeholder="${_('e.g. Recipes with meat never go to plantbased; sponsored posts never fit.')}">${(feed.get('ai_note') or '') if feed else ''}</textarea>
+          <br><small>${_("Guidance about this feed's items, beyond the vaults' descriptions, sent with each item it sorts or checks for NSFW, and with its review. Up to 500 characters.")}</small></td></tr>
     </table>
     <button class="btn" type="submit">${_("add the feed") if what == 'add' else _("save")}</button>
     <span class="status"></span>
@@ -146,16 +150,20 @@
       <input type="hidden" name="${name}" value="${getattr(thing, name)}">
     %endfor
     <p><small>
-      ${_("One feed per line: the vault and the address, then, if you like, a [title prefix], nsfw, ai:human, ai:assisted or ai:generated, bot:name, every:minutes and paused, separated by tabs or spaces; for a model to sort its items, sort:vault+vault, and sort-mode:act and sort-none:skip to go past advising; nsfw-check:advise or nsfw-check:act for it to say which are NSFW. A line without a vault uses the vault of the line above; lines starting with # are skipped.")}
-      ${_("The feeds aren't fetched here, so an address that isn't a feed shows as an error after its first check.")}
+      ${_("A CSV as the export writes it, like the vaults' on /admin/vaults: a header row, then one feed a row, with the columns %(columns)s, and yes or no for nsfw and paused. A column left out isn't touched, so a file can be just vault, url and the column to change; a blank cell clears a setting that can be empty, and leaves the bot and interval as they are. The export's last columns (%(info)s) are there to read and an import ignores them.") % dict(columns=", ".join(thing.csv_columns), info=", ".join(thing.info_columns))}
     </small></p>
-    <p><input type="file" name="file" accept=".txt,.tsv,text/plain"></p>
+    <details><summary><small>${_("The older list of lines still imports")}</small></summary>
+    <p><small>
+      ${_("One feed per line: the vault and the address, then, if you like, a [title prefix], nsfw, ai:human, ai:assisted or ai:generated, bot:name, every:minutes and paused, separated by tabs or spaces; for a model to sort its items, sort:vault+vault, and sort-mode:act and sort-none:skip to go past advising; nsfw-check:advise or nsfw-check:act for it to say which are NSFW. A line without a vault uses the vault of the line above; lines starting with # are skipped.")}
+    </small></p></details>
+    <p><small>${_("The feeds aren't fetched here, so an address that isn't a feed shows as an error after its first check.")}</small></p>
+    <p><input type="file" name="file" accept=".csv,.txt,.tsv,text/csv,text/plain"></p>
     <p><textarea name="list" rows="8" spellcheck="false" wrap="off"
-                 placeholder="/v/news&#9;[BBC]&#9;https://feeds.bbci.co.uk/news/rss.xml&#9;bot:news_bot&#9;every:60">${bulk.get('text', '')}</textarea></p>
-    <p><label>${_("Lines without bot: are posted by")}
+                 placeholder="vault,url,title_prefix,bot,every&#10;news,https://feeds.bbci.co.uk/news/rss.xml,[BBC],news_bot,60">${bulk.get('text', '')}</textarea></p>
+    <p><label>${_("Feeds without a bot are posted by")}
       <input type="text" name="default_bot" size="20" value="${bulk.get('default_bot') or 'news_bot'}"></label></p>
     <p><label><input type="checkbox" name="update" ${'checked' if bulk.get('update') else ''}>
-      ${_("Change feeds already on that vault to match their lines (prefix, NSFW, AI label, the model's checks and paused as the line has them; bot and interval if it names them). Otherwise they're left alone.")}</label></p>
+      ${_("Change feeds already on that vault to match their rows (each setting the file has a column for; in a list of lines, the prefix, NSFW, AI label, model's checks and paused as the line has them, and the bot and interval if it names them). Otherwise they're left alone.")}</label></p>
     %if thing.total:
       <p><label><input type="checkbox" name="remove" ${'checked' if bulk.get('remove') else ''}>
         %if thing.filtered:
@@ -188,8 +196,9 @@
         no_bot=_("no bot named"),
         bad_bot=_("not a valid username for the bot"),
         bot_suspended=_("that account is suspended or deleted"),
-        no_such_sort_vault=_("no such vault after sort:"),
-        sort_ai_label=_("a vault after sort: doesn't accept this AI label"))
+        no_such_sort_vault=_("no such vault among the other vaults to sort into"),
+        sort_ai_label=_("one of the other vaults to sort into doesn't accept this AI label"),
+        bad_value=_("a value tippr doesn't know"))
       change_names = dict(
         title_prefix=_("title prefix"), over_18=_("NSFW"),
         ai_content=_("AI label"), enabled=_("paused or resumed"),
@@ -216,7 +225,7 @@
               <td>${r['url']}</td>
               <td><small>
                 %if r['action'] == 'problem':
-                  ${problem_names[r['problem']]}
+                  ${problem_names[r['problem']]}${(' (%s)' % r['column']) if r.get('column') else ''}
                 %elif r['action'] == 'change':
                   ${", ".join(change_names[name] for name in r['changes'])}
                 %endif
@@ -290,7 +299,7 @@
         vault_name = f['vault_name']
         bot_name = f['bot_name']
       %>
-      <tr class="${'' if f['enabled'] else 'admin-feed-disabled'}">
+      <tr id="feed-${f['id']}" class="${'' if f['enabled'] else 'admin-feed-disabled'}${' admin-feed-picked' if f['id'] == thing.edit else ''}">
         <td>
           %if f['feed_title']:
             <strong>${f['feed_title']}</strong><br>
@@ -321,6 +330,9 @@
               <a href="/admin/llm?ref=feed:${f['id']}&task=feed_vaults">${_("its picks")}</a>
               %if not thing.sorting_on:
                 · <span class="error">${_("off: no model server")}</span>
+              %endif
+              %if f.get('ai_note'):
+                <br>${_("note to the model:")} <em>${f['ai_note']}</em>
               %endif
             </small>
           %endif
@@ -411,7 +423,7 @@
             ${action(f['id'], 'enable', _('resume'))}
           %endif
           <button type="button" class="btn admin-feed-edit-toggle"
-                  aria-expanded="false" aria-controls="admin-feed-edit-${f['id']}"
+                  aria-expanded="${'true' if f['id'] == thing.edit else 'false'}" aria-controls="admin-feed-edit-${f['id']}"
                   onclick="var row = document.getElementById('admin-feed-edit-${f['id']}'); row.hidden = !row.hidden; this.setAttribute('aria-expanded', String(!row.hidden));">${_("edit")}</button>
           <button type="button" class="btn admin-feed-edit-toggle"
                   aria-expanded="false" aria-controls="admin-feed-delete-${f['id']}"
@@ -422,7 +434,7 @@
       </tr>
       ## its settings, under it the width of the table: the address, the
       ## vault it posts to, the bot, how often, the labels
-      <tr class="admin-feed-edit-row" id="admin-feed-edit-${f['id']}" hidden>
+      <tr class="admin-feed-edit-row" id="admin-feed-edit-${f['id']}" ${'' if f['id'] == thing.edit else 'hidden'}>
         <td colspan="10">
           ${feed_form('edit', f, vault_name, bot_name)}
           <p><small>${_("Changing the vault moves where new items go; posts already made stay where they are.")}</small></p>

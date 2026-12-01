@@ -55,9 +55,10 @@ def schema(names):
             "required": ["items", "summary"]}
 
 
-def message(feed_title, items, vaults):
+def message(feed_title, items, vaults, ai_note=None):
     lines = ["Vaults:"] + [feed_sorting.describe(v) for v in vaults]
-    lines += ["", "Feed: %s" % (feed_title or "(no title)"), "", "Items:"]
+    lines += ["", "Feed: %s" % (feed_title or "(no title)"), ""]
+    lines += feed_sorting.note_lines(ai_note) + ["Items:"]
     for n, item in enumerate(items, 1):
         line = "%d. %s" % (n, item["title"])
         if item.get("categories"):
@@ -116,8 +117,10 @@ def review(feed):
     own = Vault._byID(feed["vault_id"], data=True)
     vaults = [own] + feed_sorting.Sorter().others(feed, own)
     answer, call_id = llm.ask(
-        TASK, [{"role": "system", "content": SYSTEM},
-               {"role": "user", "content": message(title, items, vaults)}],
+        TASK, [{"role": "system", "content": SYSTEM + (
+                    " " + feed_sorting.NOTE_PROMPT if feed.get("ai_note") else "")},
+               {"role": "user", "content": message(
+                   title, items, vaults, feed.get("ai_note"))}],
         schema([v.name for v in vaults]), ref="feed:%d" % feed["id"],
         subject=title or feed["url"])
     fit, by_vault, off = tally(answer, items)

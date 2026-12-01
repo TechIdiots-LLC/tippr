@@ -128,12 +128,21 @@ description can claim items across topics ("a deal on a gadget or a pan goes
 here, not in that topic's vault"), which the model follows over the feed's
 own vault.
 
-In a list (Import or export a list), `sort:retrocomputing+maps` gives a
-feed its other vaults, and `sort-mode:act` and `sort-none:skip` take it
-past advising; exports include them. To set these on the feeds you have,
-export the list, add the words to their lines, and import it with "Change
-feeds already on that vault to match their lines" ticked: a line without
-them turns its feed's model checks off, as it does its NSFW and AI labels.
+A feed can also carry a **note to the model** (its edit form, or the CSV's
+`ai_note` column, up to 500 characters): guidance about that feed's items
+beyond the vaults' descriptions, such as "recipes with meat never go to
+plantbased" or "sponsored posts never fit". It goes with each item the feed
+sorts or checks for NSFW, and with its review, and the model is told to
+follow it.
+
+In the CSV (Import or export a list), the columns `sort_vaults`
+(`retrocomputing, maps`), `sort_mode` (`advise` or `act`) and `sort_none`
+(`post` or `skip`) set these. To change the feeds you have, export them,
+edit the cells, and import the file with "Change feeds already on that
+vault to match their rows" ticked; a file with only `vault`, `url` and the
+columns to change leaves everything else as it is. (The older list of
+lines takes `sort:retrocomputing+maps`, `sort-mode:act` and
+`sort-none:skip`, and there a line without them turns the checks off.)
 
 ### NSFW per post
 
@@ -142,7 +151,8 @@ needn't mark every post: choose "a model says which items look NSFW" to
 see its calls on /admin/llm first, then "a model marks the items it thinks
 are NSFW". It goes in the same call as sorting. The model reads the title
 and summary, not the pictures, and news about a subject (a law, a health
-study) isn't NSFW. In a list: `nsfw-check:advise` or `nsfw-check:act`.
+study) isn't NSFW. In the CSV: the `nsfw_check` column, `advise` or `act`
+(in a list of lines, `nsfw-check:advise` or `nsfw-check:act`).
 
 ### Reviewing a feed
 

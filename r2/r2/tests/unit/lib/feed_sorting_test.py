@@ -279,3 +279,24 @@ class TestCheckFeedsSorting(TipprTestCase):
         self.assertEqual(posted, ["technology nsfw"])
         finish.assert_called_once_with(4, "nsfw_marked", "n", 99,
                                        "nsfw marked")
+
+
+class TestNote(TipprTestCase):
+    def test_note_in_the_prompt(self):
+        system, user = feed_sorting.messages("Hackaday", ITEM, TECH, [RETRO],
+                                             note="Old phones count as retro.")
+        self.assertIn(feed_sorting.NOTE_PROMPT, system["content"])
+        self.assertIn("Note from the site's admins about this feed: Old phones "
+                      "count as retro.\n\nItem:", user["content"])
+        system, user = feed_sorting.messages("Hackaday", ITEM, TECH, [RETRO])
+        self.assertNotIn("Note from", user["content"])
+        self.assertNotIn(feed_sorting.NOTE_PROMPT, system["content"])
+
+    def test_sorter_sends_the_feeds_note(self):
+        sorter = feed_sorting.Sorter()
+        sorter._on = True
+        sorter._vaults = {"retrocomputing": RETRO, "maps": MAPS}
+        with patch.object(llm, "ask", return_value=(
+                {"vault": "technology", "reason": "r"}, 1)) as ask:
+            sorter.choose(feed(ai_note="Skip sponsored posts."), TECH, ITEM)
+        self.assertIn("Skip sponsored posts.", ask.call_args[0][1][1]["content"])

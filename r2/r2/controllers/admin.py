@@ -328,34 +328,56 @@ class AdminToolController(TipprController):
                                                   bot)).render()
 
     @validate(VAdmin(), task=nop("task"), ref=nop("ref"),
-              outcome=nop("outcome"))
-    def GET_llm(self, task, ref, outcome):
+              outcome=nop("outcome"), before=VInt("before", min=1))
+    def GET_llm(self, task, ref, outcome, before):
         """Model servers, the tasks that use them and their recent calls
-        (r2.lib.llm), the calls narrowed by task, ref and outcome."""
-        return AdminPage(content=AdminLLM(task, ref, outcome)).render()
+        (r2.lib.llm), the calls narrowed by task, ref and outcome, a page
+        at a time (before: older than that call)."""
+        return AdminPage(content=AdminLLM(task, ref, outcome,
+                                          before)).render()
+
+    @validate(VAdmin(), task=nop("task"), ref=nop("ref"),
+              outcome=nop("outcome"), days=VInt("days", min=1, max=365))
+    def GET_llm_export(self, task, ref, outcome, days):
+        """The calls, narrowed as on /admin/llm, as a CSV (r2.lib.llm)."""
+        from r2.lib import llm
+        text = llm.export(task if task in llm.TASKS else None,
+                          (ref or "").strip()[:100] or None,
+                          (outcome or "").strip()[:40] or None, days)
+        g.log.info("llm: %s exported calls", c.user.name)
+        response.content_type = "text/csv"
+        response.charset = "utf-8"
+        response.headers["Content-Disposition"] = (
+            'attachment; filename="model-calls.csv"')
+        response.headers["Cache-Control"] = "no-store"
+        # (Excel reads a CSV as UTF-8 only with this at the start)
+        return "﻿" + text
 
     @validate(VAdmin(), q=nop("q"), vault=nop("vault"), bot=nop("bot"),
-              status=nop("status"), sort=nop("sort"), order=nop("order"))
-    def GET_feeds(self, q, vault, bot, status, sort, order):
+              status=nop("status"), sort=nop("sort"), order=nop("order"),
+              edit=VInt("edit", min=1))
+    def GET_feeds(self, q, vault, bot, status, sort, order, edit):
         """Feeds posted to vaults by bot accounts (r2.lib.feeds): searched,
-        filtered and sorted by the query (AdminFeeds)."""
+        filtered and sorted by the query (AdminFeeds), with edit's form
+        open."""
         return AdminPage(content=AdminFeeds(q, vault, bot, status, sort,
-                                            order)).render()
+                                            order, edit)).render()
 
     @validate(VAdmin(), q=nop("q"), vault=nop("vault"), bot=nop("bot"),
               status=nop("status"), sort=nop("sort"), order=nop("order"))
     def GET_feeds_export(self, q, vault, bot, status, sort, order):
-        """The feeds in this view as a list to import (r2.lib.feed_list)."""
+        """The feeds in this view as a CSV to import (r2.lib.feed_list)."""
         from r2.lib import feed_list
         page = AdminFeeds(q, vault, bot, status, sort, order)
         g.log.info("admin_feed: %s exported %d feeds", c.user.name,
                    len(page.feeds))
-        response.content_type = "text/plain"
+        response.content_type = "text/csv"
         response.charset = "utf-8"
         response.headers["Content-Disposition"] = (
-            'attachment; filename="feeds.txt"')
+            'attachment; filename="feeds.csv"')
         response.headers["Cache-Control"] = "no-store"
-        return feed_list.export(page.feeds)
+        # (Excel reads a CSV as UTF-8 only with this at the start)
+        return "﻿" + feed_list.export(page.feeds)
 
     @validate(
         VAdmin(),

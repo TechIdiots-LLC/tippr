@@ -4192,7 +4192,9 @@ class AdminFeeds(Templated, FeedView):
     """Feeds posted to vaults by bot accounts (r2.lib.feeds), searched,
     filtered and sorted by the page's query (r2.lib.feed_view)."""
     def __init__(self, q="", vault="", bot="", status="all", sort=None,
-                 order=None):
+                 order=None, edit=None):
+        # a feed to show with its edit form open (/admin/feeds?edit=id)
+        self.edit = edit
         from r2.lib import feeds
         everything = feeds.all_feeds()
         vault_ids = {f["vault_id"] for f in everything}
@@ -4227,6 +4229,9 @@ class AdminFeeds(Templated, FeedView):
         self.default_interval = feeds.DEFAULT_INTERVAL_MINUTES
         self.first_fetch = feeds.FIRST_FETCH_POSTS
         self.per_fetch = feeds.MAX_POSTS_PER_FETCH
+        from r2.lib import feed_list
+        self.csv_columns = feed_list.CSV_COLUMNS
+        self.info_columns = feed_list.INFO_COLUMNS
         from r2.lib import feed_review, llm
         self.sorting_on = llm.enabled("feed_vaults")
         self.review_on = llm.enabled(feed_review.TASK)
@@ -4682,8 +4687,11 @@ class AdminAntispam(Templated):
 
 class AdminLLM(Templated):
     """/admin/llm (r2.lib.llm): model servers, which task uses which, and
-    the recent calls, narrowed by task, ref (e.g. "feed:12") and outcome."""
-    def __init__(self, task=None, ref=None, outcome=None):
+    the recent calls, narrowed by task, ref (e.g. "feed:12") and outcome,
+    PAGE_SIZE at a time (before: older than that call id)."""
+    PAGE_SIZE = 50
+
+    def __init__(self, task=None, ref=None, outcome=None, before=None):
         from r2.lib import llm
         self.task = task if task in llm.TASKS else ""
         self.ref = (ref or "").strip()[:100]
@@ -4705,37 +4713,55 @@ class AdminLLM(Templated):
         self.summary_days = 7
         self.summary = llm.summary(self.summary_days, self.task or None,
                                    self.ref or None)
-        self.calls = llm.recent(self.task or None, self.ref or None,
-                                self.outcome or None)
-        # what the calls were about: {link id or fullname: its address}
-        self.permalinks = {}
-        link_ids = [r["link_id"] for r in self.calls if r["link_id"]]
-        for link in (Link._byID(link_ids, data=True, return_dict=False,
-                                ignore_missing=True) if link_ids else []):
-            self.permalinks[link._id] = link.make_permalink_slow()
-        names = list({r["ref"] for r in self.calls
-                      if r["ref"] and r["ref"].startswith(("t1_", "t3_"))})
-        if names:
-            from r2.lib.db.thing import Thing
-            things = Thing._by_fullname(names, data=True, return_dict=True,
-                                        ignore_missing=True)
-            for name, found in things.items():
-                try:
-                    self.permalinks[name] = found.make_permalink_slow()
-                except Exception:
-                    g.log.exception("admin llm: no address for %s", name)
-        for r in self.calls:
-            if (r["ref"] or "").startswith("ticket:"):
-                self.permalinks[r["ref"]] = "/admin/support/%s" % r["ref"][7:]
+        self.before = before or None
+        calls = llm.recent(self.task or None, self.ref or None,
+                           self.outcome or None, limit=self.PAGE_SIZE + 1,
+                           before=self.before)
+        self.calls = calls[:self.PAGE_SIZE]
+        # the next page starts after the last call shown
+        self.older = (self.calls[-1]["id"]
+                      if len(calls) > self.PAGE_SIZE else None)
+        # what the calls were about: {link id or ref: its address}
+        self.permalinks = llm.permalinks(self.calls)
+        # the feeds the calls (and ref) are about: {"feed:12": its row}
+        self.feeds = self._feeds([r["ref"] for r in self.calls]
+                                 + [self.ref])
         self.outcome_names = llm.OUTCOMES
         Templated.__init__(self)
 
     def link(self, **changes):
         from urllib.parse import urlencode
-        params = dict(task=self.task, ref=self.ref, outcome=self.outcome)
+        # (a filter starts again from the newest: before only if given)
+        params = dict(task=self.task, ref=self.ref, outcome=self.outcome,
+                      before="")
         params.update(changes)
         query = urlencode({k: v for k, v in params.items() if v})
         return "/admin/llm" + ("?" + query if query else "")
+
+    @staticmethod
+    def _feeds(refs):
+        """{"feed:id": the feed, with name (its title or address), vault
+        and edit (its row on /admin/feeds, edit form open)}."""
+        from r2.lib import feeds
+        ids = {int(ref[5:]) for ref in refs
+               if ref and ref.startswith("feed:") and ref[5:].isdigit()}
+        if not ids:
+            return {}
+        rows = [f for f in feeds.all_feeds() if f["id"] in ids]
+        vaults = Vault._byID(list({f["vault_id"] for f in rows}), data=True,
+                             return_dict=True, ignore_missing=True)
+        found = {}
+        for f in rows:
+            vault = vaults.get(f["vault_id"])
+            found["feed:%d" % f["id"]] = dict(
+                f, name=f["feed_title"] or f["url"],
+                vault=vault.name if vault else "",
+                edit="/admin/feeds?edit=%d#feed-%d" % (f["id"], f["id"]))
+        return found
+
+    def export_link(self):
+        """The calls in this view as a CSV (GET_llm_export)."""
+        return self.link().replace("/admin/llm", "/admin/llm/export", 1)
 
 
 class Ads(Templated):
