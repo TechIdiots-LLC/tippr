@@ -47,7 +47,7 @@ MAX_KEPT_TEXT = 8000
 
 # task -> its name on /admin/llm
 TASKS = {
-    "feed_vaults": N_("sort feed items into vaults"),
+    "feed_vaults": N_("check feed items: their vault, NSFW"),
 }
 TASK_ORDER = ["feed_vaults"]
 # what a task did with an answer (llm_calls.outcome) -> its name
@@ -60,6 +60,10 @@ OUTCOMES = {
     "skipped": N_("not posted: no vault fits"),
     "duplicate": N_("not posted: already there"),
     "error": N_("failed: posted as usual"),
+    # (a feed checked for NSFW only)
+    "nsfw_marked": N_("marked NSFW"),
+    "nsfw_advised": N_("NSFW, advice only"),
+    "not_nsfw": N_("not NSFW"),
 }
 
 # Ollama's "think": "" leaves it to the model; gpt-oss takes low, medium
@@ -93,9 +97,29 @@ calls = sa.Table(
     sa.Column("outcome", sa.String, nullable=True),
     sa.Column("note", sa.Text, nullable=True),
     sa.Column("link_id", sa.BigInteger, nullable=True),
+    # what else the answer said, as words ("nsfw", "spam"), shown with it
+    sa.Column("flags", sa.String, nullable=True),
 )
 create_table(calls, [index_str(calls, "started", "started"),
                      index_str(calls, "ref", "ref")])
+
+
+def _add_new_columns():
+    """create_table doesn't change a table that exists."""
+    if not g.db_create_tables:
+        return
+    try:
+        have = {col["name"] for col in sa.inspect(ENGINE).get_columns(
+            "llm_calls")}
+        with ENGINE.begin() as conn:
+            if "flags" not in have:
+                conn.execute(sa.text(
+                    "ALTER TABLE llm_calls ADD COLUMN flags varchar"))
+    except sa.exc.SQLAlchemyError as e:
+        g.log.warning("llm: couldn't add the new columns: %s", e)
+
+
+_add_new_columns()
 
 
 class LLMError(Exception):
@@ -354,7 +378,7 @@ def _log(row):
         return None
 
 
-def finish(call_id, outcome, note=None, link_id=None):
+def finish(call_id, outcome, note=None, link_id=None, flags=None):
     """Note what tippr did with a call's answer."""
     if not call_id:
         return
@@ -362,7 +386,7 @@ def finish(call_id, outcome, note=None, link_id=None):
         with ENGINE.begin() as conn:
             conn.execute(calls.update().where(calls.c.id == call_id).values(
                 outcome=outcome, note=(note or None) and note[:1000],
-                link_id=link_id))
+                link_id=link_id, flags=flags or None))
     except Exception:
         g.log.exception("llm: couldn't note call %s's outcome", call_id)
 

@@ -230,6 +230,9 @@
           %if r['outcome']:
             <a href="${thing.link(outcome=r['outcome'])}">${_(thing.outcome_names.get(r['outcome'], r['outcome']))}</a>
           %endif
+          %if r.get('flags'):
+            <br><strong class="admin-llm-flags">${r['flags']}</strong>
+          %endif
           %if r['note']:
             <br><small>${r['note']}</small>
           %endif

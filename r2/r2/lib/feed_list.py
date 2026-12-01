@@ -18,10 +18,11 @@ scripts/import_feeds.py.
 Each line has a vault (/v/name), a feed address and, if you like, a [prefix]
 for the posts' titles, separated by tabs, commas or spaces, and any of:
 nsfw, ai:human, ai:assisted, ai:generated, bot:name, every:minutes, paused,
-and for sorting with a language model, sort:vault+vault, sort-mode:act
-and sort-none:skip. A prefix that isn't in square brackets is a tab-separated prefix:text. A
-line without a vault uses the vault of the line above, anything else on a
-line is ignored, and lines starting with # are skipped.
+and for a language model's checks (r2.lib.feed_sorting), sort:vault+vault,
+sort-mode:act, sort-none:skip and nsfw-check:advise or nsfw-check:act. A
+prefix that isn't in square brackets is a tab-separated prefix:text. A line
+without a vault uses the vault of the line above, anything else on a line
+is ignored, and lines starting with # are skipped.
 
 A list is matched to the feeds by vault and address. plan() works out what
 a list would do and changes nothing; apply() does it. Importing doesn't
@@ -51,6 +52,8 @@ SORT_MODE_RE = re.compile(
     r"(?:^|[\s|,;])sort-mode[:=](advise|act)(?=$|[\s|,;])", re.I)
 SORT_NONE_RE = re.compile(
     r"(?:^|[\s|,;])sort-none[:=](post|skip)(?=$|[\s|,;])", re.I)
+NSFW_CHECK_RE = re.compile(
+    r"(?:^|[\s|,;])nsfw-check[:=](advise|act)(?=$|[\s|,;])", re.I)
 
 MAX_PREFIX = 40
 MAX_URL = 2000
@@ -103,6 +106,7 @@ def read_lines(lines):
         sort = SORT_RE.search(rest)
         sort_mode = SORT_MODE_RE.search(rest)
         sort_none = SORT_NONE_RE.search(rest)
+        nsfw_check = NSFW_CHECK_RE.search(rest)
         entries.append(dict(
             number=number, vault=vault, url=url, prefix=prefix,
             over_18=bool(NSFW_RE.search(rest)),
@@ -112,7 +116,8 @@ def read_lines(lines):
             paused=bool(PAUSED_RE.search(rest)),
             sort=[n for n in sort.group(1).split("+") if n] if sort else [],
             sort_mode=sort_mode.group(1).lower() if sort_mode else None,
-            sort_none=sort_none.group(1).lower() if sort_none else None))
+            sort_none=sort_none.group(1).lower() if sort_none else None,
+            nsfw_check=nsfw_check.group(1).lower() if nsfw_check else None))
     return entries
 
 
@@ -141,6 +146,8 @@ def export_line(feed):
             fields.append("sort-mode:act")
         if feed.get("sort_none") == "skip":
             fields.append("sort-none:skip")
+    if feed.get("nsfw_check"):
+        fields.append("nsfw-check:%s" % feed["nsfw_check"])
     return "\t".join(fields)
 
 
@@ -216,15 +223,22 @@ def _changes(feed, entry, prefix, interval, sorting):
         values["enabled"] = not entry["paused"]
     if interval and interval != feed["interval_minutes"]:
         values["interval_minutes"] = interval
-    for name in ("sort_vaults", "sort_mode", "sort_none"):
+    for name in ("sort_vaults", "sort_mode", "sort_none", "nsfw_check"):
         if (feed.get(name) or None) != sorting[name]:
             values[name] = sorting[name]
     return values
 
 
 def _sorting(entry, vault, lookups):
-    """(the feed's sort_vaults, sort_mode and sort_none as the line has
-    them, or a problem's code)."""
+    """(the feed's sort_vaults, sort_mode, sort_none and nsfw_check as the
+    line has them, or a problem's code)."""
+    sorting, code = _sort_vaults(entry, vault, lookups)
+    if sorting is not None:
+        sorting["nsfw_check"] = entry["nsfw_check"]
+    return sorting, code
+
+
+def _sort_vaults(entry, vault, lookups):
     names = []
     for name in entry["sort"]:
         other = lookups.vault(name)

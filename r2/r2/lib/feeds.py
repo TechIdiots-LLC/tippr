@@ -88,6 +88,8 @@ feeds = sa.Table(
     sa.Column("sort_vaults", sa.String, nullable=True),
     sa.Column("sort_mode", sa.String, nullable=True),
     sa.Column("sort_none", sa.String, nullable=True),
+    # whether the model says which items are NSFW: "advise" or "act"
+    sa.Column("nsfw_check", sa.String, nullable=True),
 )
 
 feed_items = sa.Table(
@@ -150,7 +152,7 @@ def _add_new_columns():
                 conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN ai_content "
                                      "varchar"))
             for name in ("removing", "sort_vaults", "sort_mode",
-                         "sort_none"):
+                         "sort_none", "nsfw_check"):
                 if name not in have:
                     conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN %s "
                                          "varchar" % name))
@@ -363,7 +365,7 @@ def get_feed(feed_id):
 
 def add(url, vault, account, interval_minutes=DEFAULT_INTERVAL_MINUTES,
         title_prefix=None, over_18=False, ai_content=None, enabled=True,
-        sort_vaults=None, sort_mode=None, sort_none=None):
+        sort_vaults=None, sort_mode=None, sort_none=None, nsfw_check=None):
     interval = max(MIN_INTERVAL_MINUTES, int(interval_minutes or
                                              DEFAULT_INTERVAL_MINUTES))
     with ENGINE.begin() as conn:
@@ -373,7 +375,8 @@ def add(url, vault, account, interval_minutes=DEFAULT_INTERVAL_MINUTES,
             title_prefix=(title_prefix or "").strip() or None,
             over_18=bool(over_18), ai_content=ai_content or None,
             sort_vaults=sort_vaults or None, sort_mode=sort_mode or None,
-            sort_none=sort_none or None, created=_now(), posted=0))
+            sort_none=sort_none or None, nsfw_check=nsfw_check or None,
+            created=_now(), posted=0))
         return result.inserted_primary_key[0]
 
 
@@ -412,7 +415,7 @@ def _seen_keys(conn, feed_id):
     return keys, urls
 
 
-def _post(feed, vault, account, item):
+def _post(feed, vault, account, item, nsfw=False):
     from r2.lib.db import queries
     from r2.models import Link
     title = item["title"]
@@ -423,7 +426,7 @@ def _post(feed, vault, account, item):
                         author=account, vault=vault, ip="0.0.0.0",
                         sendreplies=False,
                         ai_content=feed.get("ai_content") or None)
-    if feed.get("over_18") and not link.over_18:
+    if (feed.get("over_18") or nsfw) and not link.over_18:
         link.over_18 = True
         link._commit()
     queries.new_link(link)
@@ -553,7 +556,8 @@ def check_feeds(feed_list):
                 if decision:
                     decision.finish("duplicate")
                 continue
-            link = _post(feed, target, account, item)
+            link = _post(feed, target, account, item,
+                         nsfw=bool(decision and decision.mark_nsfw))
             seen.add(title)
             _mark_seen(feed["id"], item, link._id)
             posted[feed["id"]] += 1

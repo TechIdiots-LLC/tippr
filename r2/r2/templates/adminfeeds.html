@@ -76,7 +76,13 @@
       <tr><th>${_("NSFW")}</th>
         <td><label><input type="checkbox" name="over_18"
                    ${'checked' if feed and feed['over_18'] else ''}>
-          ${_("mark every post NSFW")}</label></td></tr>
+          ${_("mark every post NSFW")}</label>
+          <br><select name="nsfw_check">
+            <option value="" ${'selected' if not feed or not feed.get('nsfw_check') else ''}>${_("or none")}</option>
+            <option value="advise" ${'selected' if feed and feed.get('nsfw_check') == 'advise' else ''}>${_("a model says which items look NSFW (advice only, on /admin/llm)")}</option>
+            <option value="act" ${'selected' if feed and feed.get('nsfw_check') == 'act' else ''}>${_("a model marks the items it thinks are NSFW")}</option>
+          </select>
+          <br><small>${_("For a feed that's only sometimes NSFW, instead of marking every post. The model reads the item's title and summary, not its pictures.")}</small></td></tr>
       <tr><th>${_("AI label")}</th>
         <td><select name="ai_content">
             <option value="">${_("not labelled")}</option>
@@ -98,7 +104,7 @@
           </select>
           <br><small>${_("For a feed whose items aren't all one topic: a language model picks each new item's vault from this one and the others (by their titles and descriptions). Advising only, items still go here and the picks are listed on /admin/llm to judge first. Leave the other vaults blank for no sorting.")}
           %if not thing.sorting_on:
-            <span class="error">${_("The sorting task has no model server yet (/admin/llm), so items go to this vault.")}</span>
+            <span class="error">${_("The feed items task has no model server yet (/admin/llm), so items go to this vault, posted as set here.")}</span>
           %endif
           </small></td></tr>
     </table>
@@ -140,7 +146,7 @@
       <input type="hidden" name="${name}" value="${getattr(thing, name)}">
     %endfor
     <p><small>
-      ${_("One feed per line: the vault and the address, then, if you like, a [title prefix], nsfw, ai:human, ai:assisted or ai:generated, bot:name, every:minutes and paused, separated by tabs or spaces; for a model to sort its items, sort:vault+vault, and sort-mode:act and sort-none:skip to go past advising. A line without a vault uses the vault of the line above; lines starting with # are skipped.")}
+      ${_("One feed per line: the vault and the address, then, if you like, a [title prefix], nsfw, ai:human, ai:assisted or ai:generated, bot:name, every:minutes and paused, separated by tabs or spaces; for a model to sort its items, sort:vault+vault, and sort-mode:act and sort-none:skip to go past advising; nsfw-check:advise or nsfw-check:act for it to say which are NSFW. A line without a vault uses the vault of the line above; lines starting with # are skipped.")}
       ${_("The feeds aren't fetched here, so an address that isn't a feed shows as an error after its first check.")}
     </small></p>
     <p><input type="file" name="file" accept=".txt,.tsv,text/plain"></p>
@@ -149,7 +155,7 @@
     <p><label>${_("Lines without bot: are posted by")}
       <input type="text" name="default_bot" size="20" value="${bulk.get('default_bot') or 'news_bot'}"></label></p>
     <p><label><input type="checkbox" name="update" ${'checked' if bulk.get('update') else ''}>
-      ${_("Change feeds already on that vault to match their lines (prefix, NSFW, AI label, sorting and paused as the line has them; bot and interval if it names them). Otherwise they're left alone.")}</label></p>
+      ${_("Change feeds already on that vault to match their lines (prefix, NSFW, AI label, the model's checks and paused as the line has them; bot and interval if it names them). Otherwise they're left alone.")}</label></p>
     %if thing.total:
       <p><label><input type="checkbox" name="remove" ${'checked' if bulk.get('remove') else ''}>
         %if thing.filtered:
@@ -189,7 +195,7 @@
         ai_content=_("AI label"), enabled=_("paused or resumed"),
         interval_minutes=_("interval"), bot=_("bot"),
         sort_vaults=_("sorting vaults"), sort_mode=_("sorting mode"),
-        sort_none=_("when no vault fits"))
+        sort_none=_("when no vault fits"), nsfw_check=_("NSFW check"))
     %>
     <h3>${_("Imported") if bulk['done'] else _("Preview: nothing has changed yet")}</h3>
     <p>${_("%(add)d to add, %(change)d to change, %(same)d left as they are, %(remove)d to delete, %(problem)d with problems") % dict(
@@ -299,14 +305,20 @@
                           ([_(ai_content.LABEL_NAMES[f['ai_content']])]
                            if f['ai_content'] in ai_content.LABEL_NAMES else []))}</small>
           %endif
-          %if f.get('sort_vaults'):
+          <% nsfw_check = f.get('nsfw_check') if not f['over_18'] else None %>
+          %if f.get('sort_vaults') or nsfw_check:
             <br><small>
-              %if f.get('sort_mode') == 'act':
-                ${_("a model sorts its items into this vault or %(vaults)s") % dict(vaults=", ".join("/v/" + n for n in f['sort_vaults'].split(", ")))}${_(", skipping those none fits") if f.get('sort_none') == 'skip' else ''}
-              %else:
-                ${_("a model advises on its items: this vault or %(vaults)s") % dict(vaults=", ".join("/v/" + n for n in f['sort_vaults'].split(", ")))}
+              %if f.get('sort_vaults') and f.get('sort_mode') == 'act':
+                ${_("a model sorts its items into this vault or %(vaults)s") % dict(vaults=", ".join("/v/" + n for n in f['sort_vaults'].split(", ")))}${_(", skipping those none fits") if f.get('sort_none') == 'skip' else ''} ·
+              %elif f.get('sort_vaults'):
+                ${_("a model advises on its items: this vault or %(vaults)s") % dict(vaults=", ".join("/v/" + n for n in f['sort_vaults'].split(", ")))} ·
               %endif
-              · <a href="/admin/llm?ref=feed:${f['id']}">${_("its picks")}</a>
+              %if nsfw_check == 'act':
+                ${_("a model marks NSFW items")} ·
+              %elif nsfw_check:
+                ${_("a model says which items look NSFW")} ·
+              %endif
+              <a href="/admin/llm?ref=feed:${f['id']}">${_("its picks")}</a>
               %if not thing.sorting_on:
                 · <span class="error">${_("off: no model server")}</span>
               %endif

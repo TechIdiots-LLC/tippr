@@ -71,6 +71,14 @@ class TestReadAndExport(TipprTestCase):
             ("news", "https://a.example/x,y", "Blog: new", True, "assisted",
              True, "feed_bot", 90))
 
+    def test_nsfw_check_comes_back_the_same(self):
+        line = feed_list.export_line(feed(1, "https://a.example/",
+                                          nsfw_check="act"))
+        self.assertTrue(line.endswith("\tnsfw-check:act"))
+        e, = self.read(line)
+        # (not read as marking every post NSFW)
+        self.assertEqual((e["nsfw_check"], e["over_18"]), ("act", False))
+
     def test_sorting_comes_back_the_same(self):
         original = feed(1, "https://a.example/", sort_vaults="technology, maps",
                         sort_mode="act", sort_none="skip")

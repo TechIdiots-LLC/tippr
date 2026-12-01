@@ -48,7 +48,7 @@ class TestPrompt(TipprTestCase):
         self.assertEqual(system["role"], "system")
         self.assertEqual(user["content"], "\n".join([
             "Vaults:",
-            "- technology. Tech news.",
+            "- technology: Tech news.",
             "- retrocomputing: Retro computing. Old computers and consoles.",
             "- maps: Open mapping.",
             "",
@@ -65,6 +65,17 @@ class TestPrompt(TipprTestCase):
         s = feed_sorting.schema(["technology", "maps"])
         self.assertEqual(s["properties"]["vault"]["enum"],
                          ["technology", "maps", "none"])
+        self.assertNotIn("nsfw", s["properties"])
+        s = feed_sorting.schema([], nsfw=True)
+        self.assertEqual(s["required"], ["reason", "nsfw"])
+        self.assertNotIn("vault", s["properties"])
+
+    def test_nsfw_only(self):
+        system, user = feed_sorting.messages("Travel", ITEM, TECH, [],
+                                             nsfw=True)
+        self.assertIn("NSFW", system["content"])
+        self.assertNotIn("vault", system["content"])
+        self.assertTrue(user["content"].startswith("Item:\nFeed: Travel"))
 
 
 class TestDecide(TipprTestCase):
@@ -93,6 +104,36 @@ class TestDecide(TipprTestCase):
         # (advising, nothing is skipped)
         d = self.decide("none", sort_none="skip")
         self.assertEqual((d.vault, d.outcome), (TECH, "advised"))
+
+    def nsfw(self, said, others=(), **changes):
+        answer = {"reason": "beach photos", "nsfw": said}
+        if others:
+            answer["vault"] = "retrocomputing"
+        return feed_sorting.decide(feed(sort_vaults=None, **changes), TECH,
+                                   list(others), answer, 5)
+
+    def test_nsfw_only(self):
+        d = self.nsfw(True, nsfw_check="act")
+        self.assertEqual((d.vault, d.outcome, d.mark_nsfw, d.flags),
+                         (TECH, "nsfw_marked", True, "nsfw marked"))
+        d = self.nsfw(True, nsfw_check="advise")
+        self.assertEqual((d.outcome, d.mark_nsfw, d.flags),
+                         ("nsfw_advised", False, "nsfw"))
+        d = self.nsfw(False, nsfw_check="act")
+        self.assertEqual((d.outcome, d.mark_nsfw, d.flags),
+                         ("not_nsfw", False, None))
+
+    def test_nsfw_with_sorting(self):
+        d = self.nsfw(True, others=[RETRO], nsfw_check="act", sort_mode="act")
+        self.assertEqual((d.vault, d.outcome, d.mark_nsfw),
+                         (RETRO, "moved", True))
+        self.assertTrue(d.note.endswith("; NSFW, marked"))
+
+    def test_nsfw_check_needs_nothing_when_all_marked(self):
+        self.assertFalse(feed_sorting.checks_nsfw(
+            dict(nsfw_check="act", over_18=True)))
+        self.assertTrue(feed_sorting.checks_nsfw(dict(nsfw_check="advise")))
+        self.assertFalse(feed_sorting.checks_nsfw(dict(nsfw_check="")))
 
     def test_ai_label_not_accepted(self):
         d = self.decide("maps", sort_mode="act", ai_content="generated")
@@ -198,8 +239,8 @@ class TestCheckFeedsSorting(TipprTestCase):
         link = SimpleNamespace(_id=99)
         the_feed = dict(feed(), posted=0)
 
-        def post(feed_, target, account_, item):
-            posted.append(target.name)
+        def post(feed_, target, account_, item, nsfw=False):
+            posted.append(target.name + (" nsfw" if nsfw else ""))
             return link
 
         with patch.object(feeds, "_collect",
@@ -221,7 +262,7 @@ class TestCheckFeedsSorting(TipprTestCase):
             feed_sorting.Decision(RETRO, "moved", "n", 4))
         self.assertEqual(posted, ["retrocomputing"])
         self.assertEqual(result, {7: 1})
-        finish.assert_called_once_with(4, "moved", "n", 99)
+        finish.assert_called_once_with(4, "moved", "n", 99, None)
 
     def test_skipped(self):
         result, posted, seen, finish = self.run_feed(
@@ -229,4 +270,12 @@ class TestCheckFeedsSorting(TipprTestCase):
         self.assertEqual(posted, [])
         self.assertEqual(len(seen), 1)
         self.assertEqual(result, {7: 0})
-        finish.assert_called_once_with(4, "skipped", "n", None)
+        finish.assert_called_once_with(4, "skipped", "n", None, None)
+
+    def test_marked_nsfw(self):
+        decision = feed_sorting.Decision(TECH, "nsfw_marked", "n", 4)
+        decision.mark_nsfw, decision.flags = True, "nsfw marked"
+        result, posted, seen, finish = self.run_feed(decision)
+        self.assertEqual(posted, ["technology nsfw"])
+        finish.assert_called_once_with(4, "nsfw_marked", "n", 99,
+                                       "nsfw marked")
