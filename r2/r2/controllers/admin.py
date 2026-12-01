@@ -364,17 +364,18 @@ class AdminToolController(TipprController):
     @validate(VAdmin(), q=nop("q"), vault=nop("vault"), bot=nop("bot"),
               status=nop("status"), sort=nop("sort"), order=nop("order"))
     def GET_feeds_export(self, q, vault, bot, status, sort, order):
-        """The feeds in this view as a list to import (r2.lib.feed_list)."""
+        """The feeds in this view as a CSV to import (r2.lib.feed_list)."""
         from r2.lib import feed_list
         page = AdminFeeds(q, vault, bot, status, sort, order)
         g.log.info("admin_feed: %s exported %d feeds", c.user.name,
                    len(page.feeds))
-        response.content_type = "text/plain"
+        response.content_type = "text/csv"
         response.charset = "utf-8"
         response.headers["Content-Disposition"] = (
-            'attachment; filename="feeds.txt"')
+            'attachment; filename="feeds.csv"')
         response.headers["Cache-Control"] = "no-store"
-        return feed_list.export(page.feeds)
+        # (Excel reads a CSV as UTF-8 only with this at the start)
+        return "﻿" + feed_list.export(page.feeds)
 
     @validate(
         VAdmin(),

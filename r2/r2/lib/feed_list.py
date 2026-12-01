@@ -15,7 +15,15 @@
 """Lists of feeds: /admin/feeds' import and export, and
 scripts/import_feeds.py.
 
-Each line has a vault (/v/name), a feed address and, if you like, a [prefix]
+The export is a CSV, as /admin/vaults' (r2.lib.vault_list): a header row
+naming CSV_COLUMNS, yes and no for what's on or off, and INFO_COLUMNS to
+read, which an import ignores. Importing one, a column left out isn't
+touched, so a file can be just vault,url,sort_mode; a blank cell clears a
+setting that can be empty (the prefix, the AI label, the other vaults) and
+leaves alone one a feed always has (the bot and the interval).
+
+The older form, read by read_lines() for imports and the starter list, is
+a list of lines. Each line has a vault (/v/name), a feed address and, if you like, a [prefix]
 for the posts' titles, separated by tabs, commas or spaces, and any of:
 nsfw, ai:human, ai:assisted, ai:generated, bot:name, every:minutes, paused,
 and for a language model's checks (r2.lib.feed_sorting), sort:vault+vault,
@@ -30,6 +38,8 @@ fetch the feeds, so a long list fits in a request: an address that isn't a
 feed shows on /admin/feeds as an error at its first check.
 """
 
+import csv
+import io
 import re
 
 from r2.lib import ai_content
@@ -121,46 +131,117 @@ def read_lines(lines):
     return entries
 
 
-def export_line(feed):
-    """A feed (r2.lib.feeds' row with vault_name and bot_name) as a line of
-    a list."""
-    fields = ["/v/%s" % feed["vault_name"]]
-    prefix = feed["title_prefix"]
-    if prefix:
-        fields.append(prefix if PREFIX_RE.fullmatch(prefix)
-                      else "prefix:%s" % prefix)
-    fields.append(feed["url"])
-    if feed["bot_name"]:
-        fields.append("bot:%s" % feed["bot_name"])
-    fields.append("every:%d" % feed["interval_minutes"])
-    if feed["over_18"]:
-        fields.append("nsfw")
-    if feed["ai_content"]:
-        fields.append("ai:%s" % feed["ai_content"])
-    if not feed["enabled"]:
-        fields.append("paused")
-    if feed.get("sort_vaults"):
-        fields.append("sort:%s" % "+".join(
-            n.strip() for n in feed["sort_vaults"].split(",") if n.strip()))
-        if feed.get("sort_mode") == "act":
-            fields.append("sort-mode:act")
-        if feed.get("sort_none") == "skip":
-            fields.append("sort-none:skip")
-    if feed.get("nsfw_check"):
-        fields.append("nsfw-check:%s" % feed["nsfw_check"])
-    return "\t".join(fields)
+CSV_COLUMNS = ("vault", "url", "title_prefix", "bot", "every", "nsfw",
+               "ai_label", "paused", "sort_vaults", "sort_mode", "sort_none",
+               "nsfw_check")
+# in the export to read; an import ignores them
+INFO_COLUMNS = ("feed_title", "posted", "last_checked", "last_error")
+# an entry's setting: the column it's read from
+_SETTING_COLUMNS = {
+    "prefix": "title_prefix", "over_18": "nsfw", "ai_label": "ai_label",
+    "paused": "paused", "sort": "sort_vaults", "sort_mode": "sort_mode",
+    "sort_none": "sort_none", "nsfw_check": "nsfw_check"}
+CHOICES = {"ai_label": ai_content.LABELS, "sort_mode": ("advise", "act"),
+           "sort_none": ("post", "skip"), "nsfw_check": ("advise", "act")}
+
+
+def _yes_no(value):
+    return "yes" if value else "no"
 
 
 def export(feeds):
-    """The feeds as a list to import. Feeds being deleted aren't in it, and
-    one whose vault has gone can only be a comment."""
-    lines = ["# One feed per line (/admin/feeds, Import or export a list)"]
+    """The feeds as a CSV to import (CSV_COLUMNS, then INFO_COLUMNS).
+    Feeds being deleted, or whose vault has gone, aren't in it."""
+    from r2.lib.vault_list import _safe
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow(CSV_COLUMNS + INFO_COLUMNS)
     for feed in feeds:
-        if feed.get("removing"):
+        if feed.get("removing") or not feed["vault_name"]:
             continue
-        lines.append(export_line(feed) if feed["vault_name"]
-                     else "# its vault is gone: %s" % feed["url"])
-    return "\n".join(lines) + "\n"
+        checked = feed.get("last_checked")
+        writer.writerow([
+            feed["vault_name"], feed["url"], _safe(feed["title_prefix"] or ""),
+            feed["bot_name"] or "", feed["interval_minutes"],
+            _yes_no(feed["over_18"]), feed["ai_content"] or "",
+            _yes_no(not feed["enabled"]), feed.get("sort_vaults") or "",
+            feed.get("sort_mode") or "", feed.get("sort_none") or "",
+            feed.get("nsfw_check") or "",
+            _safe(feed.get("feed_title") or ""), feed.get("posted") or 0,
+            checked.strftime("%Y-%m-%d %H:%M") if checked else "",
+            _safe(feed.get("last_error") or "")])
+    return out.getvalue()
+
+
+def is_csv(text):
+    """Whether text is a CSV (a header naming vault and url), not a list
+    of lines."""
+    first = text.lstrip("﻿").split("\n", 1)[0].strip().lower()
+    delimiter = max((",", ";", "\t"), key=first.count)
+    return {"vault", "url"} <= {c.strip() for c in first.split(delimiter)}
+
+
+def read_csv(text):
+    """Each row of a CSV as read_lines' entries are, with missing: the
+    settings whose columns the file leaves out (plan() keeps the feed's),
+    and problem: (code, column) for a cell tippr can't use."""
+    from r2.lib.feed_sorting import vault_names
+    from r2.lib.vault_list import NO, YES, _cell
+    text = text.lstrip("﻿")
+    first = text.split("\n", 1)[0]
+    delimiter = max((",", ";", "\t"), key=first.count)
+    reader = csv.reader(io.StringIO(text), delimiter=delimiter)
+    header = [h.strip().lower() for h in next(reader, [])]
+    entries = []
+    for number, cells in enumerate(reader, 2):
+        if not any(c.strip() for c in cells):
+            continue
+        row = {h: _cell(c) for h, c in zip(header, cells)}
+        entry = dict(
+            number=number, problem=None,
+            vault=re.sub(r"^/?v/", "", row.get("vault", "")) or None,
+            url=row.get("url") or None, bot=row.get("bot") or None,
+            every=None, prefix=row.get("title_prefix") or None,
+            over_18=False, ai_label=None, paused=False,
+            sort=vault_names(row.get("sort_vaults")),
+            sort_mode=None, sort_none=None, nsfw_check=None,
+            missing={setting for setting, column in _SETTING_COLUMNS.items()
+                     if column not in header})
+        if row.get("every"):
+            if row["every"].isdigit():
+                entry["every"] = int(row["every"])
+            else:
+                entry["problem"] = ("bad_value", "every")
+        for setting, column in (("over_18", "nsfw"), ("paused", "paused")):
+            value = row.get(column, "").lower()
+            if value and value not in YES + NO:
+                entry["problem"] = ("bad_value", column)
+            entry[setting] = value in YES
+        for column, choices in CHOICES.items():
+            value = row.get(column, "").lower()
+            if value in ("none", "off"):
+                value = ""
+            if value and value not in choices:
+                entry["problem"] = ("bad_value", column)
+            entry[column] = value or None
+        entries.append(entry)
+    return entries
+
+
+def _fill(entry, feed):
+    """The settings a CSV leaves out, as the feed has them (or a new
+    feed's)."""
+    from r2.lib.feed_sorting import vault_names
+    have = feed or {}
+    current = dict(
+        prefix=have.get("title_prefix"), over_18=bool(have.get("over_18")),
+        ai_label=have.get("ai_content"),
+        paused=bool(feed) and not have.get("enabled"),
+        sort=vault_names(have.get("sort_vaults")),
+        sort_mode=have.get("sort_mode"), sort_none=have.get("sort_none"),
+        nsfw_check=have.get("nsfw_check"))
+    for setting in entry.get("missing") or ():
+        entry[setting] = current[setting]
 
 
 def _key(vault_id, url):
@@ -276,13 +357,19 @@ def plan(text, default_bot, everything, update=False, remove_from=()):
         row.update(action="problem", problem=code)
         rows.append(row)
 
-    entries = read_lines(text.splitlines())
+    entries = (read_csv(text) if is_csv(text)
+               else read_lines(text.splitlines()))
     for entry in entries:
         row = dict(entry, action=None, changes=[])
+        if entry.get("problem"):
+            row["column"] = entry["problem"][1]
+            problem(row, entry["problem"][0])
+            continue
         if not entry["vault"]:
             problem(row, "no_vault")
             continue
-        if not VALID_URL_RE.match(entry["url"]) or len(entry["url"]) > MAX_URL:
+        if (not entry["url"] or not VALID_URL_RE.match(entry["url"])
+                or len(entry["url"]) > MAX_URL):
             problem(row, "bad_address")
             continue
         vault = lookups.vault(entry["vault"])
@@ -300,6 +387,8 @@ def plan(text, default_bot, everything, update=False, remove_from=()):
             rows.append(row)
             continue
         planned.add(key)
+        _fill(entry, feed)
+        row.update({k: entry[k] for k in _SETTING_COLUMNS})
         prefix = (entry["prefix"] or "").strip()[:MAX_PREFIX] or None
         interval = (max(feeds.MIN_INTERVAL_MINUTES,
                         min(MAX_INTERVAL_MINUTES, entry["every"]))

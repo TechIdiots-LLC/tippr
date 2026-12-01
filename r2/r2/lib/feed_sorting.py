@@ -68,9 +68,9 @@ _NAME_RE = re.compile(r"[A-Za-z0-9_]{2,21}")
 
 
 def vault_names(text):
-    """The vault names in text ("a, /v/b c"), each once, in order."""
+    """The vault names in text ("a, /v/b c+d"), each once, in order."""
     names, seen = [], set()
-    for word in re.split(r"[\s,;]+", text or ""):
+    for word in re.split(r"[\s,;+]+", text or ""):
         word = word.strip().removeprefix("/").removeprefix("v/")
         if _NAME_RE.fullmatch(word) and word.lower() not in seen:
             seen.add(word.lower())

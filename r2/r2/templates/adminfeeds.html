@@ -146,16 +146,20 @@
       <input type="hidden" name="${name}" value="${getattr(thing, name)}">
     %endfor
     <p><small>
-      ${_("One feed per line: the vault and the address, then, if you like, a [title prefix], nsfw, ai:human, ai:assisted or ai:generated, bot:name, every:minutes and paused, separated by tabs or spaces; for a model to sort its items, sort:vault+vault, and sort-mode:act and sort-none:skip to go past advising; nsfw-check:advise or nsfw-check:act for it to say which are NSFW. A line without a vault uses the vault of the line above; lines starting with # are skipped.")}
-      ${_("The feeds aren't fetched here, so an address that isn't a feed shows as an error after its first check.")}
+      ${_("A CSV as the export writes it, like the vaults' on /admin/vaults: a header row, then one feed a row, with the columns %(columns)s, and yes or no for nsfw and paused. A column left out isn't touched, so a file can be just vault, url and the column to change; a blank cell clears a setting that can be empty, and leaves the bot and interval as they are. The export's last columns (%(info)s) are there to read and an import ignores them.") % dict(columns=", ".join(thing.csv_columns), info=", ".join(thing.info_columns))}
     </small></p>
-    <p><input type="file" name="file" accept=".txt,.tsv,text/plain"></p>
+    <details><summary><small>${_("The older list of lines still imports")}</small></summary>
+    <p><small>
+      ${_("One feed per line: the vault and the address, then, if you like, a [title prefix], nsfw, ai:human, ai:assisted or ai:generated, bot:name, every:minutes and paused, separated by tabs or spaces; for a model to sort its items, sort:vault+vault, and sort-mode:act and sort-none:skip to go past advising; nsfw-check:advise or nsfw-check:act for it to say which are NSFW. A line without a vault uses the vault of the line above; lines starting with # are skipped.")}
+    </small></p></details>
+    <p><small>${_("The feeds aren't fetched here, so an address that isn't a feed shows as an error after its first check.")}</small></p>
+    <p><input type="file" name="file" accept=".csv,.txt,.tsv,text/csv,text/plain"></p>
     <p><textarea name="list" rows="8" spellcheck="false" wrap="off"
-                 placeholder="/v/news&#9;[BBC]&#9;https://feeds.bbci.co.uk/news/rss.xml&#9;bot:news_bot&#9;every:60">${bulk.get('text', '')}</textarea></p>
-    <p><label>${_("Lines without bot: are posted by")}
+                 placeholder="vault,url,title_prefix,bot,every&#10;news,https://feeds.bbci.co.uk/news/rss.xml,[BBC],news_bot,60">${bulk.get('text', '')}</textarea></p>
+    <p><label>${_("Feeds without a bot are posted by")}
       <input type="text" name="default_bot" size="20" value="${bulk.get('default_bot') or 'news_bot'}"></label></p>
     <p><label><input type="checkbox" name="update" ${'checked' if bulk.get('update') else ''}>
-      ${_("Change feeds already on that vault to match their lines (prefix, NSFW, AI label, the model's checks and paused as the line has them; bot and interval if it names them). Otherwise they're left alone.")}</label></p>
+      ${_("Change feeds already on that vault to match their rows (each setting the file has a column for; in a list of lines, the prefix, NSFW, AI label, model's checks and paused as the line has them, and the bot and interval if it names them). Otherwise they're left alone.")}</label></p>
     %if thing.total:
       <p><label><input type="checkbox" name="remove" ${'checked' if bulk.get('remove') else ''}>
         %if thing.filtered:
@@ -188,8 +192,9 @@
         no_bot=_("no bot named"),
         bad_bot=_("not a valid username for the bot"),
         bot_suspended=_("that account is suspended or deleted"),
-        no_such_sort_vault=_("no such vault after sort:"),
-        sort_ai_label=_("a vault after sort: doesn't accept this AI label"))
+        no_such_sort_vault=_("no such vault among the other vaults to sort into"),
+        sort_ai_label=_("one of the other vaults to sort into doesn't accept this AI label"),
+        bad_value=_("a value tippr doesn't know"))
       change_names = dict(
         title_prefix=_("title prefix"), over_18=_("NSFW"),
         ai_content=_("AI label"), enabled=_("paused or resumed"),
@@ -216,7 +221,7 @@
               <td>${r['url']}</td>
               <td><small>
                 %if r['action'] == 'problem':
-                  ${problem_names[r['problem']]}
+                  ${problem_names[r['problem']]}${(' (%s)' % r['column']) if r.get('column') else ''}
                 %elif r['action'] == 'change':
                   ${", ".join(change_names[name] for name in r['changes'])}
                 %endif

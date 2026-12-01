@@ -4227,6 +4227,9 @@ class AdminFeeds(Templated, FeedView):
         self.default_interval = feeds.DEFAULT_INTERVAL_MINUTES
         self.first_fetch = feeds.FIRST_FETCH_POSTS
         self.per_fetch = feeds.MAX_POSTS_PER_FETCH
+        from r2.lib import feed_list
+        self.csv_columns = feed_list.CSV_COLUMNS
+        self.info_columns = feed_list.INFO_COLUMNS
         from r2.lib import feed_review, llm
         self.sorting_on = llm.enabled("feed_vaults")
         self.review_on = llm.enabled(feed_review.TASK)
