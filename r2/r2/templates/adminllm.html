@@ -1,0 +1,255 @@
+## The contents of this file are subject to the Common Public Attribution
+## License Version 1.0 (the "License"); you may not use this file except in
+## compliance with the License. You may obtain a copy of the License at
+## https://github.com/TechIdiots-LLC/tippr/blob/master/LICENSE.
+##
+## Software distributed under the License is distributed on an "AS IS" basis,
+## WITHOUT WARRANTY OF ANY KIND, either express or implied. See the License for
+## the specific language governing rights and limitations under the License.
+##
+## The Original Code is Tippr.
+##
+## The Initial Developer of the Original Code is TechIdiots LLC.
+## Copyright (c) 2026 TechIdiots LLC. All Rights Reserved.
+###############################################################################
+
+## /admin/llm: model servers, the tasks that use them, their calls (r2.lib.llm)
+<%!
+  from r2.lib.utils import timesince
+%>
+
+<%def name="server_action(server_id, what, label, confirm=None)">
+  <form action="/api/llm_server" method="post" class="pretty-form admin-llm-action"
+        %if confirm:
+          data-confirm="${confirm}"
+          onsubmit="return confirm(this.getAttribute('data-confirm')) && post_form(this, 'llm_server');"
+        %else:
+          onsubmit="return post_form(this, 'llm_server');"
+        %endif
+        >
+    <input type="hidden" name="server_id" value="${server_id}">
+    <input type="hidden" name="do" value="${what}">
+    <button class="btn" type="submit">${label}</button>
+    <span class="status"></span>
+  </form>
+</%def>
+
+<%def name="server_form(what, server=None)">
+  <form action="/api/llm_server" method="post" class="pretty-form admin-llm-server-form"
+        onsubmit="return post_form(this, 'llm_server');">
+    <input type="hidden" name="do" value="${what}">
+    %if server:
+      <input type="hidden" name="server_id" value="${server['id']}">
+    %endif
+    <%
+      think_names = {'': _("as the model does by default"), 'off': _("off"),
+                     'on': _("on"), 'low': _("low"), 'medium': _("medium"),
+                     'high': _("high")}
+    %>
+    <table class="preftable">
+      <tr><th>${_("name")}</th>
+        <td><input type="text" name="name" size="30" maxlength="60"
+                   value="${server['name'] if server else ''}" placeholder="${_('text model')}"></td></tr>
+      <tr><th>${_("address")}</th>
+        <td><input type="url" name="url" size="50" required
+                   value="${server['url'] if server else ''}" placeholder="http://172.16.1.66:11434">
+          <br><small>${_("Ollama's address, or Open WebUI's with /ollama on the end (then give an Open WebUI API key below). tippr calls its /api/chat.")}</small></td></tr>
+      <tr><th>${_("API key")}</th>
+        <td><input type="password" name="key" size="40" autocomplete="new-password"
+                   placeholder="${_('saved; leave blank to keep') if server and server['key_set'] else _('none')}">
+          <br><small>${_("Only for a server that asks for one (Open WebUI's sk-... keys). Sent as a bearer token.")}</small></td></tr>
+      <tr><th>${_("model")}</th>
+        <td><input type="text" name="model" size="30" required
+                   value="${server['model'] if server else ''}" placeholder="gpt-oss:20b"></td></tr>
+      <tr><th>${_("thinking")}</th>
+        <td><select name="think">
+            %for choice in thing.think_choices:
+              <option value="${choice}" ${'selected' if server and server['think'] == choice else ''}>${think_names[choice]}</option>
+            %endfor
+          </select>
+          <br><small>${_("gpt-oss takes low, medium or high; other thinking models on or off. More thinking is slower.")}</small></td></tr>
+      <tr><th>${_("context")}</th>
+        <td><input type="number" name="context" min="0" max="1048576" step="1024"
+                   value="${server['context'] if server and server['context'] else ''}" placeholder="${_('server default')}"> ${_("tokens")}
+          <br><small>${_("Sent as num_ctx. Leave blank for the server's own setting (Ollama's OLLAMA_CONTEXT_LENGTH).")}</small></td></tr>
+      <tr><th>${_("wait up to")}</th>
+        <td><input type="number" name="timeout" min="5" max="${thing.max_timeout}"
+                   value="${server['timeout'] if server else thing.default_timeout}"> ${_("seconds")}
+          <br><small>${_("Loading a model the first time can take a while.")}</small></td></tr>
+      <tr><th>${_("images")}</th>
+        <td><label><input type="checkbox" name="images" ${'checked' if server and server['images'] else ''}>
+          ${_("the model reads images")}</label></td></tr>
+    </table>
+    <button class="btn" type="submit">${_("add the server") if what == 'add' else _("save")}</button>
+    <span class="status"></span>
+  </form>
+</%def>
+
+<div class="admin-llm">
+<h1>${_("Language models")}</h1>
+
+<p><small>
+  ${_("Models you run yourself, for tasks such as sorting feed items into vaults. Add a server, then give each task a server; a task without one is off. If a server can't be reached or answers nonsense, tippr does what it would without a model.")}
+  ${_("Every call is kept here for %(days)d days with what tippr did with the answer, so you can judge the answers before letting a task act on them.") % dict(days=thing.keep_days)}
+</small></p>
+
+<h2>${_("Servers")}</h2>
+%if thing.servers:
+  <table class="lined-table admin-llm-servers">
+    <tr><th>${_("name")}</th><th>${_("address")}</th><th>${_("model")}</th><th></th></tr>
+    %for s in thing.servers:
+      <tr>
+        <td><strong>${s['name'] or s['model']}</strong>
+          %if s['images']:
+            <br><small>${_("reads images")}</small>
+          %endif
+        </td>
+        <td><small>${s['url']}</small>
+          %if s['key_set']:
+            <br><small>${_("with an API key")}</small>
+          %endif
+        </td>
+        <td>${s['model']}
+          %if s['think']:
+            <br><small>${_("thinking: %(t)s") % dict(t=s['think'])}</small>
+          %endif
+          %if s['context']:
+            <br><small>${_("context: %(n)d") % dict(n=s['context'])}</small>
+          %endif
+        </td>
+        <td>
+          <div class="admin-llm-actions">
+            ${server_action(s['id'], 'test', _("test"))}
+            <button type="button" class="btn"
+                    aria-expanded="false" aria-controls="admin-llm-edit-${s['id']}"
+                    onclick="var row = document.getElementById('admin-llm-edit-${s['id']}'); row.hidden = !row.hidden; this.setAttribute('aria-expanded', String(!row.hidden));">${_("edit")}</button>
+            %if s['key_set']:
+              ${server_action(s['id'], 'forget_key', _("forget the key"))}
+            %endif
+            ${server_action(s['id'], 'delete', _("delete"), _("Delete this server? Tasks using it are turned off."))}
+          </div>
+        </td>
+      </tr>
+      <tr id="admin-llm-edit-${s['id']}" hidden>
+        <td colspan="4">${server_form('edit', s)}</td>
+      </tr>
+    %endfor
+  </table>
+%endif
+<details class="admin-llm-add" ${'open' if not thing.servers else ''}>
+  <summary><h3>${_("Add a server")}</h3></summary>
+  ${server_form('add')}
+</details>
+
+<h2>${_("Tasks")}</h2>
+%if thing.tasks:
+  <table class="lined-table admin-llm-tasks">
+    %for name, label, settings in thing.tasks:
+      <tr>
+        <td><strong>${_(label)}</strong></td>
+        <td>
+          <form action="/api/llm_task" method="post" class="pretty-form"
+                onsubmit="return post_form(this, 'llm_task');">
+            <input type="hidden" name="task" value="${name}">
+            <select name="server_id">
+              <option value="">${_("off")}</option>
+              %for s in thing.servers:
+                <option value="${s['id']}" ${'selected' if settings['server'] == s['id'] else ''}>${s['name'] or s['model']}</option>
+              %endfor
+            </select>
+            <button class="btn" type="submit">${_("save")}</button>
+            <span class="status"></span>
+          </form>
+        </td>
+        <td>
+          %if name == 'feed_vaults':
+            <small>${_("Each feed picks the other vaults its items may go to, and whether the model only advises or decides, on /admin/feeds (edit a feed).")}</small>
+          %endif
+        </td>
+      </tr>
+    %endfor
+  </table>
+%else:
+  <p>${_("No tasks yet.")}</p>
+%endif
+
+<h2>${_("Calls")}</h2>
+<% sm = thing.summary %>
+<p>
+  ${_("Last %(days)d days: %(calls)d calls, %(errors)d failed") % dict(days=thing.summary_days, calls=sm['calls'], errors=sm['errors'])}
+  %if sm['ms'] is not None:
+    · ${_("%(s).1f s on average") % dict(s=sm['ms'] / 1000.0)}
+  %endif
+  %for outcome, n in sorted(sm['outcomes'].items(), key=lambda o: -o[1]):
+    · <a href="${thing.link(outcome=outcome)}">${_(thing.outcome_names.get(outcome, outcome))}: ${n}</a>
+  %endfor
+</p>
+<p class="admin-llm-filter">
+  %if len(thing.task_names) > 1:
+    %for name in thing.task_names:
+      <a href="${thing.link(task=name)}" class="${'selected' if thing.task == name else ''}">${_(thing.task_names[name])}</a> ·
+    %endfor
+  %endif
+  %if thing.ref:
+    ${_("about %(ref)s") % dict(ref=thing.ref)} ·
+  %endif
+  %if thing.outcome:
+    ${_(thing.outcome_names.get(thing.outcome, thing.outcome))} ·
+  %endif
+  %if thing.task or thing.ref or thing.outcome:
+    <a href="/admin/llm">${_("show every call")}</a>
+  %endif
+</p>
+%if thing.calls:
+  <table class="lined-table admin-llm-calls">
+    <tr><th>${_("when")}</th><th>${_("about")}</th><th>${_("answer")}</th><th>${_("what tippr did")}</th><th>${_("model")}</th></tr>
+    %for r in thing.calls:
+      <tr class="${'admin-llm-failed' if r['error'] else ''}">
+        <td><span title="${r['started'].strftime('%Y-%m-%d %H:%M:%S %Z')}">${timesince(r['started'])} ${_("ago")}</span>
+          <br><small>${_(thing.task_names.get(r['task'], r['task']))}</small></td>
+        <td>
+          ${r['subject'] or ''}
+          %if r['ref']:
+            <br><small><a href="${thing.link(ref=r['ref'], outcome='')}">${r['ref']}</a></small>
+          %endif
+          <details><summary><small>${_("what the model was sent")}</small></summary>
+            <pre class="admin-llm-text">${r['request'] or ''}</pre></details>
+        </td>
+        <td>
+          %if r['error']:
+            <span class="error">${r['error']}</span>
+          %else:
+            <pre class="admin-llm-text">${r['answer'] or ''}</pre>
+            %if r['thinking']:
+              <details><summary><small>${_("its thinking")}</small></summary>
+                <pre class="admin-llm-text">${r['thinking']}</pre></details>
+            %endif
+          %endif
+        </td>
+        <td>
+          %if r['outcome']:
+            <a href="${thing.link(outcome=r['outcome'])}">${_(thing.outcome_names.get(r['outcome'], r['outcome']))}</a>
+          %endif
+          %if r['note']:
+            <br><small>${r['note']}</small>
+          %endif
+          <% link = thing.links.get(r['link_id']) if r['link_id'] else None %>
+          %if link:
+            <br><small><a href="${link.make_permalink_slow()}">${_("the post")}</a></small>
+          %endif
+        </td>
+        <td><small>${r['model'] or ''}
+          %if r['ms'] is not None:
+            <br>${"%.1f s" % (r['ms'] / 1000.0)}
+          %endif
+          %if r['prompt_tokens'] is not None:
+            <br>${_("%(p)s in, %(a)s out") % dict(p=r['prompt_tokens'], a=r['answer_tokens'])}
+          %endif
+        </small></td>
+      </tr>
+    %endfor
+  </table>
+%else:
+  <p>${_("No calls.")}</p>
+%endif
+</div>

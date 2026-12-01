@@ -2,6 +2,7 @@
 
 ## master
 ### ✨ Features and improvements
+- **Admins can connect the site to language models they run (/admin/llm).** Add an Ollama server (or Open WebUI's pass-through, with its key), test it, and give it to the tasks that use one. Every call is kept for 30 days with what the model was sent, its answer and what tippr did with it, so the answers can be checked before a task is trusted to act on them. If the server is down or answers nonsense, tippr carries on as it would without it.
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes

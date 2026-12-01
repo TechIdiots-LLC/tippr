@@ -5988,6 +5988,91 @@ class ApiController(TipprController):
     @validatedForm(
         VAdmin(),
         VModhash(),
+        do=VOneOf("do", ("add", "edit", "test", "forget_key", "delete")),
+        server_id=VLength("server_id", max_length=20, empty_error=None),
+        name=VLength("name", max_length=60, empty_error=None),
+        url=VLength("url", max_length=500, empty_error=None),
+        key=VLength("key", max_length=500, empty_error=None),
+        model=VLength("model", max_length=200, empty_error=None),
+        think=VLength("think", max_length=10, empty_error=None),
+        context=VInt("context", min=0, max=1048576),
+        timeout=VInt("timeout", min=5, max=600),
+        images=VBoolean("images"),
+    )
+    def POST_llm_server(self, form, jquery, do, server_id, name, url, key,
+                        model, think, context, timeout, images):
+        """Add, change, test or delete a model server (/admin/llm,
+        r2.lib.llm)."""
+        from r2.lib import llm
+        if not do:
+            return
+        if do in ("add", "edit"):
+            url = (url or "").strip().rstrip("/")
+            if not re.match(r"^https?://[^\s/]+", url):
+                form.set_text(".status", _("give the server's http(s) address"))
+                return
+            if not (model or "").strip():
+                form.set_text(".status", _("give the model's name, as the server lists it"))
+                return
+            if (think or "") not in llm.THINK_CHOICES:
+                form.set_text(".status", _("pick one of the thinking choices"))
+                return
+            if (errors.BAD_NUMBER, "context") in c.errors or \
+                    (errors.BAD_NUMBER, "timeout") in c.errors:
+                form.set_text(".status", _("the context and timeout need numbers in range"))
+                return
+            values = dict(name=(name or "").strip(), url=url,
+                          key=(key or "").strip(), model=model.strip(),
+                          think=think or "", context=context or 0,
+                          timeout=timeout or llm.DEFAULT_TIMEOUT,
+                          images=bool(images))
+            try:
+                llm.save_server(values, server_id if do == "edit" else None)
+            except llm.LLMError as e:
+                form.set_text(".status", str(e))
+                return
+            g.log.info("llm_server: %s %s %s (%s)", c.user.name, do, url,
+                       model)
+            form.refresh()
+            return
+        server = llm.get_server(server_id) if server_id else None
+        if not server:
+            form.set_text(".status", _("no such server"))
+            return
+        if do == "test":
+            worked, message = llm.test_server(server)
+            form.set_text(".status", message)
+            return
+        if do == "forget_key":
+            llm.forget_key(server_id)
+        elif do == "delete":
+            llm.remove_server(server_id)
+        g.log.info("llm_server: %s %s %s", c.user.name, do, server["url"])
+        form.refresh()
+
+    @validatedForm(
+        VAdmin(),
+        VModhash(),
+        task=VLength("task", max_length=40, empty_error=None),
+        server_id=VLength("server_id", max_length=20, empty_error=None),
+    )
+    def POST_llm_task(self, form, jquery, task, server_id):
+        """Give a task a model server, or none to turn it off (/admin/llm)."""
+        from r2.lib import llm
+        if task not in llm.TASKS:
+            form.set_text(".status", _("no such task"))
+            return
+        if server_id and not llm.get_server(server_id):
+            form.set_text(".status", _("no such server"))
+            return
+        llm.save_task(task, server_id)
+        g.log.info("llm_task: %s %s -> %s", c.user.name, task,
+                   server_id or "off")
+        form.set_text(".status", _("saved"))
+
+    @validatedForm(
+        VAdmin(),
+        VModhash(),
         server=VLength("server", 40),
     )
     def POST_forget_server(self, form, jquery, server):

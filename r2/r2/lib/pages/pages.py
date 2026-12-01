@@ -4671,6 +4671,46 @@ class AdminAntispam(Templated):
         Templated.__init__(self)
 
 
+class AdminLLM(Templated):
+    """/admin/llm (r2.lib.llm): model servers, which task uses which, and
+    the recent calls, narrowed by task, ref (e.g. "feed:12") and outcome."""
+    def __init__(self, task=None, ref=None, outcome=None):
+        from r2.lib import llm
+        self.task = task if task in llm.TASKS else ""
+        self.ref = (ref or "").strip()[:100]
+        self.outcome = (outcome or "").strip()[:40]
+        servers = llm.servers()
+        # keys go back to the browser only as whether they're set
+        self.servers = [dict(s, key="", key_set=bool(s["key"]))
+                        for s in servers]
+        self.server_names = {s["id"]: s["name"] or s["model"]
+                             for s in servers}
+        self.tasks = [(name, llm.TASKS[name], llm.task_settings(name))
+                      for name in llm.TASK_ORDER]
+        self.task_names = llm.TASKS
+        self.think_choices = llm.THINK_CHOICES
+        self.default_timeout = llm.DEFAULT_TIMEOUT
+        self.max_timeout = llm.MAX_TIMEOUT
+        self.keep_days = llm.KEEP_DAYS
+        self.summary_days = 7
+        self.summary = llm.summary(self.summary_days, self.task or None,
+                                   self.ref or None)
+        self.calls = llm.recent(self.task or None, self.ref or None,
+                                self.outcome or None)
+        link_ids = [r["link_id"] for r in self.calls if r["link_id"]]
+        self.links = (Link._byID(link_ids, data=True, return_dict=True,
+                                 ignore_missing=True) if link_ids else {})
+        self.outcome_names = llm.OUTCOMES
+        Templated.__init__(self)
+
+    def link(self, **changes):
+        from urllib.parse import urlencode
+        params = dict(task=self.task, ref=self.ref, outcome=self.outcome)
+        params.update(changes)
+        query = urlencode({k: v for k, v in params.items() if v})
+        return "/admin/llm" + ("?" + query if query else "")
+
+
 class Ads(Templated):
     """The sidebar ad box (templates/ads.html; r2.lib.ad_settings)."""
     def __init__(self):
