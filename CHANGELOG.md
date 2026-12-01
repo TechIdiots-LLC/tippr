@@ -2,7 +2,6 @@
 
 ## master
 ### ✨ Features and improvements
-- **Feed sorting follows what a vault's description says belongs there.** The model used to keep an item in the feed's own vault whenever it fitted that as well as another, so a vault meant to collect one kind of post across topics (deals, say) only got some of them. It now follows a description that claims such items, and prefers the feed's own vault only on a true tie.
 - **Language model calls can be exported as a CSV.** "Export these calls" on /admin/llm downloads the calls in the current view (task, feed, outcome) with the whole prompt the model was sent, its answer and thinking, what tippr did and a link to the post, to look through in a spreadsheet or hand to someone to judge. The log now keeps the whole prompt, instructions included, not just the item.
 - **Feed lists are CSVs, like the vault lists.** /admin/feeds exports its feeds as a CSV with a header row and yes/no cells, as /admin/vaults does, with the feed's title, post count, last check and last error at the end to read. Importing one changes only the columns the file has, so a file can be just vault, url and the setting to change. The older list of lines still imports.
 - **Each feed can carry a note to the language model.** A "note to the model" on a feed's edit form (or the CSV's ai_note column) goes with every item the model sorts or checks for NSFW from that feed, and with the feed's review, for guidance its vaults' descriptions don't give ("recipes with meat never go to plantbased").
