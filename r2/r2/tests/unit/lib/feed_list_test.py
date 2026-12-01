@@ -71,6 +71,20 @@ class TestReadAndExport(TipprTestCase):
             ("news", "https://a.example/x,y", "Blog: new", True, "assisted",
              True, "feed_bot", 90))
 
+    def test_sorting_comes_back_the_same(self):
+        original = feed(1, "https://a.example/", sort_vaults="technology, maps",
+                        sort_mode="act", sort_none="skip")
+        line = feed_list.export_line(original)
+        self.assertIn("sort:technology+maps\tsort-mode:act\tsort-none:skip",
+                      line)
+        e, = self.read(line)
+        self.assertEqual((e["vault"], e["sort"], e["sort_mode"], e["sort_none"]),
+                         ("news", ["technology", "maps"], "act", "skip"))
+        # (advising and posting are the defaults, left out)
+        line = feed_list.export_line(dict(original, sort_mode="advise",
+                                          sort_none="post"))
+        self.assertNotIn("sort-", line)
+
     def test_export_leaves_out_feeds_going_and_vaults_gone(self):
         text = feed_list.export([
             feed(1, "https://a.example/"),
@@ -130,6 +144,23 @@ class TestPlan(TipprTestCase):
             interval_minutes=120))
         self.assertEqual(row["new_bot"], "other")
 
+    def test_sorting(self):
+        existing = [feed(1, "https://a.example/")]
+        row = feed_list.plan("/v/news https://a.example/ sort:technology+news",
+                             "b", existing, update=True)["rows"][0]
+        # (its own vault is left out; advising and posting are the defaults)
+        self.assertEqual(row["values"], dict(
+            sort_vaults="technology", sort_mode="advise", sort_none="post"))
+        sorted_feed = [feed(1, "https://a.example/", sort_vaults="technology",
+                            sort_mode="act", sort_none="post")]
+        row = feed_list.plan("/v/news https://a.example/", "b", sorted_feed,
+                             update=True)["rows"][0]
+        self.assertEqual(row["values"], dict(sort_vaults=None, sort_mode=None,
+                                             sort_none=None))
+        row = feed_list.plan("/v/news https://a.example/ sort:nope", "b",
+                             existing, update=True)["rows"][0]
+        self.assertEqual(row["problem"], "no_such_sort_vault")
+
     def test_a_line_not_naming_the_bot_or_interval_keeps_them(self):
         existing = [feed(1, "https://a.example/", bot="old_bot", interval_minutes=30)]
         result = feed_list.plan("/v/news https://a.example/", "b", existing,
@@ -162,7 +193,8 @@ class TestPlan(TipprTestCase):
         existing = [feed(1, "https://a.example/"), feed(2, "https://b.example/")]
         planned = feed_list.plan(
             "/v/news [X] https://a.example/\n"
-            "/v/technology https://c.example/ paused every:5",
+            "/v/technology https://c.example/ paused every:5 sort:news "
+            "sort-mode:act",
             "bot_one", existing, update=True, remove_from=existing)
         with patch.object(feeds, "add") as add, \
                 patch.object(feeds, "update") as update, \
@@ -177,3 +209,5 @@ class TestPlan(TipprTestCase):
         # (the interval is raised to the least allowed)
         self.assertEqual(args[3], feeds.MIN_INTERVAL_MINUTES)
         self.assertFalse(kw["enabled"])
+        self.assertEqual((kw["sort_vaults"], kw["sort_mode"], kw["sort_none"]),
+                         ("news", "act", "post"))

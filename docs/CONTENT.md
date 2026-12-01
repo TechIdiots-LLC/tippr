@@ -87,6 +87,10 @@ stays in the feed's vault). If the server doesn't answer, the item goes to
 the feed's vault, and the rest of that run doesn't ask again. Good vault
 descriptions make the difference: they're what the model sorts by.
 
+In a list (Import or export a list), `sort:retrocomputing+maps` gives a
+feed its other vaults, and `sort-mode:act` and `sort-none:skip` take it
+past advising; exports include them.
+
 The reports column counts the reports made on each feed's posts, by reason
 (the rule reported, or "other" for a reporter's own words), so a feed that
 keeps getting reported for the same thing stands out; sort by it to see the

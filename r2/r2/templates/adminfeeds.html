@@ -140,7 +140,7 @@
       <input type="hidden" name="${name}" value="${getattr(thing, name)}">
     %endfor
     <p><small>
-      ${_("One feed per line: the vault and the address, then, if you like, a [title prefix], nsfw, ai:human, ai:assisted or ai:generated, bot:name, every:minutes and paused, separated by tabs or spaces. A line without a vault uses the vault of the line above; lines starting with # are skipped.")}
+      ${_("One feed per line: the vault and the address, then, if you like, a [title prefix], nsfw, ai:human, ai:assisted or ai:generated, bot:name, every:minutes and paused, separated by tabs or spaces; for a model to sort its items, sort:vault+vault, and sort-mode:act and sort-none:skip to go past advising. A line without a vault uses the vault of the line above; lines starting with # are skipped.")}
       ${_("The feeds aren't fetched here, so an address that isn't a feed shows as an error after its first check.")}
     </small></p>
     <p><input type="file" name="file" accept=".txt,.tsv,text/plain"></p>
@@ -149,7 +149,7 @@
     <p><label>${_("Lines without bot: are posted by")}
       <input type="text" name="default_bot" size="20" value="${bulk.get('default_bot') or 'news_bot'}"></label></p>
     <p><label><input type="checkbox" name="update" ${'checked' if bulk.get('update') else ''}>
-      ${_("Change feeds already on that vault to match their lines (prefix, NSFW, AI label and paused as the line has them; bot and interval if it names them). Otherwise they're left alone.")}</label></p>
+      ${_("Change feeds already on that vault to match their lines (prefix, NSFW, AI label, sorting and paused as the line has them; bot and interval if it names them). Otherwise they're left alone.")}</label></p>
     %if thing.total:
       <p><label><input type="checkbox" name="remove" ${'checked' if bulk.get('remove') else ''}>
         %if thing.filtered:
@@ -181,11 +181,15 @@
         ai_label=_("the vault doesn't accept this AI label"),
         no_bot=_("no bot named"),
         bad_bot=_("not a valid username for the bot"),
-        bot_suspended=_("that account is suspended or deleted"))
+        bot_suspended=_("that account is suspended or deleted"),
+        no_such_sort_vault=_("no such vault after sort:"),
+        sort_ai_label=_("a vault after sort: doesn't accept this AI label"))
       change_names = dict(
         title_prefix=_("title prefix"), over_18=_("NSFW"),
         ai_content=_("AI label"), enabled=_("paused or resumed"),
-        interval_minutes=_("interval"), bot=_("bot"))
+        interval_minutes=_("interval"), bot=_("bot"),
+        sort_vaults=_("sorting vaults"), sort_mode=_("sorting mode"),
+        sort_none=_("when no vault fits"))
     %>
     <h3>${_("Imported") if bulk['done'] else _("Preview: nothing has changed yet")}</h3>
     <p>${_("%(add)d to add, %(change)d to change, %(same)d left as they are, %(remove)d to delete, %(problem)d with problems") % dict(
