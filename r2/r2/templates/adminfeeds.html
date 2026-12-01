@@ -107,6 +107,10 @@
             <span class="error">${_("The feed items task has no model server yet (/admin/llm), so items go to this vault, posted as set here.")}</span>
           %endif
           </small></td></tr>
+      <tr><th>${_("note to the model")}</th>
+        <td><textarea name="ai_note" rows="2" cols="60" maxlength="500"
+                      placeholder="${_('e.g. Recipes with meat never go to plantbased; sponsored posts never fit.')}">${(feed.get('ai_note') or '') if feed else ''}</textarea>
+          <br><small>${_("Guidance about this feed's items, beyond the vaults' descriptions, sent with each item it sorts or checks for NSFW, and with its review. Up to 500 characters.")}</small></td></tr>
     </table>
     <button class="btn" type="submit">${_("add the feed") if what == 'add' else _("save")}</button>
     <span class="status"></span>
@@ -326,6 +330,9 @@
               <a href="/admin/llm?ref=feed:${f['id']}&task=feed_vaults">${_("its picks")}</a>
               %if not thing.sorting_on:
                 · <span class="error">${_("off: no model server")}</span>
+              %endif
+              %if f.get('ai_note'):
+                <br>${_("note to the model:")} <em>${f['ai_note']}</em>
               %endif
             </small>
           %endif

@@ -128,6 +128,13 @@ description can claim items across topics ("a deal on a gadget or a pan goes
 here, not in that topic's vault"), which the model follows over the feed's
 own vault.
 
+A feed can also carry a **note to the model** (its edit form, or the CSV's
+`ai_note` column, up to 500 characters): guidance about that feed's items
+beyond the vaults' descriptions, such as "recipes with meat never go to
+plantbased" or "sponsored posts never fit". It goes with each item the feed
+sorts or checks for NSFW, and with its review, and the model is told to
+follow it.
+
 In the CSV (Import or export a list), the columns `sort_vaults`
 (`retrocomputing, maps`), `sort_mode` (`advise` or `act`) and `sort_none`
 (`post` or `skip`) set these. To change the feeds you have, export them,

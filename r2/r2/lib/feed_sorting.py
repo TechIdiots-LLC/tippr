@@ -62,7 +62,10 @@ NSFW_PROMPT = (
     "describes nudity or sex, or graphic gore. An item that is only about "
     "such a subject, like news about a law or a health story, isn't NSFW. "
     "You see only its words, so judge by what they say it contains.")
+NOTE_PROMPT = ("The site's admins may add a note about the feed; follow it, "
+               "as it knows the feed better than its items show.")
 REASON_PROMPT = "Give a short reason first."
+MAX_NOTE = 500
 
 _NAME_RE = re.compile(r"[A-Za-z0-9_]{2,21}")
 
@@ -103,9 +106,17 @@ def checks_nsfw(feed):
     return (feed.get("nsfw_check") in MODES) and not feed.get("over_18")
 
 
-def messages(feed_title, item, own, others, nsfw=False):
+def note_lines(note):
+    """The site's note about a feed, as lines of the prompt."""
+    note = _one_line(note, MAX_NOTE)
+    return ["Note from the site's admins about this feed: %s" % note, ""] \
+        if note else []
+
+
+def messages(feed_title, item, own, others, nsfw=False, note=None):
     """The chat messages asking about item: where it goes, if there are
-    others besides own (the feed's vault), and whether it's NSFW."""
+    others besides own (the feed's vault), and whether it's NSFW; note:
+    the site's own guidance about the feed (feeds.ai_note)."""
     from urllib.parse import urlparse
     system = [INTRO]
     lines = []
@@ -115,6 +126,9 @@ def messages(feed_title, item, own, others, nsfw=False):
         lines += ["", "The feed's own vault: %s" % own.name, ""]
     if nsfw:
         system.append(NSFW_PROMPT)
+    if note:
+        system.append(NOTE_PROMPT)
+        lines += note_lines(note)
     system.append(REASON_PROMPT)
     lines.append("Item:")
     if feed_title:
@@ -252,7 +266,7 @@ class Sorter:
         try:
             answer, call_id = llm.ask(
                 TASK, messages(feed.get("feed_title"), item, own, others,
-                               nsfw),
+                               nsfw, feed.get("ai_note")),
                 schema(names, nsfw),
                 ref="feed:%d" % feed["id"], subject=item["title"])
         except llm.LLMError as e:

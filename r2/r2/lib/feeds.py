@@ -90,6 +90,8 @@ feeds = sa.Table(
     sa.Column("sort_none", sa.String, nullable=True),
     # whether the model says which items are NSFW: "advise" or "act"
     sa.Column("nsfw_check", sa.String, nullable=True),
+    # an admin's note to the model about this feed's items (feed_sorting)
+    sa.Column("ai_note", sa.Text, nullable=True),
 )
 
 feed_items = sa.Table(
@@ -152,7 +154,7 @@ def _add_new_columns():
                 conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN ai_content "
                                      "varchar"))
             for name in ("removing", "sort_vaults", "sort_mode",
-                         "sort_none", "nsfw_check"):
+                         "sort_none", "nsfw_check", "ai_note"):
                 if name not in have:
                     conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN %s "
                                          "varchar" % name))
@@ -365,7 +367,8 @@ def get_feed(feed_id):
 
 def add(url, vault, account, interval_minutes=DEFAULT_INTERVAL_MINUTES,
         title_prefix=None, over_18=False, ai_content=None, enabled=True,
-        sort_vaults=None, sort_mode=None, sort_none=None, nsfw_check=None):
+        sort_vaults=None, sort_mode=None, sort_none=None, nsfw_check=None,
+        ai_note=None):
     interval = max(MIN_INTERVAL_MINUTES, int(interval_minutes or
                                              DEFAULT_INTERVAL_MINUTES))
     with ENGINE.begin() as conn:
@@ -376,6 +379,7 @@ def add(url, vault, account, interval_minutes=DEFAULT_INTERVAL_MINUTES,
             over_18=bool(over_18), ai_content=ai_content or None,
             sort_vaults=sort_vaults or None, sort_mode=sort_mode or None,
             sort_none=sort_none or None, nsfw_check=nsfw_check or None,
+            ai_note=(ai_note or "").strip() or None,
             created=_now(), posted=0))
         return result.inserted_primary_key[0]
 

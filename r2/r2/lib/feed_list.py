@@ -66,6 +66,7 @@ NSFW_CHECK_RE = re.compile(
     r"(?:^|[\s|,;])nsfw-check[:=](advise|act)(?=$|[\s|,;])", re.I)
 
 MAX_PREFIX = 40
+MAX_NOTE = 500
 MAX_URL = 2000
 MAX_INTERVAL_MINUTES = 10080
 
@@ -127,20 +128,23 @@ def read_lines(lines):
             sort=[n for n in sort.group(1).split("+") if n] if sort else [],
             sort_mode=sort_mode.group(1).lower() if sort_mode else None,
             sort_none=sort_none.group(1).lower() if sort_none else None,
-            nsfw_check=nsfw_check.group(1).lower() if nsfw_check else None))
+            nsfw_check=nsfw_check.group(1).lower() if nsfw_check else None,
+            # (a list of lines has no note: an import keeps the feed's)
+            ai_note=None, missing={"ai_note"}))
     return entries
 
 
 CSV_COLUMNS = ("vault", "url", "title_prefix", "bot", "every", "nsfw",
                "ai_label", "paused", "sort_vaults", "sort_mode", "sort_none",
-               "nsfw_check")
+               "nsfw_check", "ai_note")
 # in the export to read; an import ignores them
 INFO_COLUMNS = ("feed_title", "posted", "last_checked", "last_error")
 # an entry's setting: the column it's read from
 _SETTING_COLUMNS = {
     "prefix": "title_prefix", "over_18": "nsfw", "ai_label": "ai_label",
     "paused": "paused", "sort": "sort_vaults", "sort_mode": "sort_mode",
-    "sort_none": "sort_none", "nsfw_check": "nsfw_check"}
+    "sort_none": "sort_none", "nsfw_check": "nsfw_check",
+    "ai_note": "ai_note"}
 CHOICES = {"ai_label": ai_content.LABELS, "sort_mode": ("advise", "act"),
            "sort_none": ("post", "skip"), "nsfw_check": ("advise", "act")}
 
@@ -166,7 +170,7 @@ def export(feeds):
             _yes_no(feed["over_18"]), feed["ai_content"] or "",
             _yes_no(not feed["enabled"]), feed.get("sort_vaults") or "",
             feed.get("sort_mode") or "", feed.get("sort_none") or "",
-            feed.get("nsfw_check") or "",
+            feed.get("nsfw_check") or "", _safe(feed.get("ai_note") or ""),
             _safe(feed.get("feed_title") or ""), feed.get("posted") or 0,
             checked.strftime("%Y-%m-%d %H:%M") if checked else "",
             _safe(feed.get("last_error") or "")])
@@ -205,6 +209,7 @@ def read_csv(text):
             over_18=False, ai_label=None, paused=False,
             sort=vault_names(row.get("sort_vaults")),
             sort_mode=None, sort_none=None, nsfw_check=None,
+            ai_note=row.get("ai_note") or None,
             missing={setting for setting, column in _SETTING_COLUMNS.items()
                      if column not in header})
         if row.get("every"):
@@ -239,7 +244,7 @@ def _fill(entry, feed):
         paused=bool(feed) and not have.get("enabled"),
         sort=vault_names(have.get("sort_vaults")),
         sort_mode=have.get("sort_mode"), sort_none=have.get("sort_none"),
-        nsfw_check=have.get("nsfw_check"))
+        nsfw_check=have.get("nsfw_check"), ai_note=have.get("ai_note"))
     for setting in entry.get("missing") or ():
         entry[setting] = current[setting]
 
@@ -304,7 +309,8 @@ def _changes(feed, entry, prefix, interval, sorting):
         values["enabled"] = not entry["paused"]
     if interval and interval != feed["interval_minutes"]:
         values["interval_minutes"] = interval
-    for name in ("sort_vaults", "sort_mode", "sort_none", "nsfw_check"):
+    for name in ("sort_vaults", "sort_mode", "sort_none", "nsfw_check",
+                 "ai_note"):
         if (feed.get(name) or None) != sorting[name]:
             values[name] = sorting[name]
     return values
@@ -316,6 +322,7 @@ def _sorting(entry, vault, lookups):
     sorting, code = _sort_vaults(entry, vault, lookups)
     if sorting is not None:
         sorting["nsfw_check"] = entry["nsfw_check"]
+        sorting["ai_note"] = (entry["ai_note"] or "").strip()[:MAX_NOTE] or None
     return sorting, code
 
 

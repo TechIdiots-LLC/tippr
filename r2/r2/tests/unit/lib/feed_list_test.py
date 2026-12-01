@@ -100,7 +100,7 @@ class TestCsv(TipprTestCase):
         self.assertEqual((e["vault"], e["sort_mode"]), ("news", "act"))
         self.assertEqual(e["missing"], {"prefix", "over_18", "ai_label",
                                         "paused", "sort", "sort_none",
-                                        "nsfw_check"})
+                                        "nsfw_check", "ai_note"})
 
     def test_bad_values(self):
         for header, value in (("nsfw", "maybe"), ("sort_mode", "always"),
@@ -260,3 +260,12 @@ class TestPlan(TipprTestCase):
                              "b", [])["rows"][0]
         self.assertEqual((row["action"], row["problem"], row["column"]),
                          ("problem", "bad_value", "paused"))
+
+    def test_note_from_csv_and_kept_by_a_list_of_lines(self):
+        existing = [feed(1, "https://a.example/", ai_note="Meat never goes to plantbased.")]
+        row = feed_list.plan('vault,url,ai_note\nnews,https://a.example/,"=No ads"\n',
+                             "b", existing, update=True)["rows"][0]
+        self.assertEqual(row["values"], dict(ai_note="=No ads"))
+        row = feed_list.plan("/v/news https://a.example/", "b", existing,
+                             update=True)["rows"][0]
+        self.assertNotIn("ai_note", row["values"])

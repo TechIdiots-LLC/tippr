@@ -5665,10 +5665,12 @@ class ApiController(TipprController):
         sort_mode=VOneOf("sort_mode", (None, "", "advise", "act")),
         sort_none=VOneOf("sort_none", (None, "", "post", "skip")),
         nsfw_check=VOneOf("nsfw_check", (None, "", "advise", "act")),
+        ai_note=VLength("ai_note", max_length=500, empty_error=None),
     )
     def POST_admin_feed(self, form, jquery, do, feed_id, url, vault_name,
                         bot_name, interval, title_prefix, over_18, ai_label,
-                        posts, sort_vaults, sort_mode, sort_none, nsfw_check):
+                        posts, sort_vaults, sort_mode, sort_none, nsfw_check,
+                        ai_note):
         """Add, edit, check now, enable, disable or delete a feed
         (/admin/feeds, r2.lib.feeds), on delete with its posts or the ones
         nobody voted on or commented on."""
@@ -5717,7 +5719,8 @@ class ApiController(TipprController):
             sorting = dict(sort_vaults=", ".join(others) or None,
                            sort_mode=(sort_mode or "advise") if others else None,
                            sort_none=(sort_none or "post") if others else None,
-                           nsfw_check=nsfw_check or None)
+                           nsfw_check=nsfw_check or None,
+                           ai_note=(ai_note or "").strip() or None)
             bot_name = (bot_name or "").strip()
             if not chkuser(bot_name):
                 form.set_text(".status", _("give the bot account a valid username"))
