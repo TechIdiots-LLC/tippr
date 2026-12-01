@@ -90,6 +90,7 @@ DEFAULT_JOBS = (
     "tippr-job-subscribers", "tippr-job-update_promo_metrics",
     "tippr-job-year_clubs", "tippr-job-vault_similarity",
     "tippr-job-sitemaps", "tippr-job-cleanup_posts", "tippr-job-feed_stats",
+    "tippr-job-llm",
 )
 
 

@@ -157,13 +157,21 @@
                 <option value="${s['id']}" ${'selected' if settings['server'] == s['id'] else ''}>${s['name'] or s['model']}</option>
               %endfor
             </select>
+            %if name in thing.task_modes:
+              <select name="mode">
+                <option value="advise" ${'selected' if settings['mode'] != 'act' else ''}>${_("only advise")}</option>
+                <option value="act" ${'selected' if settings['mode'] == 'act' else ''}>${_("act on its answers")}</option>
+              </select>
+            %endif
             <button class="btn" type="submit">${_("save")}</button>
             <span class="status"></span>
           </form>
         </td>
         <td>
           %if name == 'feed_vaults':
-            <small>${_("Each feed picks the other vaults its items may go to, and whether the model only advises or decides, on /admin/feeds (edit a feed).")}</small>
+            <small>${_("Each feed chooses on /admin/feeds (edit a feed): the other vaults its items may go to, whether to check for NSFW, and whether the model only advises or decides.")}</small>
+          %elif name == 'spam':
+            <small>${_("Every 5 minutes, the last hour's posts and comments by untrusted accounts (as CleanTalk checks: below the captcha karma, not staff or feed bots), each once. Acting puts what it calls spam in the moderators' spam queue; approving it there brings it back.")}</small>
           %endif
         </td>
       </tr>
@@ -236,9 +244,9 @@
           %if r['note']:
             <br><small>${r['note']}</small>
           %endif
-          <% link = thing.links.get(r['link_id']) if r['link_id'] else None %>
-          %if link:
-            <br><small><a href="${link.make_permalink_slow()}">${_("the post")}</a></small>
+          <% permalink = thing.permalinks.get(r['link_id'] or r['ref']) %>
+          %if permalink:
+            <br><small><a href="${permalink}">${_("the post") if r['link_id'] or r['ref'].startswith('t3_') else _("the comment")}</a></small>
           %endif
         </td>
         <td><small>${r['model'] or ''}

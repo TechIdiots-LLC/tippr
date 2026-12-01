@@ -6083,8 +6083,9 @@ class ApiController(TipprController):
         VModhash(),
         task=VLength("task", max_length=40, empty_error=None),
         server_id=VLength("server_id", max_length=20, empty_error=None),
+        mode=VOneOf("mode", (None, "", "advise", "act")),
     )
-    def POST_llm_task(self, form, jquery, task, server_id):
+    def POST_llm_task(self, form, jquery, task, server_id, mode):
         """Give a task a model server, or none to turn it off (/admin/llm)."""
         from r2.lib import llm
         if task not in llm.TASKS:
@@ -6093,9 +6094,9 @@ class ApiController(TipprController):
         if server_id and not llm.get_server(server_id):
             form.set_text(".status", _("no such server"))
             return
-        llm.save_task(task, server_id)
-        g.log.info("llm_task: %s %s -> %s", c.user.name, task,
-                   server_id or "off")
+        llm.save_task(task, server_id, mode)
+        g.log.info("llm_task: %s %s -> %s (%s)", c.user.name, task,
+                   server_id or "off", mode or "advise")
         form.set_text(".status", _("saved"))
 
     @validatedForm(

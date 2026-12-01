@@ -1,0 +1,10 @@
+[Unit]
+Description=Run tippr-job-llm every 5 minutes
+PartOf=tippr.target
+
+[Timer]
+OnCalendar=*:2/5
+AccuracySec=1min
+
+[Install]
+WantedBy=tippr.target

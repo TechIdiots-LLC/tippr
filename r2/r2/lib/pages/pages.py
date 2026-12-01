@@ -4690,6 +4690,7 @@ class AdminLLM(Templated):
         self.tasks = [(name, llm.TASKS[name], llm.task_settings(name))
                       for name in llm.TASK_ORDER]
         self.task_names = llm.TASKS
+        self.task_modes = llm.TASK_MODES
         self.think_choices = llm.THINK_CHOICES
         self.default_timeout = llm.DEFAULT_TIMEOUT
         self.max_timeout = llm.MAX_TIMEOUT
@@ -4699,9 +4700,23 @@ class AdminLLM(Templated):
                                    self.ref or None)
         self.calls = llm.recent(self.task or None, self.ref or None,
                                 self.outcome or None)
+        # what the calls were about: {link id or fullname: its address}
+        self.permalinks = {}
         link_ids = [r["link_id"] for r in self.calls if r["link_id"]]
-        self.links = (Link._byID(link_ids, data=True, return_dict=True,
-                                 ignore_missing=True) if link_ids else {})
+        for link in (Link._byID(link_ids, data=True, return_dict=False,
+                                ignore_missing=True) if link_ids else []):
+            self.permalinks[link._id] = link.make_permalink_slow()
+        names = list({r["ref"] for r in self.calls
+                      if r["ref"] and r["ref"].startswith(("t1_", "t3_"))})
+        if names:
+            from r2.lib.db.thing import Thing
+            things = Thing._by_fullname(names, data=True, return_dict=True,
+                                        ignore_missing=True)
+            for name, found in things.items():
+                try:
+                    self.permalinks[name] = found.make_permalink_slow()
+                except Exception:
+                    g.log.exception("admin llm: no address for %s", name)
         self.outcome_names = llm.OUTCOMES
         Templated.__init__(self)
 

@@ -48,8 +48,13 @@ MAX_KEPT_TEXT = 8000
 # task -> its name on /admin/llm
 TASKS = {
     "feed_vaults": N_("check feed items: their vault, NSFW"),
+    "spam": N_("second opinion on new members' posts and comments"),
 }
-TASK_ORDER = ["feed_vaults"]
+TASK_ORDER = ["feed_vaults", "spam"]
+# the tasks set here to only advise or to act (feeds choose their own)
+TASK_MODES = {
+    "spam": ("advise", "act"),
+}
 # what a task did with an answer (llm_calls.outcome) -> its name
 OUTCOMES = {
     # feed_vaults (r2.lib.feed_sorting)
@@ -59,11 +64,15 @@ OUTCOMES = {
     "kept": N_("kept in the feed's vault"),
     "skipped": N_("not posted: no vault fits"),
     "duplicate": N_("not posted: already there"),
-    "error": N_("failed: posted as usual"),
+    "error": N_("the call failed: carried on without it"),
     # (a feed checked for NSFW only)
     "nsfw_marked": N_("marked NSFW"),
     "nsfw_advised": N_("NSFW, advice only"),
     "not_nsfw": N_("not NSFW"),
+    # spam (r2.lib.spam_check)
+    "spam_marked": N_("spam: put in the spam queue"),
+    "spam_advised": N_("spam, advice only"),
+    "not_spam": N_("not spam"),
 }
 
 # Ollama's "think": "" leaves it to the model; gpt-oss takes low, medium
@@ -221,15 +230,21 @@ def remove_server(server_id):
 
 
 def task_settings(task):
+    """{"server": its id or "", "mode": "advise" or, for a task that can
+    act (TASK_MODES), what's saved}."""
     saved = _settings()["tasks"].get(task) or {}
-    return dict(server=saved.get("server") or "")
+    mode = saved.get("mode")
+    return dict(server=saved.get("server") or "",
+                mode=mode if mode in TASK_MODES.get(task, ()) else "advise")
 
 
-def save_task(task, server_id):
+def save_task(task, server_id, mode=None):
     if task not in TASKS:
         raise LLMError("no such task")
     data = _settings()
-    data["tasks"][task] = dict(server=server_id or "")
+    data["tasks"][task] = dict(
+        server=server_id or "",
+        mode=mode if mode in TASK_MODES.get(task, ()) else "advise")
     site_settings.save_settings(GROUP, data)
 
 
