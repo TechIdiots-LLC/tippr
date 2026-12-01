@@ -33,6 +33,7 @@ from datetime import datetime, timedelta
 import requests
 import sqlalchemy as sa
 from pylons import app_globals as g
+from pylons.i18n import N_
 
 from r2.lib import site_settings
 from r2.lib.db.tdb_sql import create_table, index_str, make_metadata
@@ -45,10 +46,21 @@ MAX_TIMEOUT = 600
 MAX_KEPT_TEXT = 8000
 
 # task -> its name on /admin/llm
-TASKS = {}
-TASK_ORDER = []
+TASKS = {
+    "feed_vaults": N_("sort feed items into vaults"),
+}
+TASK_ORDER = ["feed_vaults"]
 # what a task did with an answer (llm_calls.outcome) -> its name
-OUTCOMES = {}
+OUTCOMES = {
+    # feed_vaults (r2.lib.feed_sorting)
+    "same": N_("the feed's own vault"),
+    "advised": N_("advice only"),
+    "moved": N_("moved to the model's vault"),
+    "kept": N_("kept in the feed's vault"),
+    "skipped": N_("not posted: no vault fits"),
+    "duplicate": N_("not posted: already there"),
+    "error": N_("failed: posted as usual"),
+}
 
 # Ollama's "think": "" leaves it to the model; gpt-oss takes low, medium
 # or high, other thinking models true or false
@@ -88,6 +100,11 @@ create_table(calls, [index_str(calls, "started", "started"),
 
 class LLMError(Exception):
     pass
+
+
+class LLMUnreachable(LLMError):
+    """The server didn't answer (or answered with an error), as opposed to
+    an answer that didn't make sense."""
 
 
 def _now():
@@ -280,16 +297,16 @@ def chat(server, messages, schema=None, images=None):
             headers=_headers(server),
             timeout=(CONNECT_TIMEOUT, server["timeout"]))
     except requests.Timeout:
-        raise LLMError("no answer within %d seconds" % server["timeout"])
+        raise LLMUnreachable("no answer within %d seconds" % server["timeout"])
     except requests.RequestException as e:
-        raise LLMError("couldn't reach the server: %s" % e)
+        raise LLMUnreachable("couldn't reach the server: %s" % e)
     ms = int((time.monotonic() - started) * 1000)
     try:
         data = resp.json()
     except ValueError:
         data = {}
     if resp.status_code != 200:
-        raise LLMError("the server said %s: %s" % (
+        raise LLMUnreachable("the server said %s: %s" % (
             resp.status_code, data.get("error") or resp.text[:300]))
     message = data.get("message") or {}
     return dict(answer=parse_answer(message.get("content"), schema),

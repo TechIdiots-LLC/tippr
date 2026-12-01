@@ -66,6 +66,27 @@ by vault, bot or status (active, paused, with errors, never checked), sort
 by any column, and edit one in place. Changing a feed's vault sends its new
 items there; posts it already made stay where they are.
 
+### Sorting a feed's items with a language model
+
+A feed whose items aren't all one topic can have a language model pick
+each new item's vault (`r2/lib/feed_sorting.py`). Give the feed other
+vaults under "sorting" and give the "sort feed items into vaults" task a
+model server on /admin/llm. For each new item the model gets the vaults'
+names, titles and descriptions, and the item's title, categories, summary
+and site, and answers with one of the vaults or "none". The feed can:
+
+- **only advise** (the default): items go to the feed's vault as always,
+  and /admin/llm lists what the model would have done ("its picks" on the
+  feed's row), to judge it by first;
+- **post where the model says**: an item goes to the vault it picked, and
+  one no vault fits goes to the feed's vault, or isn't posted at all if
+  the feed says so.
+
+A vault that doesn't accept the feed's AI label is never picked (the item
+stays in the feed's vault). If the server doesn't answer, the item goes to
+the feed's vault, and the rest of that run doesn't ask again. Good vault
+descriptions make the difference: they're what the model sorts by.
+
 The reports column counts the reports made on each feed's posts, by reason
 (the rule reported, or "other" for a reporter's own words), so a feed that
 keeps getting reported for the same thing stands out; sort by it to see the

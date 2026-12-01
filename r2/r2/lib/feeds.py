@@ -82,6 +82,12 @@ feeds = sa.Table(
     # remove_feed): "quiet" (the posts nobody voted on or commented on) or
     # "all"; the feed goes once they have
     sa.Column("removing", sa.String, nullable=True),
+    # sorting its items with a language model (r2.lib.feed_sorting): the
+    # other vaults they may go to ("a, b"), "advise" or "act", and with
+    # "act", what happens to one no vault fits ("post" or "skip")
+    sa.Column("sort_vaults", sa.String, nullable=True),
+    sa.Column("sort_mode", sa.String, nullable=True),
+    sa.Column("sort_none", sa.String, nullable=True),
 )
 
 feed_items = sa.Table(
@@ -143,9 +149,11 @@ def _add_new_columns():
             if "ai_content" not in have:
                 conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN ai_content "
                                      "varchar"))
-            if "removing" not in have:
-                conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN removing "
-                                     "varchar"))
+            for name in ("removing", "sort_vaults", "sort_mode",
+                         "sort_none"):
+                if name not in have:
+                    conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN %s "
+                                         "varchar" % name))
             # (which feed a reported post came from: count_report)
             conn.execute(sa.text("CREATE INDEX IF NOT EXISTS "
                                  "idx_link_id_feed_items ON feed_items "
@@ -176,18 +184,55 @@ def _text(el):
 _TAG_RE = re.compile(r"</?[a-zA-Z][^<>]{0,200}>")
 
 
+# (in summaries, any tag: images there have long addresses)
+_ANY_TAG_RE = re.compile(r"</?[a-zA-Z!][^<>]*>")
+
+
+def _plain(text, tag="", tags=_TAG_RE):
+    """Text that may be HTML, or escaped twice, as plain text, the tags
+    replaced by tag."""
+    for _ in range(3):
+        decoded = html.unescape(tags.sub(tag, text))
+        if decoded == text:
+            break
+        text = decoded
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def _title(el):
     """An item's title as plain text. Feeds often escape their titles
     twice (The Verge's say "&amp;#8216;", which is "&#8216;" once read),
     and some put HTML in them (Atom's type="html"): decode what's left and
     drop the tags."""
-    title = _text(el)
-    for _ in range(3):
-        decoded = html.unescape(_TAG_RE.sub("", title))
-        if decoded == title:
-            break
-        title = decoded
-    return re.sub(r"\s+", " ", title).strip()
+    return _plain(_text(el))
+
+
+MAX_SUMMARY = 600
+MAX_CATEGORIES = 8
+
+
+def _summary(el, names):
+    """The text of the first of el's children named in names that has
+    some, cut to MAX_SUMMARY (for r2.lib.feed_sorting)."""
+    for name in names:
+        found = _child(el, name)
+        if found is None:
+            continue
+        text = _plain("".join(found.itertext()), " ", _ANY_TAG_RE)
+        if text:
+            return (text if len(text) <= MAX_SUMMARY
+                    else text[:MAX_SUMMARY - 1].rstrip() + "…")
+    return ""
+
+
+def _categories(el):
+    """The item's categories: RSS's text, Atom's term."""
+    found = []
+    for cat in _children(el, "category"):
+        name = _plain(cat.get("term") or "".join(cat.itertext()))[:60]
+        if name and name not in found:
+            found.append(name)
+    return found[:MAX_CATEGORIES]
 
 
 def _local(tag):
@@ -226,7 +271,9 @@ def parse(content):
                     break
             key = _text(_child(entry, "id")) or url
             items.append({"key": key, "url": url,
-                          "title": _title(_child(entry, "title"))})
+                          "title": _title(_child(entry, "title")),
+                          "summary": _summary(entry, ("summary", "content")),
+                          "categories": _categories(entry)})
     elif kind in ("rss", "RDF"):                      # RSS 2.0 / 1.0
         channel = _child(root, "channel")
         title = _text(_child(channel, "title")) if channel is not None else ""
@@ -235,7 +282,10 @@ def parse(content):
             url = _text(_child(item, "link")) or None
             key = _text(_child(item, "guid")) or url
             items.append({"key": key, "url": url,
-                          "title": _title(_child(item, "title"))})
+                          "title": _title(_child(item, "title")),
+                          "summary": _summary(item, ("description",
+                                                     "encoded")),
+                          "categories": _categories(item)})
     else:
         raise FeedError("not an RSS or Atom feed")
     items = [i for i in items if i["key"] and i["url"] and i["title"]]
@@ -312,7 +362,8 @@ def get_feed(feed_id):
 
 
 def add(url, vault, account, interval_minutes=DEFAULT_INTERVAL_MINUTES,
-        title_prefix=None, over_18=False, ai_content=None, enabled=True):
+        title_prefix=None, over_18=False, ai_content=None, enabled=True,
+        sort_vaults=None, sort_mode=None, sort_none=None):
     interval = max(MIN_INTERVAL_MINUTES, int(interval_minutes or
                                              DEFAULT_INTERVAL_MINUTES))
     with ENGINE.begin() as conn:
@@ -321,7 +372,8 @@ def add(url, vault, account, interval_minutes=DEFAULT_INTERVAL_MINUTES,
             enabled=bool(enabled), interval_minutes=interval,
             title_prefix=(title_prefix or "").strip() or None,
             over_18=bool(over_18), ai_content=ai_content or None,
-            created=_now(), posted=0))
+            sort_vaults=sort_vaults or None, sort_mode=sort_mode or None,
+            sort_none=sort_none or None, created=_now(), posted=0))
         return result.inserted_primary_key[0]
 
 
@@ -456,8 +508,12 @@ def _already_in_vault(vault, url):
 def check_feeds(feed_list):
     """Fetch the feeds, then post their new items interleaved (_interleave).
     An item whose link, or title, is already in the vault (another feed of
-    the same story) is marked seen instead. Returns {feed id: how many were
-    posted}, and records the time and any error on each feed."""
+    the same story) is marked seen instead. A feed with other vaults has a
+    language model pick each item's vault (r2.lib.feed_sorting). Returns
+    {feed id: how many were posted}, and records the time and any error on
+    each feed."""
+    from r2.lib import feed_sorting
+    sorter = feed_sorting.Sorter()
     batches, titles, posted = [], {}, {}
 
     def failed(feed, e):
@@ -479,16 +535,30 @@ def check_feeds(feed_list):
     for (feed, vault, account), item in _interleave(batches):
         if feed["id"] in broken:
             continue
-        seen = vault_titles.setdefault(vault._id, set())
-        title = _normal_title(item["title"])
+        decision = None
+        if sorter.wants(feed):
+            decision = sorter.choose(
+                dict(feed, feed_title=titles.get(feed["id"]) or
+                     feed.get("feed_title")), vault, item)
+        target = decision.vault if decision else vault
         try:
-            if title in seen or _already_in_vault(vault, item["url"]):
+            if target is None:
                 _mark_seen(feed["id"], item)
+                decision.finish()
                 continue
-            link = _post(feed, vault, account, item)
+            seen = vault_titles.setdefault(target._id, set())
+            title = _normal_title(item["title"])
+            if title in seen or _already_in_vault(target, item["url"]):
+                _mark_seen(feed["id"], item)
+                if decision:
+                    decision.finish("duplicate")
+                continue
+            link = _post(feed, target, account, item)
             seen.add(title)
             _mark_seen(feed["id"], item, link._id)
             posted[feed["id"]] += 1
+            if decision:
+                decision.finish(link=link)
         except Exception as e:
             broken.add(feed["id"])
             failed(feed, e)
@@ -539,6 +609,11 @@ def run_due():
     by_url = {feed["id"]: feed["url"] for feed in due}
     for feed_id, posted in check_feeds(due).items():
         g.log.info("feeds: %s: %d posted", by_url[feed_id], posted)
+    try:
+        from r2.lib import llm
+        llm.sweep()
+    except Exception:
+        g.log.exception("feeds: couldn't forget old model calls")
 
 
 def bot_account(name):

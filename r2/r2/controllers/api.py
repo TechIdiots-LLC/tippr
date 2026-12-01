@@ -5660,10 +5660,14 @@ class ApiController(TipprController):
         # on delete: which of its posts go too (post_cleanup.REMOVE_CHOICES;
         # "" none)
         posts=VOneOf("posts", (None, "", "quiet", "all")),
+        # sorting with a language model (r2.lib.feed_sorting)
+        sort_vaults=VLength("sort_vaults", max_length=500, empty_error=None),
+        sort_mode=VOneOf("sort_mode", (None, "", "advise", "act")),
+        sort_none=VOneOf("sort_none", (None, "", "post", "skip")),
     )
     def POST_admin_feed(self, form, jquery, do, feed_id, url, vault_name,
                         bot_name, interval, title_prefix, over_18, ai_label,
-                        posts):
+                        posts, sort_vaults, sort_mode, sort_none):
         """Add, edit, check now, enable, disable or delete a feed
         (/admin/feeds, r2.lib.feeds), on delete with its posts or the ones
         nobody voted on or commented on."""
@@ -5691,6 +5695,27 @@ class ApiController(TipprController):
                               % dict(vault=vault.name,
                                      label=_(ai_content.LABEL_NAMES[ai_label])))
                 return
+            from r2.lib import feed_sorting
+            others = []
+            for name in feed_sorting.vault_names(sort_vaults):
+                try:
+                    other = Vault._by_name(name)
+                except NotFound:
+                    form.set_text(".status", _("no vault named %(name)s")
+                                  % dict(name=name))
+                    return
+                if other._id == vault._id:
+                    continue
+                if (ai_label and ai_label not in
+                        ai_content.allowed_labels(other.ai_policy)):
+                    form.set_text(".status", _("/v/%(vault)s doesn't accept %(label)s posts")
+                                  % dict(vault=other.name,
+                                         label=_(ai_content.LABEL_NAMES[ai_label])))
+                    return
+                others.append(other.name)
+            sorting = dict(sort_vaults=", ".join(others) or None,
+                           sort_mode=(sort_mode or "advise") if others else None,
+                           sort_none=(sort_none or "post") if others else None)
             bot_name = (bot_name or "").strip()
             if not chkuser(bot_name):
                 form.set_text(".status", _("give the bot account a valid username"))
@@ -5706,7 +5731,7 @@ class ApiController(TipprController):
                 return
             if do == "add":
                 feeds.add(url, vault, account, interval, title_prefix,
-                          over_18=over_18, ai_content=ai_label)
+                          over_18=over_18, ai_content=ai_label, **sorting)
             else:
                 if not feeds.get_feed(feed_id):
                     form.set_text(".status", _("no such feed"))
@@ -5717,7 +5742,8 @@ class ApiController(TipprController):
                                                   interval or
                                                   feeds.DEFAULT_INTERVAL_MINUTES),
                              title_prefix=(title_prefix or "").strip() or None,
-                             over_18=bool(over_18), ai_content=ai_label or None)
+                             over_18=bool(over_18), ai_content=ai_label or None,
+                             **sorting)
             g.log.info("admin_feed: %s %s %s -> /v/%s as %s", c.user.name, do,
                        url, vault.name, account.name)
             form.refresh()

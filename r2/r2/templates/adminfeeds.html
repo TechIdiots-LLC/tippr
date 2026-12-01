@@ -85,6 +85,22 @@
             %endfor
           </select>
           <br><small>${_("Put on every post, as a member labels their own. It must be one the vault accepts.")}</small></td></tr>
+      <tr><th>${_("sorting")}</th>
+        <td>${_("other vaults:")} <input type="text" name="sort_vaults" size="40" maxlength="500"
+                   value="${(feed.get('sort_vaults') or '') if feed else ''}" placeholder="retrocomputing, maps">
+          <br><select name="sort_mode">
+            <option value="advise" ${'selected' if not feed or feed.get('sort_mode') != 'act' else ''}>${_("the model only advises: post to this vault")}</option>
+            <option value="act" ${'selected' if feed and feed.get('sort_mode') == 'act' else ''}>${_("post where the model says")}</option>
+          </select>
+          <select name="sort_none">
+            <option value="post" ${'selected' if not feed or feed.get('sort_none') != 'skip' else ''}>${_("if no vault fits, post to this vault")}</option>
+            <option value="skip" ${'selected' if feed and feed.get('sort_none') == 'skip' else ''}>${_("if no vault fits, don't post it")}</option>
+          </select>
+          <br><small>${_("For a feed whose items aren't all one topic: a language model picks each new item's vault from this one and the others (by their titles and descriptions). Advising only, items still go here and the picks are listed on /admin/llm to judge first. Leave the other vaults blank for no sorting.")}
+          %if not thing.sorting_on:
+            <span class="error">${_("The sorting task has no model server yet (/admin/llm), so items go to this vault.")}</span>
+          %endif
+          </small></td></tr>
     </table>
     <button class="btn" type="submit">${_("add the feed") if what == 'add' else _("save")}</button>
     <span class="status"></span>
@@ -278,6 +294,19 @@
               ${", ".join(([_("NSFW")] if f['over_18'] else []) +
                           ([_(ai_content.LABEL_NAMES[f['ai_content']])]
                            if f['ai_content'] in ai_content.LABEL_NAMES else []))}</small>
+          %endif
+          %if f.get('sort_vaults'):
+            <br><small>
+              %if f.get('sort_mode') == 'act':
+                ${_("a model sorts its items into this vault or %(vaults)s") % dict(vaults=", ".join("/v/" + n for n in f['sort_vaults'].split(", ")))}${_(", skipping those none fits") if f.get('sort_none') == 'skip' else ''}
+              %else:
+                ${_("a model advises on its items: this vault or %(vaults)s") % dict(vaults=", ".join("/v/" + n for n in f['sort_vaults'].split(", ")))}
+              %endif
+              · <a href="/admin/llm?ref=feed:${f['id']}">${_("its picks")}</a>
+              %if not thing.sorting_on:
+                · <span class="error">${_("off: no model server")}</span>
+              %endif
+            </small>
           %endif
           %if f.get('removing'):
             <br><strong>${_("being deleted, with its posts")}</strong>
