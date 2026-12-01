@@ -97,7 +97,9 @@ $(function() {
     return setOutboundURL(this);
   });
 
-  $(window).on('unload', function() {
+  // pagehide, not unload: Chrome no longer allows unload handlers, and
+  // logs a permissions policy violation for registering one
+  $(window).on('pagehide', function() {
     if (beaconsEnabled && beaconURL !== null) {
       // For the clicktracker, a GET to the tracking URL (with query parameters) will
       // perform a redirect to the destination. A POST to the same url (with query

@@ -4227,6 +4227,11 @@ class AdminFeeds(Templated, FeedView):
         self.default_interval = feeds.DEFAULT_INTERVAL_MINUTES
         self.first_fetch = feeds.FIRST_FETCH_POSTS
         self.per_fetch = feeds.MAX_POSTS_PER_FETCH
+        from r2.lib import feed_review, llm
+        self.sorting_on = llm.enabled("feed_vaults")
+        self.review_on = llm.enabled(feed_review.TASK)
+        # each feed's latest review: {feed id: its log entry}
+        self.reviews = feed_review.latest()
         Templated.__init__(self)
 
 
@@ -4397,6 +4402,10 @@ class AdminSupportTicket(Templated):
                                in support.CATEGORIES.items()}
         self.assignable = [a for a in support.assignable_staff(ticket["category"])
                            if a._id != c.user._id]
+        from r2.lib import llm, support_help
+        # "ask the model" (r2.lib.support_help): never for privacy or legal
+        self.can_suggest = (self.can_reply and support_help.allowed(ticket)
+                            and llm.enabled(support_help.TASK))
         Templated.__init__(self)
 
 
@@ -4669,6 +4678,64 @@ class AdminAntispam(Templated):
             settings.get("cleantalk_auth_key"))
         self.flagged = cleantalk_scan.flagged_accounts()
         Templated.__init__(self)
+
+
+class AdminLLM(Templated):
+    """/admin/llm (r2.lib.llm): model servers, which task uses which, and
+    the recent calls, narrowed by task, ref (e.g. "feed:12") and outcome."""
+    def __init__(self, task=None, ref=None, outcome=None):
+        from r2.lib import llm
+        self.task = task if task in llm.TASKS else ""
+        self.ref = (ref or "").strip()[:100]
+        self.outcome = (outcome or "").strip()[:40]
+        servers = llm.servers()
+        # keys go back to the browser only as whether they're set
+        self.servers = [dict(s, key="", key_set=bool(s["key"]))
+                        for s in servers]
+        self.server_names = {s["id"]: s["name"] or s["model"]
+                             for s in servers}
+        self.tasks = [(name, llm.TASKS[name], llm.task_settings(name))
+                      for name in llm.TASK_ORDER]
+        self.task_names = llm.TASKS
+        self.task_modes = llm.TASK_MODES
+        self.think_choices = llm.THINK_CHOICES
+        self.default_timeout = llm.DEFAULT_TIMEOUT
+        self.max_timeout = llm.MAX_TIMEOUT
+        self.keep_days = llm.KEEP_DAYS
+        self.summary_days = 7
+        self.summary = llm.summary(self.summary_days, self.task or None,
+                                   self.ref or None)
+        self.calls = llm.recent(self.task or None, self.ref or None,
+                                self.outcome or None)
+        # what the calls were about: {link id or fullname: its address}
+        self.permalinks = {}
+        link_ids = [r["link_id"] for r in self.calls if r["link_id"]]
+        for link in (Link._byID(link_ids, data=True, return_dict=False,
+                                ignore_missing=True) if link_ids else []):
+            self.permalinks[link._id] = link.make_permalink_slow()
+        names = list({r["ref"] for r in self.calls
+                      if r["ref"] and r["ref"].startswith(("t1_", "t3_"))})
+        if names:
+            from r2.lib.db.thing import Thing
+            things = Thing._by_fullname(names, data=True, return_dict=True,
+                                        ignore_missing=True)
+            for name, found in things.items():
+                try:
+                    self.permalinks[name] = found.make_permalink_slow()
+                except Exception:
+                    g.log.exception("admin llm: no address for %s", name)
+        for r in self.calls:
+            if (r["ref"] or "").startswith("ticket:"):
+                self.permalinks[r["ref"]] = "/admin/support/%s" % r["ref"][7:]
+        self.outcome_names = llm.OUTCOMES
+        Templated.__init__(self)
+
+    def link(self, **changes):
+        from urllib.parse import urlencode
+        params = dict(task=self.task, ref=self.ref, outcome=self.outcome)
+        params.update(changes)
+        query = urlencode({k: v for k, v in params.items() if v})
+        return "/admin/llm" + ("?" + query if query else "")
 
 
 class Ads(Templated):

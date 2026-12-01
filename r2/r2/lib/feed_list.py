@@ -17,10 +17,12 @@ scripts/import_feeds.py.
 
 Each line has a vault (/v/name), a feed address and, if you like, a [prefix]
 for the posts' titles, separated by tabs, commas or spaces, and any of:
-nsfw, ai:human, ai:assisted, ai:generated, bot:name, every:minutes, paused.
-A prefix that isn't in square brackets is a tab-separated prefix:text. A
-line without a vault uses the vault of the line above, anything else on a
-line is ignored, and lines starting with # are skipped.
+nsfw, ai:human, ai:assisted, ai:generated, bot:name, every:minutes, paused,
+and for a language model's checks (r2.lib.feed_sorting), sort:vault+vault,
+sort-mode:act, sort-none:skip and nsfw-check:advise or nsfw-check:act. A
+prefix that isn't in square brackets is a tab-separated prefix:text. A line
+without a vault uses the vault of the line above, anything else on a line
+is ignored, and lines starting with # are skipped.
 
 A list is matched to the feeds by vault and address. plan() works out what
 a list would do and changes nothing; apply() does it. Importing doesn't
@@ -44,6 +46,14 @@ AI_RE = re.compile(r"(?:^|[\s|,;])ai[:=](%s)(?=$|[\s|,;])"
 BOT_RE = re.compile(r"(?:^|[\s|,;])bot[:=](\S+)", re.I)
 EVERY_RE = re.compile(r"(?:^|[\s|,;])every[:=](\d{1,6})(?=$|[\s|,;])", re.I)
 PAUSED_RE = re.compile(r"(?:^|[\s|,;])paused(?=$|[\s|,;])", re.I)
+# sorting with a language model (r2.lib.feed_sorting): sort:a+b
+SORT_RE = re.compile(r"(?:^|[\s|,;])sort[:=]([A-Za-z0-9_+]+)", re.I)
+SORT_MODE_RE = re.compile(
+    r"(?:^|[\s|,;])sort-mode[:=](advise|act)(?=$|[\s|,;])", re.I)
+SORT_NONE_RE = re.compile(
+    r"(?:^|[\s|,;])sort-none[:=](post|skip)(?=$|[\s|,;])", re.I)
+NSFW_CHECK_RE = re.compile(
+    r"(?:^|[\s|,;])nsfw-check[:=](advise|act)(?=$|[\s|,;])", re.I)
 
 MAX_PREFIX = 40
 MAX_URL = 2000
@@ -93,13 +103,21 @@ def read_lines(lines):
         ai_label = AI_RE.search(rest)
         bot = BOT_RE.search(rest)
         every = EVERY_RE.search(rest)
+        sort = SORT_RE.search(rest)
+        sort_mode = SORT_MODE_RE.search(rest)
+        sort_none = SORT_NONE_RE.search(rest)
+        nsfw_check = NSFW_CHECK_RE.search(rest)
         entries.append(dict(
             number=number, vault=vault, url=url, prefix=prefix,
             over_18=bool(NSFW_RE.search(rest)),
             ai_label=ai_label.group(1).lower() if ai_label else None,
             bot=bot.group(1) if bot else None,
             every=int(every.group(1)) if every else None,
-            paused=bool(PAUSED_RE.search(rest))))
+            paused=bool(PAUSED_RE.search(rest)),
+            sort=[n for n in sort.group(1).split("+") if n] if sort else [],
+            sort_mode=sort_mode.group(1).lower() if sort_mode else None,
+            sort_none=sort_none.group(1).lower() if sort_none else None,
+            nsfw_check=nsfw_check.group(1).lower() if nsfw_check else None))
     return entries
 
 
@@ -121,6 +139,15 @@ def export_line(feed):
         fields.append("ai:%s" % feed["ai_content"])
     if not feed["enabled"]:
         fields.append("paused")
+    if feed.get("sort_vaults"):
+        fields.append("sort:%s" % "+".join(
+            n.strip() for n in feed["sort_vaults"].split(",") if n.strip()))
+        if feed.get("sort_mode") == "act":
+            fields.append("sort-mode:act")
+        if feed.get("sort_none") == "skip":
+            fields.append("sort-none:skip")
+    if feed.get("nsfw_check"):
+        fields.append("nsfw-check:%s" % feed["nsfw_check"])
     return "\t".join(fields)
 
 
@@ -180,10 +207,10 @@ class _Lookups:
         return self.bots[name]
 
 
-def _changes(feed, entry, prefix, interval):
+def _changes(feed, entry, prefix, interval, sorting):
     """The settings that differ between a feed and its line, with the line's
-    values. Whether it's paused, and its prefix and labels, are as the line
-    has them; the interval only changes if the line names it (the bot is
+    values. Whether it's paused, and its prefix, labels and sorting, are as
+    the line has them; the interval only changes if the line names it (the bot is
     plan()'s, as it's an account to look up)."""
     values = {}
     if (feed["title_prefix"] or None) != prefix:
@@ -196,7 +223,37 @@ def _changes(feed, entry, prefix, interval):
         values["enabled"] = not entry["paused"]
     if interval and interval != feed["interval_minutes"]:
         values["interval_minutes"] = interval
+    for name in ("sort_vaults", "sort_mode", "sort_none", "nsfw_check"):
+        if (feed.get(name) or None) != sorting[name]:
+            values[name] = sorting[name]
     return values
+
+
+def _sorting(entry, vault, lookups):
+    """(the feed's sort_vaults, sort_mode, sort_none and nsfw_check as the
+    line has them, or a problem's code)."""
+    sorting, code = _sort_vaults(entry, vault, lookups)
+    if sorting is not None:
+        sorting["nsfw_check"] = entry["nsfw_check"]
+    return sorting, code
+
+
+def _sort_vaults(entry, vault, lookups):
+    names = []
+    for name in entry["sort"]:
+        other = lookups.vault(name)
+        if not other:
+            return None, "no_such_sort_vault"
+        if (entry["ai_label"] and entry["ai_label"] not in
+                ai_content.allowed_labels(other.ai_policy)):
+            return None, "sort_ai_label"
+        if other._id != vault._id and other.name not in names:
+            names.append(other.name)
+    if not names:
+        return dict(sort_vaults=None, sort_mode=None, sort_none=None), None
+    return dict(sort_vaults=", ".join(names),
+                sort_mode=entry["sort_mode"] or "advise",
+                sort_none=entry["sort_none"] or "post"), None
 
 
 def plan(text, default_bot, everything, update=False, remove_from=()):
@@ -252,9 +309,14 @@ def plan(text, default_bot, everything, update=False, remove_from=()):
                 ai_content.allowed_labels(vault.ai_policy)):
             problem(row, "ai_label")
             continue
+        sorting, code = _sorting(entry, vault, lookups)
+        if code:
+            problem(row, code)
+            continue
+        row["sorting"] = sorting
         if feed:
             row["feed"] = feed
-            row["values"] = _changes(feed, entry, prefix, interval)
+            row["values"] = _changes(feed, entry, prefix, interval, sorting)
             row["changes"] = list(row["values"])
             row["new_bot"] = None
             if entry["bot"] and entry["bot"].lower() != feed["bot_name"].lower():
@@ -297,7 +359,7 @@ def apply(planned):
                       row["interval"] or feeds.DEFAULT_INTERVAL_MINUTES,
                       row["prefix"], over_18=row["over_18"],
                       ai_content=row["ai_label"],
-                      enabled=not row["paused"])
+                      enabled=not row["paused"], **row["sorting"])
         elif row["action"] == "change":
             values = dict(row["values"])
             if row["new_bot"]:

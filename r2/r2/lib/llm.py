@@ -1,0 +1,513 @@
+# The contents of this file are subject to the Common Public Attribution
+# License Version 1.0 (the "License"); you may not use this file except in
+# compliance with the License. You may obtain a copy of the License at
+# https://github.com/TechIdiots-LLC/tippr/blob/master/LICENSE.
+#
+# Software distributed under the License is distributed on an "AS IS" basis,
+# WITHOUT WARRANTY OF ANY KIND, either express or implied. See the License for
+# the specific language governing rights and limitations under the License.
+#
+# The Original Code is Tippr.
+#
+# The Initial Developer of the Original Code is TechIdiots LLC.
+# Copyright (c) 2026 TechIdiots LLC. All Rights Reserved.
+###############################################################################
+"""Language models the site's own staff run (/admin/llm).
+
+Admins add model servers (Ollama's API, directly or through Open WebUI's
+/ollama pass-through with a key) and give each task a server. A task is
+off until it has one. Every call is kept in llm_calls for KEEP_DAYS, with
+what tippr did with the answer, so the answers can be judged on
+/admin/llm before a task is let act on them.
+
+Callers treat a failed call (LLMError) as if no model were set up: the
+model never stands between the site and what it would do without one.
+"""
+
+import json
+import re
+import time
+import uuid
+from datetime import datetime, timedelta
+
+import requests
+import sqlalchemy as sa
+from pylons import app_globals as g
+from pylons.i18n import N_
+
+from r2.lib import site_settings
+from r2.lib.db.tdb_sql import create_table, index_str, make_metadata
+
+GROUP = "llm"
+KEEP_DAYS = 30
+CONNECT_TIMEOUT = 5
+DEFAULT_TIMEOUT = 60
+MAX_TIMEOUT = 600
+MAX_KEPT_TEXT = 8000
+
+# task -> its name on /admin/llm
+TASKS = {
+    "feed_vaults": N_("check feed items: their vault, NSFW"),
+    "spam": N_("second opinion on new members' posts and comments"),
+    "reports": N_("advice on reported posts and comments"),
+    "support": N_("draft replies to support tickets"),
+    "feed_review": N_("review a feed: how much fits its vaults"),
+}
+TASK_ORDER = ["feed_vaults", "feed_review", "spam", "reports", "support"]
+# the tasks set here to only advise or to act (feeds choose their own)
+TASK_MODES = {
+    "spam": ("advise", "act"),
+}
+# what a task did with an answer (llm_calls.outcome) -> its name
+OUTCOMES = {
+    # feed_vaults (r2.lib.feed_sorting)
+    "same": N_("the feed's own vault"),
+    "advised": N_("advice only"),
+    "moved": N_("moved to the model's vault"),
+    "kept": N_("kept in the feed's vault"),
+    "skipped": N_("not posted: no vault fits"),
+    "duplicate": N_("not posted: already there"),
+    "error": N_("the call failed: carried on without it"),
+    # (a feed checked for NSFW only)
+    "nsfw_marked": N_("marked NSFW"),
+    "nsfw_advised": N_("NSFW, advice only"),
+    "not_nsfw": N_("not NSFW"),
+    # spam (r2.lib.spam_check)
+    "spam_marked": N_("spam: put in the spam queue"),
+    "spam_advised": N_("spam, advice only"),
+    "not_spam": N_("not spam"),
+    # reports (r2.lib.report_advice)
+    "breaks_rule": N_("breaks a rule"),
+    "no_rule": N_("breaks no rule"),
+    # feed_review (r2.lib.feed_review)
+    "reviewed": N_("reviewed"),
+    # support (r2.lib.support_help)
+    "drafted": N_("note left on the ticket"),
+}
+
+# Ollama's "think": "" leaves it to the model; gpt-oss takes low, medium
+# or high, other thinking models true or false
+THINK_CHOICES = ("", "off", "on", "low", "medium", "high")
+
+SERVER_FIELDS = ("name", "url", "key", "model", "think", "context",
+                 "timeout", "images")
+
+ENGINE = g.dbm.get_engine("main")
+METADATA = make_metadata(ENGINE)
+
+calls = sa.Table(
+    "llm_calls", METADATA,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("task", sa.String, nullable=False),
+    sa.Column("server", sa.String, nullable=True),
+    sa.Column("model", sa.String, nullable=True),
+    sa.Column("started", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("ms", sa.Integer, nullable=True),
+    sa.Column("prompt_tokens", sa.Integer, nullable=True),
+    sa.Column("answer_tokens", sa.Integer, nullable=True),
+    # what it was about, for finding it again (e.g. "feed:12")
+    sa.Column("ref", sa.String, nullable=True),
+    sa.Column("subject", sa.Text, nullable=True),
+    sa.Column("request", sa.Text, nullable=True),
+    sa.Column("answer", sa.Text, nullable=True),
+    sa.Column("thinking", sa.Text, nullable=True),
+    sa.Column("error", sa.Text, nullable=True),
+    # what tippr did with the answer (a code of the task's) and a note
+    sa.Column("outcome", sa.String, nullable=True),
+    sa.Column("note", sa.Text, nullable=True),
+    sa.Column("link_id", sa.BigInteger, nullable=True),
+    # what else the answer said, as words ("nsfw", "spam"), shown with it
+    sa.Column("flags", sa.String, nullable=True),
+)
+create_table(calls, [index_str(calls, "started", "started"),
+                     index_str(calls, "ref", "ref")])
+
+
+def _add_new_columns():
+    """create_table doesn't change a table that exists."""
+    if not g.db_create_tables:
+        return
+    try:
+        have = {col["name"] for col in sa.inspect(ENGINE).get_columns(
+            "llm_calls")}
+        with ENGINE.begin() as conn:
+            if "flags" not in have:
+                conn.execute(sa.text(
+                    "ALTER TABLE llm_calls ADD COLUMN flags varchar"))
+    except sa.exc.SQLAlchemyError as e:
+        g.log.warning("llm: couldn't add the new columns: %s", e)
+
+
+_add_new_columns()
+
+
+class LLMError(Exception):
+    pass
+
+
+class LLMUnreachable(LLMError):
+    """The server didn't answer (or answered with an error), as opposed to
+    an answer that didn't make sense."""
+
+
+def _now():
+    return datetime.now(g.tz)
+
+
+###############################################################################
+# Settings
+###############################################################################
+
+def _settings():
+    data = site_settings.get_settings(GROUP)
+    data.setdefault("servers", [])
+    data.setdefault("tasks", {})
+    return data
+
+
+def _clean_server(server):
+    try:
+        context = max(0, int(server.get("context") or 0))
+    except (TypeError, ValueError):
+        context = 0
+    try:
+        timeout = int(server.get("timeout") or DEFAULT_TIMEOUT)
+    except (TypeError, ValueError):
+        timeout = DEFAULT_TIMEOUT
+    think = server.get("think") or ""
+    return dict(
+        id=server.get("id") or "",
+        name=(server.get("name") or "").strip(),
+        url=(server.get("url") or "").strip().rstrip("/"),
+        key=server.get("key") or "",
+        model=(server.get("model") or "").strip(),
+        think=think if think in THINK_CHOICES else "",
+        context=context,
+        timeout=min(MAX_TIMEOUT, max(5, timeout)),
+        images=bool(server.get("images")),
+    )
+
+
+def servers():
+    return [_clean_server(s) for s in _settings()["servers"]]
+
+
+def get_server(server_id):
+    for server in servers():
+        if server["id"] == server_id:
+            return server
+    return None
+
+
+def save_server(values, server_id=None):
+    """Add a server (no server_id) or change one; a blank key keeps the
+    saved one. Returns its id."""
+    data = _settings()
+    values = {k: v for k, v in values.items() if k in SERVER_FIELDS}
+    if server_id:
+        for server in data["servers"]:
+            if server.get("id") == server_id:
+                if not values.get("key"):
+                    values.pop("key", None)
+                server.update(values)
+                break
+        else:
+            raise LLMError("no such server")
+    else:
+        server_id = uuid.uuid4().hex[:8]
+        data["servers"].append(dict(values, id=server_id))
+    site_settings.save_settings(GROUP, data)
+    return server_id
+
+
+def forget_key(server_id):
+    data = _settings()
+    for server in data["servers"]:
+        if server.get("id") == server_id:
+            server["key"] = ""
+    site_settings.save_settings(GROUP, data)
+
+
+def remove_server(server_id):
+    """Take a server off; the tasks that used it are left without one
+    (off)."""
+    data = _settings()
+    data["servers"] = [s for s in data["servers"] if s.get("id") != server_id]
+    for task in data["tasks"].values():
+        if task.get("server") == server_id:
+            task["server"] = ""
+    site_settings.save_settings(GROUP, data)
+
+
+def task_settings(task):
+    """{"server": its id or "", "mode": "advise" or, for a task that can
+    act (TASK_MODES), what's saved}."""
+    saved = _settings()["tasks"].get(task) or {}
+    mode = saved.get("mode")
+    return dict(server=saved.get("server") or "",
+                mode=mode if mode in TASK_MODES.get(task, ()) else "advise")
+
+
+def save_task(task, server_id, mode=None):
+    if task not in TASKS:
+        raise LLMError("no such task")
+    data = _settings()
+    data["tasks"][task] = dict(
+        server=server_id or "",
+        mode=mode if mode in TASK_MODES.get(task, ()) else "advise")
+    site_settings.save_settings(GROUP, data)
+
+
+def task_server(task):
+    """The server the task uses, or None while it's off."""
+    server_id = task_settings(task)["server"]
+    return get_server(server_id) if server_id else None
+
+
+def enabled(task):
+    return task_server(task) is not None
+
+
+###############################################################################
+# Calling a model
+###############################################################################
+
+def _headers(server):
+    headers = {"Content-Type": "application/json"}
+    if server["key"]:
+        headers["Authorization"] = "Bearer %s" % server["key"]
+    return headers
+
+
+def request_body(server, messages, schema=None, images=None):
+    """The body of an Ollama /api/chat request. images (bytes) go with the
+    last message."""
+    import base64
+    body = {"model": server["model"], "messages": [dict(m) for m in messages],
+            "stream": False}
+    if schema:
+        body["format"] = schema
+    think = server["think"]
+    if think in ("on", "off"):
+        body["think"] = think == "on"
+    elif think:
+        body["think"] = think
+    if server["context"]:
+        body["options"] = {"num_ctx": server["context"]}
+    if images:
+        body["messages"][-1]["images"] = [
+            base64.b64encode(image).decode("ascii") for image in images]
+    return body
+
+
+_OBJECT_RE = re.compile(r"\{.*\}", re.S)
+
+
+def parse_answer(content, schema=None):
+    """The model's answer: with a schema, the JSON object it was asked
+    for (also when it's wrapped in a code fence or other words), checked
+    for the schema's required fields and enums; otherwise the text."""
+    content = (content or "").strip()
+    if not schema:
+        return content
+    try:
+        answer = json.loads(content)
+    except ValueError:
+        found = _OBJECT_RE.search(content)
+        try:
+            answer = json.loads(found.group(0)) if found else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict):
+        raise LLMError("the model didn't answer with JSON")
+    properties = schema.get("properties", {})
+    for name in schema.get("required", []):
+        if name not in answer:
+            raise LLMError("the answer has no %s" % name)
+    for name, prop in properties.items():
+        if "enum" in prop and name in answer and answer[name] not in prop["enum"]:
+            raise LLMError("the answer's %s, %r, isn't one of the choices"
+                           % (name, answer[name]))
+    return answer
+
+
+def chat(server, messages, schema=None, images=None):
+    """Ask the server's model. Returns a dict: answer (parse_answer's),
+    thinking, prompt_tokens, answer_tokens, ms. Raises LLMError."""
+    if not server["url"] or not server["model"]:
+        raise LLMError("the server needs an address and a model")
+    if images and not server["images"]:
+        raise LLMError("this server isn't set to read images")
+    started = time.monotonic()
+    try:
+        resp = requests.post(
+            server["url"] + "/api/chat",
+            json=request_body(server, messages, schema, images),
+            headers=_headers(server),
+            timeout=(CONNECT_TIMEOUT, server["timeout"]))
+    except requests.Timeout:
+        raise LLMUnreachable("no answer within %d seconds" % server["timeout"])
+    except requests.RequestException as e:
+        raise LLMUnreachable("couldn't reach the server: %s" % e)
+    ms = int((time.monotonic() - started) * 1000)
+    try:
+        data = resp.json()
+    except ValueError:
+        data = {}
+    if resp.status_code != 200:
+        raise LLMUnreachable("the server said %s: %s" % (
+            resp.status_code, data.get("error") or resp.text[:300]))
+    message = data.get("message") or {}
+    return dict(answer=parse_answer(message.get("content"), schema),
+                thinking=message.get("thinking") or "",
+                prompt_tokens=data.get("prompt_eval_count"),
+                answer_tokens=data.get("eval_count"), ms=ms)
+
+
+def _kept(text):
+    return text[:MAX_KEPT_TEXT] if text else text
+
+
+def ask(task, messages, schema=None, images=None, ref=None, subject=None):
+    """chat() with the task's server, kept in the log. Returns (the answer,
+    the log entry's id, for finish()). Raises LLMError when the task is
+    off or the call fails (that's logged too, with the id on the error)."""
+    server = task_server(task)
+    if not server:
+        raise LLMError("no server is set for this task")
+    row = dict(task=task, server=server["name"], model=server["model"],
+               started=_now(), ref=ref, subject=_kept(subject),
+               request=_kept(messages[-1]["content"]))
+    try:
+        result = chat(server, messages, schema, images)
+    except LLMError as e:
+        e.call_id = _log(dict(row, error=str(e)[:1000]))
+        raise
+    answer = result["answer"]
+    call_id = _log(dict(
+        row, ms=result["ms"], prompt_tokens=result["prompt_tokens"],
+        answer_tokens=result["answer_tokens"],
+        thinking=_kept(result["thinking"]),
+        answer=_kept(answer if isinstance(answer, str)
+                     else json.dumps(answer, ensure_ascii=False))))
+    return answer, call_id
+
+
+def _log(row):
+    try:
+        with ENGINE.begin() as conn:
+            return conn.execute(calls.insert().values(**row)
+                                ).inserted_primary_key[0]
+    except Exception:
+        g.log.exception("llm: couldn't log a %s call", row.get("task"))
+        return None
+
+
+def finish(call_id, outcome, note=None, link_id=None, flags=None):
+    """Note what tippr did with a call's answer."""
+    if not call_id:
+        return
+    try:
+        with ENGINE.begin() as conn:
+            conn.execute(calls.update().where(calls.c.id == call_id).values(
+                outcome=outcome, note=(note or None) and note[:1000],
+                link_id=link_id, flags=flags or None))
+    except Exception:
+        g.log.exception("llm: couldn't note call %s's outcome", call_id)
+
+
+def test_server(server):
+    """(worked, what to show): whether the model is on the server, then a
+    small question with a schema."""
+    try:
+        resp = requests.get(server["url"] + "/api/tags",
+                            headers=_headers(server),
+                            timeout=(CONNECT_TIMEOUT, 15))
+        names = {m.get("name") for m in resp.json().get("models", [])}
+    except (requests.RequestException, ValueError, AttributeError) as e:
+        return False, "couldn't list the server's models: %s" % e
+    model = server["model"]
+    if model not in names and model + ":latest" not in names:
+        return False, "the server doesn't have %s; it has %s" % (
+            model, ", ".join(sorted(n for n in names if n)) or "no models")
+    schema = {"type": "object",
+              "properties": {"sum": {"type": "integer"}},
+              "required": ["sum"]}
+    try:
+        result = chat(server, [{"role": "user", "content":
+                                "What is 2 + 3? Answer as JSON."}], schema)
+    except LLMError as e:
+        return False, str(e)
+    if result["answer"].get("sum") != 5:
+        return False, "the model answered %r to 2 + 3" % result["answer"]
+    return True, "%s answered in %.1f s" % (model, result["ms"] / 1000.0)
+
+
+###############################################################################
+# The log
+###############################################################################
+
+def recent(task=None, ref=None, outcome=None, limit=100):
+    query = sa.select(calls).order_by(calls.c.started.desc()).limit(limit)
+    if task:
+        query = query.where(calls.c.task == task)
+    if ref:
+        query = query.where(calls.c.ref == ref)
+    if outcome:
+        query = query.where(calls.c.outcome == outcome)
+    with ENGINE.connect() as conn:
+        return [dict(r) for r in conn.execute(query).mappings()]
+
+
+def latest(task, ref_prefix, answered=True):
+    """{ref: the task's latest call about it (answered: only the ones the
+    model answered), for the refs that start with ref_prefix (e.g.
+    "feed:")."""
+    query = (sa.select(calls)
+             .where(calls.c.task == task,
+                    calls.c.ref.startswith(ref_prefix))
+             .order_by(calls.c.ref, calls.c.started.desc())
+             .distinct(calls.c.ref))
+    if answered:
+        query = query.where(calls.c.error.is_(None))
+    with ENGINE.connect() as conn:
+        return {r["ref"]: dict(r) for r in conn.execute(query).mappings()}
+
+
+def summary(days=7, task=None, ref=None):
+    """{"calls", "errors", "ms" (average), "outcomes": {outcome: count}}
+    for the last days."""
+    since = _now() - timedelta(days=days)
+    where = [calls.c.started >= since]
+    if task:
+        where.append(calls.c.task == task)
+    if ref:
+        where.append(calls.c.ref == ref)
+    with ENGINE.connect() as conn:
+        rows = conn.execute(
+            sa.select(calls.c.outcome, calls.c.error.isnot(None),
+                      sa.func.count(), sa.func.avg(calls.c.ms))
+            .where(*where)
+            .group_by(calls.c.outcome, calls.c.error.isnot(None))).all()
+    result = dict(calls=0, errors=0, ms=None, outcomes={})
+    total_ms, timed = 0.0, 0
+    for outcome, failed, count, avg_ms in rows:
+        result["calls"] += count
+        if failed:
+            result["errors"] += count
+        elif avg_ms is not None:
+            total_ms += float(avg_ms) * count
+            timed += count
+        if outcome:
+            result["outcomes"][outcome] = (
+                result["outcomes"].get(outcome, 0) + count)
+    if timed:
+        result["ms"] = int(total_ms / timed)
+    return result
+
+
+def sweep():
+    """Forget calls older than KEEP_DAYS."""
+    with ENGINE.begin() as conn:
+        conn.execute(calls.delete().where(
+            calls.c.started < _now() - timedelta(days=KEEP_DAYS)))

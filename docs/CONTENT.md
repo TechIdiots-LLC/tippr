@@ -104,6 +104,57 @@ items. The front page and multis mix vaults anyway; /v/all ranks every post toge
 keeps two posts from one vault apart while another vault's post is close
 behind.
 
+### Sorting a feed's items with a language model
+
+A feed whose items aren't all one topic can have a language model pick
+each new item's vault (`r2/lib/feed_sorting.py`). Give the feed other
+vaults under "sorting" and give the "check feed items" task a
+model server on /admin/llm. For each new item the model gets the vaults'
+names, titles and descriptions, and the item's title, categories, summary
+and site, and answers with one of the vaults or "none". The feed can:
+
+- **only advise** (the default): items go to the feed's vault as always,
+  and /admin/llm lists what the model would have done ("its picks" on the
+  feed's row), to judge it by first;
+- **post where the model says**: an item goes to the vault it picked, and
+  one no vault fits goes to the feed's vault, or isn't posted at all if
+  the feed says so.
+
+A vault that doesn't accept the feed's AI label is never picked (the item
+stays in the feed's vault). If the server doesn't answer, the item goes to
+the feed's vault, and the rest of that run doesn't ask again. Good vault
+descriptions make the difference: they're what the model sorts by.
+
+In a list (Import or export a list), `sort:retrocomputing+maps` gives a
+feed its other vaults, and `sort-mode:act` and `sort-none:skip` take it
+past advising; exports include them. To set these on the feeds you have,
+export the list, add the words to their lines, and import it with "Change
+feeds already on that vault to match their lines" ticked: a line without
+them turns its feed's model checks off, as it does its NSFW and AI labels.
+
+### NSFW per post
+
+A feed that is only sometimes NSFW (a travel blog with the odd nude beach)
+needn't mark every post: choose "a model says which items look NSFW" to
+see its calls on /admin/llm first, then "a model marks the items it thinks
+are NSFW". It goes in the same call as sorting. The model reads the title
+and summary, not the pictures, and news about a subject (a law, a health
+study) isn't NSFW. In a list: `nsfw-check:advise` or `nsfw-check:act`.
+
+### Reviewing a feed
+
+With the "review a feed" task given a server on /admin/llm, each feed's row
+has a **review** button: the model reads the feed's newest 20 items and
+says which of its vaults (its own and the ones it sorts into) each fits, if
+any, with a sentence on what the feed mostly posts. The row keeps the
+latest result ("reviewed 2 days ago: 70% fit"; open it for the items that
+don't fit). To review every feed at once
+(`r2/lib/feed_review.py`):
+
+```bash
+tippr-run -c 'from r2.lib import feed_review; feed_review.review_all()'
+```
+
 ## Scales and reports
 
 **Scales** describe what kind of post it is, not how good it is (votes say

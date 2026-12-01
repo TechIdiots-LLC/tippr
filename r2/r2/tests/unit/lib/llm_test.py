@@ -1,0 +1,131 @@
+#!/usr/bin/env python
+# Copyright (c) 2026 TechIdiots LLC (Tippr). All Rights Reserved.
+#
+# The contents of this file are subject to the Common Public Attribution
+# License Version 1.0, as described in the LICENSE file in this repository.
+###############################################################################
+
+from unittest.mock import patch
+
+from r2.lib import llm
+from r2.tests import TipprTestCase
+
+SCHEMA = {"type": "object",
+          "properties": {"reason": {"type": "string"},
+                         "vault": {"type": "string",
+                                   "enum": ["maps", "diy", "none"]}},
+          "required": ["reason", "vault"]}
+
+
+def server(**changes):
+    return llm._clean_server(dict(dict(
+        id="a1", name="text", url="http://llm:11434/", model="gpt-oss:20b"),
+        **changes))
+
+
+class TestRequestBody(TipprTestCase):
+    def test_plain(self):
+        body = llm.request_body(server(), [{"role": "user", "content": "hi"}])
+        self.assertEqual(body, {"model": "gpt-oss:20b", "stream": False,
+                                "messages": [{"role": "user",
+                                              "content": "hi"}]})
+
+    def test_think_context_schema_images(self):
+        messages = [{"role": "user", "content": "what's this?"}]
+        body = llm.request_body(server(think="low", context=16384),
+                                messages, SCHEMA, images=[b"\x89PNG"])
+        self.assertEqual(body["think"], "low")
+        self.assertEqual(body["options"], {"num_ctx": 16384})
+        self.assertEqual(body["format"], SCHEMA)
+        self.assertEqual(body["messages"][-1]["images"], ["iVBORw=="])
+        # (the caller's messages are left alone)
+        self.assertNotIn("images", messages[0])
+
+    def test_think_on_off(self):
+        msgs = [{"role": "user", "content": "x"}]
+        self.assertIs(llm.request_body(server(think="off"), msgs)["think"],
+                      False)
+        self.assertIs(llm.request_body(server(think="on"), msgs)["think"],
+                      True)
+        self.assertNotIn("think", llm.request_body(server(think="bogus"),
+                                                   msgs))
+
+
+class TestCleanServer(TipprTestCase):
+    def test_defaults_and_limits(self):
+        s = server(timeout="9999", context="-5")
+        self.assertEqual(s["url"], "http://llm:11434")
+        self.assertEqual(s["timeout"], llm.MAX_TIMEOUT)
+        self.assertEqual(s["context"], 0)
+        self.assertEqual(server(timeout=None)["timeout"], llm.DEFAULT_TIMEOUT)
+
+
+class TestParseAnswer(TipprTestCase):
+    def test_json(self):
+        self.assertEqual(
+            llm.parse_answer('{"reason": "OSM", "vault": "maps"}', SCHEMA),
+            {"reason": "OSM", "vault": "maps"})
+
+    def test_wrapped_in_words(self):
+        answer = llm.parse_answer(
+            'Sure!\n```json\n{"reason": "x", "vault": "diy"}\n```', SCHEMA)
+        self.assertEqual(answer["vault"], "diy")
+
+    def test_not_json(self):
+        with self.assertRaises(llm.LLMError):
+            llm.parse_answer("maps", SCHEMA)
+
+    def test_missing_field(self):
+        with self.assertRaises(llm.LLMError):
+            llm.parse_answer('{"vault": "maps"}', SCHEMA)
+
+    def test_not_a_choice(self):
+        with self.assertRaises(llm.LLMError):
+            llm.parse_answer('{"reason": "x", "vault": "news"}', SCHEMA)
+
+    def test_text_without_schema(self):
+        self.assertEqual(llm.parse_answer("  hello \n"), "hello")
+
+
+class FakeResponse:
+    def __init__(self, status, data):
+        self.status_code, self.data = status, data
+        self.text = str(data)
+
+    def json(self):
+        return self.data
+
+
+class TestChat(TipprTestCase):
+    def test_answer_and_counts(self):
+        reply = FakeResponse(200, {
+            "message": {"content": '{"reason": "r", "vault": "maps"}',
+                        "thinking": "hmm"},
+            "prompt_eval_count": 218, "eval_count": 91})
+        with patch.object(llm.requests, "post", return_value=reply) as post:
+            result = llm.chat(server(key="sk-1"), [{"role": "user",
+                                                    "content": "x"}], SCHEMA)
+        self.assertEqual(post.call_args[0][0], "http://llm:11434/api/chat")
+        self.assertEqual(post.call_args[1]["headers"]["Authorization"],
+                         "Bearer sk-1")
+        self.assertEqual(result["answer"]["vault"], "maps")
+        self.assertEqual(result["thinking"], "hmm")
+        self.assertEqual((result["prompt_tokens"], result["answer_tokens"]),
+                         (218, 91))
+
+    def test_server_error(self):
+        reply = FakeResponse(404, {"error": "model 'x' not found"})
+        with patch.object(llm.requests, "post", return_value=reply):
+            with self.assertRaisesRegex(llm.LLMError, "not found"):
+                llm.chat(server(), [{"role": "user", "content": "x"}])
+
+    def test_timeout(self):
+        with patch.object(llm.requests, "post",
+                          side_effect=llm.requests.Timeout()):
+            with self.assertRaisesRegex(llm.LLMError, "within 60 seconds"):
+                llm.chat(server(), [{"role": "user", "content": "x"}])
+
+    def test_images_need_an_image_server(self):
+        with self.assertRaises(llm.LLMError):
+            llm.chat(server(), [{"role": "user", "content": "x"}],
+                     images=[b"x"])

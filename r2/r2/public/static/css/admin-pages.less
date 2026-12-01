@@ -160,6 +160,29 @@
     .admin-app-action { margin: 2px 0; }
 }
 
+// /admin/llm
+.admin-llm {
+    .admin-llm-servers, .admin-llm-calls { width: 100%; }
+    .admin-llm-servers td, .admin-llm-calls td, .admin-llm-tasks td { vertical-align: top; }
+    .admin-llm-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+    .admin-llm-action { display: inline-block; margin: 0; }
+    .admin-llm-add summary { cursor: pointer; margin: 6px 0; }
+    .admin-llm-add summary h3 { display: inline; }
+    .admin-llm-filter a.selected { font-weight: bold; }
+    .admin-llm-calls td:nth-child(2), .admin-llm-calls td:nth-child(3) { max-width: 28em; overflow-wrap: anywhere; }
+    .admin-llm-failed td { background: var(--tp-surface); }
+    .admin-llm-text {
+        margin: 2px 0;
+        padding: 4px 6px;
+        max-height: 14em;
+        overflow: auto;
+        border: 1px solid @tp-border;
+        border-radius: 4px;
+        font-size: @tp-font-xs;
+        white-space: pre-wrap;
+    }
+}
+
 // /admin/feeds
 .admin-feeds {
     .admin-feeds-table { width: 100%; }
@@ -191,6 +214,9 @@
     .admin-feed-delete label { display: inline-block; margin: 0 12px 0 0; white-space: nowrap; }
     .admin-feed-delete strong { margin-right: 12px; }
     .admin-feed-disabled td { color: var(--tp-text-muted); }
+    // a review's result, under the buttons rather than widening them
+    .admin-feed-actions .status { display: block; white-space: normal; max-width: 24em; }
+    .admin-feed-review summary { cursor: pointer; }
     .admin-feed-action { display: inline-block; margin: 2px 4px 2px 0; }
     .admin-feed-edit-toggle { margin: 2px 4px 2px 0; }
     // the add form, folded over the list once there are feeds
