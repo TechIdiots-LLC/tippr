@@ -129,3 +129,38 @@ class TestChat(TipprTestCase):
         with self.assertRaises(llm.LLMError):
             llm.chat(server(), [{"role": "user", "content": "x"}],
                      images=[b"x"])
+
+
+class TestExport(TipprTestCase):
+    def test_csv(self):
+        import csv
+        import io
+        from datetime import datetime, timezone
+        row = dict(id=1, task="spam", server="text", model="gpt-oss:20b",
+                   started=datetime(2026, 12, 1, 12, 30, tzinfo=timezone.utc),
+                   ms=1500, prompt_tokens=300, answer_tokens=50, ref="t3_a",
+                   subject="=HYPERLINK(\"x\")", request="[system]\nCheck.\n\n[user]\nhi",
+                   answer='{"spam": true}', thinking="hmm", error=None,
+                   outcome="spam_marked", note="a shop", link_id=10,
+                   flags="spam, removed")
+        with patch.object(llm, "recent", return_value=[row]) as recent, \
+                patch.object(llm, "permalinks",
+                             return_value={10: "https://tippr.test/v/a/1"}):
+            text = llm.export(task="spam", days=7)
+        self.assertEqual(recent.call_args[0][:3], ("spam", None, None))
+        self.assertIsNotNone(recent.call_args[1]["since"])
+        rows = list(csv.reader(io.StringIO(text)))
+        self.assertEqual(tuple(rows[0]), llm.EXPORT_COLUMNS)
+        got = dict(zip(rows[0], rows[1]))
+        self.assertEqual(got["started"], "2026-12-01 12:30:00")
+        self.assertEqual(got["link"], "https://tippr.test/v/a/1")
+        # (a member's text can't run as a spreadsheet formula)
+        self.assertEqual(got["subject"], "'=HYPERLINK(\"x\")")
+        self.assertEqual(got["error"], "")
+        self.assertEqual(got["request"], "[system]\nCheck.\n\n[user]\nhi")
+
+    def test_prompt_text(self):
+        self.assertEqual(llm.prompt_text([
+            {"role": "system", "content": "Sort."},
+            {"role": "user", "content": "Item"}]),
+            "[system]\nSort.\n\n[user]\nItem")

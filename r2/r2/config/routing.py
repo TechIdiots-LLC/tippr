@@ -173,6 +173,7 @@ def make_map(config):
     mc('/admin/feeds/export', controller='admintool', action='feeds_export')
     mc('/admin/cleanup', controller='admintool', action='cleanup')
     mc('/admin/llm', controller='admintool', action='llm')
+    mc('/admin/llm/export', controller='admintool', action='llm_export')
     mc('/admin/domains', controller='admintool', action='domains')
     mc('/admin/domain/:domain', controller='admintool', action='domain')
     mc('/admin/users', controller='admintool', action='users')

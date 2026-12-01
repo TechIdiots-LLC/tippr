@@ -4707,26 +4707,8 @@ class AdminLLM(Templated):
                                    self.ref or None)
         self.calls = llm.recent(self.task or None, self.ref or None,
                                 self.outcome or None)
-        # what the calls were about: {link id or fullname: its address}
-        self.permalinks = {}
-        link_ids = [r["link_id"] for r in self.calls if r["link_id"]]
-        for link in (Link._byID(link_ids, data=True, return_dict=False,
-                                ignore_missing=True) if link_ids else []):
-            self.permalinks[link._id] = link.make_permalink_slow()
-        names = list({r["ref"] for r in self.calls
-                      if r["ref"] and r["ref"].startswith(("t1_", "t3_"))})
-        if names:
-            from r2.lib.db.thing import Thing
-            things = Thing._by_fullname(names, data=True, return_dict=True,
-                                        ignore_missing=True)
-            for name, found in things.items():
-                try:
-                    self.permalinks[name] = found.make_permalink_slow()
-                except Exception:
-                    g.log.exception("admin llm: no address for %s", name)
-        for r in self.calls:
-            if (r["ref"] or "").startswith("ticket:"):
-                self.permalinks[r["ref"]] = "/admin/support/%s" % r["ref"][7:]
+        # what the calls were about: {link id or ref: its address}
+        self.permalinks = llm.permalinks(self.calls)
         self.outcome_names = llm.OUTCOMES
         Templated.__init__(self)
 
@@ -4736,6 +4718,10 @@ class AdminLLM(Templated):
         params.update(changes)
         query = urlencode({k: v for k, v in params.items() if v})
         return "/admin/llm" + ("?" + query if query else "")
+
+    def export_link(self):
+        """The calls in this view as a CSV (GET_llm_export)."""
+        return self.link().replace("/admin/llm", "/admin/llm/export", 1)
 
 
 class Ads(Templated):

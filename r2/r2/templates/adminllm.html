@@ -211,8 +211,10 @@
     ${_(thing.outcome_names.get(thing.outcome, thing.outcome))} ·
   %endif
   %if thing.task or thing.ref or thing.outcome:
-    <a href="/admin/llm">${_("show every call")}</a>
+    <a href="/admin/llm">${_("show every call")}</a> ·
   %endif
+  <a href="${thing.export_link()}">${_("export these calls (CSV)")}</a>
+  <small>${_("everything kept for the last %(days)d days in this view: the whole prompt, the answer and thinking, and what tippr did; add &days=7 to the address for fewer") % dict(days=thing.keep_days)}</small>
 </p>
 %if thing.calls:
   <table class="lined-table admin-llm-calls">

@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - **Feed sorting follows what a vault's description says belongs there.** The model used to keep an item in the feed's own vault whenever it fitted that as well as another, so a vault meant to collect one kind of post across topics (deals, say) only got some of them. It now follows a description that claims such items, and prefers the feed's own vault only on a true tie.
+- **Language model calls can be exported as a CSV.** "Export these calls" on /admin/llm downloads the calls in the current view (task, feed, outcome) with the whole prompt the model was sent, its answer and thinking, what tippr did and a link to the post, to look through in a spreadsheet or hand to someone to judge. The log now keeps the whole prompt, instructions included, not just the item.
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes

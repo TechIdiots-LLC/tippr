@@ -334,6 +334,23 @@ class AdminToolController(TipprController):
         (r2.lib.llm), the calls narrowed by task, ref and outcome."""
         return AdminPage(content=AdminLLM(task, ref, outcome)).render()
 
+    @validate(VAdmin(), task=nop("task"), ref=nop("ref"),
+              outcome=nop("outcome"), days=VInt("days", min=1, max=365))
+    def GET_llm_export(self, task, ref, outcome, days):
+        """The calls, narrowed as on /admin/llm, as a CSV (r2.lib.llm)."""
+        from r2.lib import llm
+        text = llm.export(task if task in llm.TASKS else None,
+                          (ref or "").strip()[:100] or None,
+                          (outcome or "").strip()[:40] or None, days)
+        g.log.info("llm: %s exported calls", c.user.name)
+        response.content_type = "text/csv"
+        response.charset = "utf-8"
+        response.headers["Content-Disposition"] = (
+            'attachment; filename="model-calls.csv"')
+        response.headers["Cache-Control"] = "no-store"
+        # (Excel reads a CSV as UTF-8 only with this at the start)
+        return "﻿" + text
+
     @validate(VAdmin(), q=nop("q"), vault=nop("vault"), bot=nop("bot"),
               status=nop("status"), sort=nop("sort"), order=nop("order"))
     def GET_feeds(self, q, vault, bot, status, sort, order):
