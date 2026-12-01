@@ -1,0 +1,36 @@
+# The contents of this file are subject to the Common Public Attribution
+# License Version 1.0 (the "License"); you may not use this file except in
+# compliance with the License. You may obtain a copy of the License at
+# https://github.com/TechIdiots-LLC/tippr/blob/master/LICENSE.
+#
+# Software distributed under the License is distributed on an "AS IS" basis,
+# WITHOUT WARRANTY OF ANY KIND, either express or implied. See the License for
+# the specific language governing rights and limitations under the License.
+#
+# The Original Code is Tippr.
+#
+# The Initial Developer of the Original Code is TechIdiots LLC.
+# Copyright (c) 2026 TechIdiots LLC. All Rights Reserved.
+###############################################################################
+"""tippr-job-llm, every 5 minutes: the language model tasks that look at
+what members did (r2.lib.llm). Each does nothing while it has no server."""
+
+from pylons import app_globals as g
+
+
+def run():
+    from r2.lib import llm, report_advice, spam_check, support_help
+    for name, job in (("spam", spam_check.run),
+                      ("reports", report_advice.run),
+                      ("support", support_help.run)):
+        try:
+            counts = job()
+        except Exception:
+            g.log.exception("llm_jobs: %s failed", name)
+            continue
+        if counts:
+            g.log.info("llm_jobs: %s: %s", name, counts)
+    try:
+        llm.sweep()
+    except Exception:
+        g.log.exception("llm_jobs: couldn't forget old calls")

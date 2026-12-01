@@ -151,8 +151,9 @@ tippr.target`) cover them all.
   `tippr-job-update_gold_users` (ends gold when it runs out),
   `tippr-job-vault_similarity` (Explore's recommendations),
   `tippr-job-year_clubs` (the X-Year Club trophies),
-  `tippr-job-cleanup_posts` (the post cleanup's rules from /admin/cleanup) and
-  `tippr-job-feed_stats` (the votes and comments on /admin/feeds, hourly).
+  `tippr-job-cleanup_posts` (the post cleanup's rules from /admin/cleanup),
+  `tippr-job-feed_stats` (the votes and comments on /admin/feeds, hourly) and
+  `tippr-job-llm` (the language model tasks from /admin/llm, every 5 minutes).
 
 Not part of `tippr.target`:
 

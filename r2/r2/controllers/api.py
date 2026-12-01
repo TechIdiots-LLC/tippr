@@ -5646,7 +5646,7 @@ class ApiController(TipprController):
     @validatedForm(
         VAdmin(),
         VModhash(),
-        do=VOneOf("do", ("add", "edit", "check", "enable", "disable",
+        do=VOneOf("do", ("add", "edit", "check", "review", "enable", "disable",
                          "delete")),
         feed_id=VInt("feed_id", min=1),
         url=VLength("url", max_length=2000, empty_error=None),
@@ -5660,10 +5660,15 @@ class ApiController(TipprController):
         # on delete: which of its posts go too (post_cleanup.REMOVE_CHOICES;
         # "" none)
         posts=VOneOf("posts", (None, "", "quiet", "all")),
+        # sorting with a language model (r2.lib.feed_sorting)
+        sort_vaults=VLength("sort_vaults", max_length=500, empty_error=None),
+        sort_mode=VOneOf("sort_mode", (None, "", "advise", "act")),
+        sort_none=VOneOf("sort_none", (None, "", "post", "skip")),
+        nsfw_check=VOneOf("nsfw_check", (None, "", "advise", "act")),
     )
     def POST_admin_feed(self, form, jquery, do, feed_id, url, vault_name,
                         bot_name, interval, title_prefix, over_18, ai_label,
-                        posts):
+                        posts, sort_vaults, sort_mode, sort_none, nsfw_check):
         """Add, edit, check now, enable, disable or delete a feed
         (/admin/feeds, r2.lib.feeds), on delete with its posts or the ones
         nobody voted on or commented on."""
@@ -5691,6 +5696,28 @@ class ApiController(TipprController):
                               % dict(vault=vault.name,
                                      label=_(ai_content.LABEL_NAMES[ai_label])))
                 return
+            from r2.lib import feed_sorting
+            others = []
+            for name in feed_sorting.vault_names(sort_vaults):
+                try:
+                    other = Vault._by_name(name)
+                except NotFound:
+                    form.set_text(".status", _("no vault named %(name)s")
+                                  % dict(name=name))
+                    return
+                if other._id == vault._id:
+                    continue
+                if (ai_label and ai_label not in
+                        ai_content.allowed_labels(other.ai_policy)):
+                    form.set_text(".status", _("/v/%(vault)s doesn't accept %(label)s posts")
+                                  % dict(vault=other.name,
+                                         label=_(ai_content.LABEL_NAMES[ai_label])))
+                    return
+                others.append(other.name)
+            sorting = dict(sort_vaults=", ".join(others) or None,
+                           sort_mode=(sort_mode or "advise") if others else None,
+                           sort_none=(sort_none or "post") if others else None,
+                           nsfw_check=nsfw_check or None)
             bot_name = (bot_name or "").strip()
             if not chkuser(bot_name):
                 form.set_text(".status", _("give the bot account a valid username"))
@@ -5706,7 +5733,7 @@ class ApiController(TipprController):
                 return
             if do == "add":
                 feeds.add(url, vault, account, interval, title_prefix,
-                          over_18=over_18, ai_content=ai_label)
+                          over_18=over_18, ai_content=ai_label, **sorting)
             else:
                 if not feeds.get_feed(feed_id):
                     form.set_text(".status", _("no such feed"))
@@ -5717,7 +5744,8 @@ class ApiController(TipprController):
                                                   interval or
                                                   feeds.DEFAULT_INTERVAL_MINUTES),
                              title_prefix=(title_prefix or "").strip() or None,
-                             over_18=bool(over_18), ai_content=ai_label or None)
+                             over_18=bool(over_18), ai_content=ai_label or None,
+                             **sorting)
             g.log.info("admin_feed: %s %s %s -> /v/%s as %s", c.user.name, do,
                        url, vault.name, account.name)
             form.refresh()
@@ -5728,6 +5756,16 @@ class ApiController(TipprController):
             return
         if feed.get("removing"):
             form.set_text(".status", _("its posts are being deleted"))
+            return
+        if do == "review":
+            from r2.lib import feed_review, llm
+            if not llm.enabled(feed_review.TASK):
+                form.set_text(".status", _("give the feed review task a model server on /admin/llm"))
+                return
+            try:
+                form.set_text(".status", feed_review.review(feed))
+            except (llm.LLMError, feeds.FeedError) as e:
+                form.set_text(".status", str(e))
             return
         if do == "check":
             feeds.check(feed)
@@ -5868,6 +5906,29 @@ class ApiController(TipprController):
         VSupportStaff(),
         VModhash(),
         ticket_id=nop("ticket_id"),
+    )
+    def POST_support_suggest(self, form, jquery, ticket_id):
+        """Have the language model leave a note on a ticket: its category,
+        a summary and a draft reply (r2.lib.support_help)."""
+        from r2.lib import llm, support_help
+        ticket = self._support_ticket(ticket_id)
+        if not ticket:
+            form.set_text(".status", _("no such ticket"))
+            return
+        if not llm.enabled(support_help.TASK):
+            form.set_text(".status", _("give the support task a model server on /admin/llm"))
+            return
+        try:
+            support_help.suggest(ticket)
+        except llm.LLMError as e:
+            form.set_text(".status", str(e))
+            return
+        form.refresh()
+
+    @validatedForm(
+        VSupportStaff(),
+        VModhash(),
+        ticket_id=nop("ticket_id"),
         status=VOneOf("status", ("new", "open", "waiting", "closed")),
     )
     def POST_support_status(self, form, jquery, ticket_id, status):
@@ -5984,6 +6045,92 @@ class ApiController(TipprController):
                           % {"problem": problem} if problem
                           else _("saved; the CleanTalk key works"))
         form.set_text(".status", status)
+
+    @validatedForm(
+        VAdmin(),
+        VModhash(),
+        do=VOneOf("do", ("add", "edit", "test", "forget_key", "delete")),
+        server_id=VLength("server_id", max_length=20, empty_error=None),
+        name=VLength("name", max_length=60, empty_error=None),
+        url=VLength("url", max_length=500, empty_error=None),
+        key=VLength("key", max_length=500, empty_error=None),
+        model=VLength("model", max_length=200, empty_error=None),
+        think=VLength("think", max_length=10, empty_error=None),
+        context=VInt("context", min=0, max=1048576),
+        timeout=VInt("timeout", min=5, max=600),
+        images=VBoolean("images"),
+    )
+    def POST_llm_server(self, form, jquery, do, server_id, name, url, key,
+                        model, think, context, timeout, images):
+        """Add, change, test or delete a model server (/admin/llm,
+        r2.lib.llm)."""
+        from r2.lib import llm
+        if not do:
+            return
+        if do in ("add", "edit"):
+            url = (url or "").strip().rstrip("/")
+            if not re.match(r"^https?://[^\s/]+", url):
+                form.set_text(".status", _("give the server's http(s) address"))
+                return
+            if not (model or "").strip():
+                form.set_text(".status", _("give the model's name, as the server lists it"))
+                return
+            if (think or "") not in llm.THINK_CHOICES:
+                form.set_text(".status", _("pick one of the thinking choices"))
+                return
+            if (errors.BAD_NUMBER, "context") in c.errors or \
+                    (errors.BAD_NUMBER, "timeout") in c.errors:
+                form.set_text(".status", _("the context and timeout need numbers in range"))
+                return
+            values = dict(name=(name or "").strip(), url=url,
+                          key=(key or "").strip(), model=model.strip(),
+                          think=think or "", context=context or 0,
+                          timeout=timeout or llm.DEFAULT_TIMEOUT,
+                          images=bool(images))
+            try:
+                llm.save_server(values, server_id if do == "edit" else None)
+            except llm.LLMError as e:
+                form.set_text(".status", str(e))
+                return
+            g.log.info("llm_server: %s %s %s (%s)", c.user.name, do, url,
+                       model)
+            form.refresh()
+            return
+        server = llm.get_server(server_id) if server_id else None
+        if not server:
+            form.set_text(".status", _("no such server"))
+            return
+        if do == "test":
+            worked, message = llm.test_server(server)
+            form.set_text(".status", message)
+            return
+        if do == "forget_key":
+            llm.forget_key(server_id)
+        elif do == "delete":
+            llm.remove_server(server_id)
+        g.log.info("llm_server: %s %s %s", c.user.name, do, server["url"])
+        form.refresh()
+
+    @validatedForm(
+        VAdmin(),
+        VModhash(),
+        task=VLength("task", max_length=40, empty_error=None),
+        server_id=VLength("server_id", max_length=20, empty_error=None),
+        mode=VOneOf("mode", (None, "", "advise", "act")),
+    )
+    def POST_llm_task(self, form, jquery, task, server_id, mode):
+        """Give a task a model server, or none to turn it off (/admin/llm)."""
+        from r2.lib import llm
+        if task not in llm.TASKS:
+            form.set_text(".status", _("no such task"))
+            return
+        if server_id and not llm.get_server(server_id):
+            form.set_text(".status", _("no such server"))
+            return
+        llm.save_task(task, server_id, mode)
+        g.log.info("llm_task: %s %s -> %s (%s)", c.user.name, task,
+                   server_id or "off", mode or "advise")
+        form.set_text(".status", _("saved"))
 
     @validatedForm(
         VAdmin(),

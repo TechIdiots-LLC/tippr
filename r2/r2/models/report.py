@@ -27,6 +27,7 @@ from collections import Counter
 
 from pylons import app_globals as g
 from pylons import tmpl_context as c
+from pylons.i18n import _
 
 from r2.lib.db.thing import MultiRelation, Relation
 from r2.lib.utils import tup
@@ -140,6 +141,9 @@ class Report(MultiRelation('report', *REPORT_RELS)):
             for thing in cls_things:
                 if thing.reported > 0:
                     thing.reported = 0
+                    # (a new report later gets fresh advice)
+                    from r2.lib import report_advice
+                    report_advice.clear(thing)
                     thing._commit()
                     to_clear.append(thing)
 
@@ -185,6 +189,10 @@ class Report(MultiRelation('report', *REPORT_RELS)):
             mod_reports = [(getattr(report, "reason", None),
                             mods[report._thing1_id].name)
                             for report in mod_reports]
+            # a language model's advice (r2.lib.report_advice)
+            advice = getattr(wrapped.lookups[0], "llm_report_advice", None)
+            if advice:
+                mod_reports.append((advice, _("language model")))
 
             # user reports return as tuples with (reason, count)
             user_reports = Counter([getattr(report, "reason", None)

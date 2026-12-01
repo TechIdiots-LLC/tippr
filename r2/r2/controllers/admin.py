@@ -42,6 +42,7 @@ from r2.lib.pages import (
     AdminImages,
     AdminPrivacy,
     AdminLiveConfig,
+    AdminLLM,
     AdminPostCleanup,
     AdminLoginSettings,
     AdminServerStatus,
@@ -325,6 +326,13 @@ class AdminToolController(TipprController):
         qualify now (r2.lib.post_cleanup)."""
         return AdminPage(content=AdminPostCleanup(kind, days, vault,
                                                   bot)).render()
+
+    @validate(VAdmin(), task=nop("task"), ref=nop("ref"),
+              outcome=nop("outcome"))
+    def GET_llm(self, task, ref, outcome):
+        """Model servers, the tasks that use them and their recent calls
+        (r2.lib.llm), the calls narrowed by task, ref and outcome."""
+        return AdminPage(content=AdminLLM(task, ref, outcome)).render()
 
     @validate(VAdmin(), q=nop("q"), vault=nop("vault"), bot=nop("bot"),
               status=nop("status"), sort=nop("sort"), order=nop("order"))

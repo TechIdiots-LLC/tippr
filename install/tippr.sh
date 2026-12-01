@@ -2177,6 +2177,9 @@ TIPPR_TIMERS=(
     # adds up the votes and comments on the feeds' posts for /admin/feeds
     # (r2.lib.feeds.recount_stats)
     tippr-job-feed_stats.timer
+    # the language model tasks on new posts, comments and reports; does
+    # nothing until a task has a server at /admin/llm (r2.lib.llm_jobs)
+    tippr-job-llm.timer
     # this server's state for /admin/servers, every minute (on every server)
     tippr-job-server_status.timer
     # the smoke check every 5 minutes, alerting when it changes (on every

@@ -124,6 +124,16 @@
   %endfor
 </div>
 
+%if thing.can_suggest:
+  <form action="/api/support_suggest" method="post" class="pretty-form support-suggest-form"
+        onsubmit="return post_form(this, 'support_suggest');">
+    <input type="hidden" name="ticket_id" value="${t['id']}">
+    <button class="btn" type="submit">${_("ask the model")}</button>
+    <small>${_("A language model leaves a note: the category it seems to belong in, a summary and a draft reply. Nothing is sent to the member.")}</small>
+    <span class="status"></span>
+  </form>
+%endif
+
 <h2>${_("leave a note for the staff")}</h2>
 <form action="/api/support_note" method="post" class="pretty-form support-note-form"
       onsubmit="return post_form(this, 'support_note');">
