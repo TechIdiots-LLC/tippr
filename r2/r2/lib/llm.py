@@ -50,9 +50,10 @@ TASKS = {
     "feed_vaults": N_("check feed items: their vault, NSFW"),
     "spam": N_("second opinion on new members' posts and comments"),
     "reports": N_("advice on reported posts and comments"),
+    "support": N_("draft replies to support tickets"),
     "feed_review": N_("review a feed: how much fits its vaults"),
 }
-TASK_ORDER = ["feed_vaults", "feed_review", "spam", "reports"]
+TASK_ORDER = ["feed_vaults", "feed_review", "spam", "reports", "support"]
 # the tasks set here to only advise or to act (feeds choose their own)
 TASK_MODES = {
     "spam": ("advise", "act"),
@@ -80,6 +81,8 @@ OUTCOMES = {
     "no_rule": N_("breaks no rule"),
     # feed_review (r2.lib.feed_review)
     "reviewed": N_("reviewed"),
+    # support (r2.lib.support_help)
+    "drafted": N_("note left on the ticket"),
 }
 
 # Ollama's "think": "" leaves it to the model; gpt-oss takes low, medium
@@ -456,14 +459,17 @@ def recent(task=None, ref=None, outcome=None, limit=100):
         return [dict(r) for r in conn.execute(query).mappings()]
 
 
-def latest(task, ref_prefix):
-    """{ref: the task's latest answered call about it}, for the refs that
-    start with ref_prefix (e.g. "feed:")."""
+def latest(task, ref_prefix, answered=True):
+    """{ref: the task's latest call about it (answered: only the ones the
+    model answered), for the refs that start with ref_prefix (e.g.
+    "feed:")."""
     query = (sa.select(calls)
-             .where(calls.c.task == task, calls.c.error.is_(None),
+             .where(calls.c.task == task,
                     calls.c.ref.startswith(ref_prefix))
              .order_by(calls.c.ref, calls.c.started.desc())
              .distinct(calls.c.ref))
+    if answered:
+        query = query.where(calls.c.error.is_(None))
     with ENGINE.connect() as conn:
         return {r["ref"]: dict(r) for r in conn.execute(query).mappings()}
 

@@ -4402,6 +4402,10 @@ class AdminSupportTicket(Templated):
                                in support.CATEGORIES.items()}
         self.assignable = [a for a in support.assignable_staff(ticket["category"])
                            if a._id != c.user._id]
+        from r2.lib import llm, support_help
+        # "ask the model" (r2.lib.support_help): never for privacy or legal
+        self.can_suggest = (self.can_reply and support_help.allowed(ticket)
+                            and llm.enabled(support_help.TASK))
         Templated.__init__(self)
 
 
@@ -4720,6 +4724,9 @@ class AdminLLM(Templated):
                     self.permalinks[name] = found.make_permalink_slow()
                 except Exception:
                     g.log.exception("admin llm: no address for %s", name)
+        for r in self.calls:
+            if (r["ref"] or "").startswith("ticket:"):
+                self.permalinks[r["ref"]] = "/admin/support/%s" % r["ref"][7:]
         self.outcome_names = llm.OUTCOMES
         Templated.__init__(self)
 

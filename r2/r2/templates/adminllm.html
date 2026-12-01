@@ -174,6 +174,8 @@
             <small>${_("\"review\" on a feed's row on /admin/feeds: the model reads its newest 20 items and says which of its vaults each fits, if any. The row keeps the latest result.")}</small>
           %elif name == 'reports':
             <small>${_("Every 5 minutes, each reported post or comment of the last 7 days, once: the model reads the site's rules, the vault's rules and the content policy and says which one it breaks, if any. Its moderators see that with the reports, from \"language model\". It never acts; dealing with the reports clears it.")}</small>
+          %elif name == 'support':
+            <small>${_("Each new ticket gets a note from the model once (tippr-job-llm), and \"ask the model\" on a ticket asks again: the category it seems to belong in, a summary and a draft reply. It never answers the member. Privacy and legal tickets are never sent to it.")}</small>
           %elif name == 'spam':
             <small>${_("Every 5 minutes, the last hour's posts and comments by untrusted accounts (as CleanTalk checks: below the captcha karma, not staff or feed bots), each once. Acting puts what it calls spam in the moderators' spam queue; approving it there brings it back.")}</small>
           %endif
@@ -250,7 +252,7 @@
           %endif
           <% permalink = thing.permalinks.get(r['link_id'] or r['ref']) %>
           %if permalink:
-            <br><small><a href="${permalink}">${_("the post") if r['link_id'] or r['ref'].startswith('t3_') else _("the comment")}</a></small>
+            <br><small><a href="${permalink}">${_("the ticket") if r['ref'] and r['ref'].startswith('ticket:') else _("the post") if r['link_id'] or r['ref'].startswith('t3_') else _("the comment")}</a></small>
           %endif
         </td>
         <td><small>${r['model'] or ''}

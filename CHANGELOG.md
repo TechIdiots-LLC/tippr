@@ -8,6 +8,7 @@
 - **Review a feed with a language model.** A "review" button on each feed's row on /admin/feeds has the model read the feed's newest 20 items and say which of its vaults each fits, if any; the row keeps the latest result (how much fits, and what doesn't), to help prune or move feeds. `feed_review.review_all()` reviews every feed.
 - **A language model can give a second opinion on new members' posts and comments.** Give the spam task a server on /admin/llm, and every 5 minutes (`tippr-job-llm`) it reads the last hour's posts and comments by untrusted accounts (the ones CleanTalk checks), each once. It only advises at first; set it to act and what it calls spam goes to the moderators' spam queue, where approving it brings it back.
 - **Moderators can get a language model's advice on reports.** Give the reports task a server on /admin/llm, and each reported post or comment is read once against the site's rules, the vault's rules and the content policy; moderators see which rule the model thinks it breaks, if any, with the reports (from "language model"). It only advises; dealing with the reports clears it.
+- **A language model can draft replies to support tickets.** Give the support task a server on /admin/llm, and each new ticket gets a note for the staff: the category it seems to belong in, a short summary and a draft reply in the member's language; "ask the model" on a ticket asks again. Nothing is sent to the member, and privacy and legal tickets are never given to the model.
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes

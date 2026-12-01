@@ -5906,6 +5906,29 @@ class ApiController(TipprController):
         VSupportStaff(),
         VModhash(),
         ticket_id=nop("ticket_id"),
+    )
+    def POST_support_suggest(self, form, jquery, ticket_id):
+        """Have the language model leave a note on a ticket: its category,
+        a summary and a draft reply (r2.lib.support_help)."""
+        from r2.lib import llm, support_help
+        ticket = self._support_ticket(ticket_id)
+        if not ticket:
+            form.set_text(".status", _("no such ticket"))
+            return
+        if not llm.enabled(support_help.TASK):
+            form.set_text(".status", _("give the support task a model server on /admin/llm"))
+            return
+        try:
+            support_help.suggest(ticket)
+        except llm.LLMError as e:
+            form.set_text(".status", str(e))
+            return
+        form.refresh()
+
+    @validatedForm(
+        VSupportStaff(),
+        VModhash(),
+        ticket_id=nop("ticket_id"),
         status=VOneOf("status", ("new", "open", "waiting", "closed")),
     )
     def POST_support_status(self, form, jquery, ticket_id, status):
