@@ -12,6 +12,7 @@
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
+- **Pages no longer log a permissions policy error in current Chrome.** Outbound link tracking sent its beacon from an `unload` handler, which Chrome now refuses: every page logged "Permissions policy violation: unload is not allowed in this document" (and the browser test failed on it). It sends it on `pagehide` instead.
 - _...Add new stuff here..._
 
 ## 0.35.0
