@@ -2,6 +2,13 @@
 
 ## master
 ### ✨ Features and improvements
+- _...Add new stuff here..._
+
+### 🐞 Bug fixes
+- _...Add new stuff here..._
+
+## 0.36.0
+### ✨ Features and improvements
 - **Admins can connect the site to language models they run (/admin/llm).** Add an Ollama server (or Open WebUI's pass-through, with its key), test it, and give it to the tasks that use one. Every call is kept for 30 days with what the model was sent, its answer and what tippr did with it, so the answers can be checked before a task is trusted to act on them. If the server is down or answers nonsense, tippr carries on as it would without it.
 - **A language model can sort a feed's items into vaults.** For a feed whose items aren't all one topic, list other vaults under "sorting" on /admin/feeds: the model picks each new item's vault from the feed's own and those, by their titles and descriptions and the item's title, categories and summary. At first it only advises (items still go to the feed's vault, and its picks are listed on /admin/llm); switch the feed to "post where the model says" once its picks look right, and choose whether an item no vault fits is posted to the feed's vault or skipped.
 - **A language model can mark a feed's NSFW posts.** For a feed that's only sometimes NSFW, choose under NSFW on /admin/feeds to have the model say which new items look NSFW (advice only, listed on /admin/llm) or mark them, instead of marking every post. It reads each item's title and summary in the same call as sorting.
@@ -9,11 +16,9 @@
 - **A language model can give a second opinion on new members' posts and comments.** Give the spam task a server on /admin/llm, and every 5 minutes (`tippr-job-llm`) it reads the last hour's posts and comments by untrusted accounts (the ones CleanTalk checks), each once. It only advises at first; set it to act and what it calls spam goes to the moderators' spam queue, where approving it brings it back.
 - **Moderators can get a language model's advice on reports.** Give the reports task a server on /admin/llm, and each reported post or comment is read once against the site's rules, the vault's rules and the content policy; moderators see which rule the model thinks it breaks, if any, with the reports (from "language model"). It only advises; dealing with the reports clears it.
 - **A language model can draft replies to support tickets.** Give the support task a server on /admin/llm, and each new ticket gets a note for the staff: the category it seems to belong in, a short summary and a draft reply in the member's language; "ask the model" on a ticket asks again. Nothing is sent to the member, and privacy and legal tickets are never given to the model.
-- _...Add new stuff here..._
 
 ### 🐞 Bug fixes
 - **Pages no longer log a permissions policy error in current Chrome.** Outbound link tracking sent its beacon from an `unload` handler, which Chrome now refuses: every page logged "Permissions policy violation: unload is not allowed in this document" (and the browser test failed on it). It sends it on `pagehide` instead.
-- _...Add new stuff here..._
 
 ## 0.35.0
 ### ✨ Features and improvements
