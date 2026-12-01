@@ -123,7 +123,10 @@ and site, and answers with one of the vaults or "none". The feed can:
 A vault that doesn't accept the feed's AI label is never picked (the item
 stays in the feed's vault). If the server doesn't answer, the item goes to
 the feed's vault, and the rest of that run doesn't ask again. Good vault
-descriptions make the difference: they're what the model sorts by.
+descriptions make the difference: they're what the model sorts by, and a
+description can claim items across topics ("a deal on a gadget or a pan goes
+here, not in that topic's vault"), which the model follows over the feed's
+own vault.
 
 In a list (Import or export a list), `sort:retrocomputing+maps` gives a
 feed its other vaults, and `sort-mode:act` and `sort-none:skip` take it

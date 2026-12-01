@@ -2,6 +2,7 @@
 
 ## master
 ### ✨ Features and improvements
+- **Feed sorting follows what a vault's description says belongs there.** The model used to keep an item in the feed's own vault whenever it fitted that as well as another, so a vault meant to collect one kind of post across topics (deals, say) only got some of them. It now follows a description that claims such items, and prefers the feed's own vault only on a true tie.
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes

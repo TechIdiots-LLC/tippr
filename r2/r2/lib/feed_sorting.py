@@ -51,10 +51,12 @@ INTRO = ("You check items from a news or blog feed before a link-sharing "
          "site posts them.")
 SORT_PROMPT = (
     "Sort the item into the communities, called vaults: pick the one vault "
-    "from the list whose topic it fits best. Pick a vault only if the item "
-    "is clearly on its topic; if it fits none of them, answer \"none\". "
-    "When it fits the feed's own vault as well as another, pick the feed's "
-    "own vault. Give the vault's name exactly as listed.")
+    "from the list whose topic it fits best. A vault's description can say "
+    "which items belong there instead of in their topic's vault; follow it. "
+    "Pick a vault only if the item is clearly on its topic; if it fits none "
+    "of them, answer \"none\". Only when the item fits the feed's own vault "
+    "and another equally well, pick the feed's own vault. Give the vault's "
+    "name exactly as listed.")
 NSFW_PROMPT = (
     "Say whether the item is NSFW (not safe for work): it shows or "
     "describes nudity or sex, or graphic gore. An item that is only about "
