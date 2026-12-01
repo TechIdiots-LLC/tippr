@@ -141,6 +141,20 @@ are NSFW". It goes in the same call as sorting. The model reads the title
 and summary, not the pictures, and news about a subject (a law, a health
 study) isn't NSFW. In a list: `nsfw-check:advise` or `nsfw-check:act`.
 
+### Reviewing a feed
+
+With the "review a feed" task given a server on /admin/llm, each feed's row
+has a **review** button: the model reads the feed's newest 20 items and
+says which of its vaults (its own and the ones it sorts into) each fits, if
+any, with a sentence on what the feed mostly posts. The row keeps the
+latest result ("reviewed 2 days ago: 70% fit"; open it for the items that
+don't fit). To review every feed at once
+(`r2/lib/feed_review.py`):
+
+```bash
+tippr-run -c 'from r2.lib import feed_review; feed_review.review_all()'
+```
+
 ## Scales and reports
 
 **Scales** describe what kind of post it is, not how good it is (votes say

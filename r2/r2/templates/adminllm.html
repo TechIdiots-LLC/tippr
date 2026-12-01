@@ -170,6 +170,8 @@
         <td>
           %if name == 'feed_vaults':
             <small>${_("Each feed chooses on /admin/feeds (edit a feed): the other vaults its items may go to, whether to check for NSFW, and whether the model only advises or decides.")}</small>
+          %elif name == 'feed_review':
+            <small>${_("\"review\" on a feed's row on /admin/feeds: the model reads its newest 20 items and says which of its vaults each fits, if any. The row keeps the latest result.")}</small>
           %elif name == 'reports':
             <small>${_("Every 5 minutes, each reported post or comment of the last 7 days, once: the model reads the site's rules, the vault's rules and the content policy and says which one it breaks, if any. Its moderators see that with the reports, from \"language model\". It never acts; dealing with the reports clears it.")}</small>
           %elif name == 'spam':

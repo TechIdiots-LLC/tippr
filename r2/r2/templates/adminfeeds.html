@@ -318,11 +318,17 @@
               %elif nsfw_check:
                 ${_("a model says which items look NSFW")} ·
               %endif
-              <a href="/admin/llm?ref=feed:${f['id']}">${_("its picks")}</a>
+              <a href="/admin/llm?ref=feed:${f['id']}&task=feed_vaults">${_("its picks")}</a>
               %if not thing.sorting_on:
                 · <span class="error">${_("off: no model server")}</span>
               %endif
             </small>
+          %endif
+          <% review = thing.reviews.get(f['id']) %>
+          %if review:
+            <details class="admin-feed-review"><summary><small>${_("reviewed %(when)s ago:") % dict(when=timesince(review['started']))} <strong>${review['flags'] or ''}</strong></small></summary>
+              <small>${review['note'] or ''} · <a href="/admin/llm?ref=feed:${f['id']}&task=feed_review">${_("the review")}</a></small>
+            </details>
           %endif
           %if f.get('removing'):
             <br><strong>${_("being deleted, with its posts")}</strong>
@@ -396,6 +402,9 @@
           %if not f.get('removing'):
           <div class="admin-feed-actions">
           ${action(f['id'], 'check', _('check now'))}
+          %if thing.review_on:
+            ${action(f['id'], 'review', _('review'))}
+          %endif
           %if f['enabled']:
             ${action(f['id'], 'disable', _('pause'))}
           %else:

@@ -5646,7 +5646,7 @@ class ApiController(TipprController):
     @validatedForm(
         VAdmin(),
         VModhash(),
-        do=VOneOf("do", ("add", "edit", "check", "enable", "disable",
+        do=VOneOf("do", ("add", "edit", "check", "review", "enable", "disable",
                          "delete")),
         feed_id=VInt("feed_id", min=1),
         url=VLength("url", max_length=2000, empty_error=None),
@@ -5756,6 +5756,16 @@ class ApiController(TipprController):
             return
         if feed.get("removing"):
             form.set_text(".status", _("its posts are being deleted"))
+            return
+        if do == "review":
+            from r2.lib import feed_review, llm
+            if not llm.enabled(feed_review.TASK):
+                form.set_text(".status", _("give the feed review task a model server on /admin/llm"))
+                return
+            try:
+                form.set_text(".status", feed_review.review(feed))
+            except (llm.LLMError, feeds.FeedError) as e:
+                form.set_text(".status", str(e))
             return
         if do == "check":
             feeds.check(feed)
