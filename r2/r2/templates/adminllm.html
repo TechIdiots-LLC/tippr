@@ -170,6 +170,8 @@
         <td>
           %if name == 'feed_vaults':
             <small>${_("Each feed chooses on /admin/feeds (edit a feed): the other vaults its items may go to, whether to check for NSFW, and whether the model only advises or decides.")}</small>
+          %elif name == 'reports':
+            <small>${_("Every 5 minutes, each reported post or comment of the last 7 days, once: the model reads the site's rules, the vault's rules and the content policy and says which one it breaks, if any. Its moderators see that with the reports, from \"language model\". It never acts; dealing with the reports clears it.")}</small>
           %elif name == 'spam':
             <small>${_("Every 5 minutes, the last hour's posts and comments by untrusted accounts (as CleanTalk checks: below the captcha karma, not staff or feed bots), each once. Acting puts what it calls spam in the moderators' spam queue; approving it there brings it back.")}</small>
           %endif

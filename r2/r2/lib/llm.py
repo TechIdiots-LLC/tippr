@@ -49,8 +49,9 @@ MAX_KEPT_TEXT = 8000
 TASKS = {
     "feed_vaults": N_("check feed items: their vault, NSFW"),
     "spam": N_("second opinion on new members' posts and comments"),
+    "reports": N_("advice on reported posts and comments"),
 }
-TASK_ORDER = ["feed_vaults", "spam"]
+TASK_ORDER = ["feed_vaults", "spam", "reports"]
 # the tasks set here to only advise or to act (feeds choose their own)
 TASK_MODES = {
     "spam": ("advise", "act"),
@@ -73,6 +74,9 @@ OUTCOMES = {
     "spam_marked": N_("spam: put in the spam queue"),
     "spam_advised": N_("spam, advice only"),
     "not_spam": N_("not spam"),
+    # reports (r2.lib.report_advice)
+    "breaks_rule": N_("breaks a rule"),
+    "no_rule": N_("breaks no rule"),
 }
 
 # Ollama's "think": "" leaves it to the model; gpt-oss takes low, medium

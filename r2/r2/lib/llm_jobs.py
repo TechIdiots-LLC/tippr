@@ -19,8 +19,9 @@ from pylons import app_globals as g
 
 
 def run():
-    from r2.lib import llm, spam_check
-    for name, job in (("spam", spam_check.run),):
+    from r2.lib import llm, report_advice, spam_check
+    for name, job in (("spam", spam_check.run),
+                      ("reports", report_advice.run)):
         try:
             counts = job()
         except Exception:
