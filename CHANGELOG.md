@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **Feeds skip the same story in other words.** With the new "same story" task on /admin/llm given a server, a feed item whose title shares several words with one another feed posted to its vaults in the last 2 days is shown to the model, and isn't posted if it's the same story ("iPhone Air 2 could get a battery boost" and "iPhone Air 2 rumored to get a bigger battery"). Titles that share little are never sent, a run asks at most 20 times, and a failed call posts the item. /admin/llm shows each call as "not posted: the same story is there" or "posted: a different story".
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._

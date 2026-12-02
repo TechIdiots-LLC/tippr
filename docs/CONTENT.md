@@ -73,6 +73,15 @@ and feed posts from before this check don't count). A feed that sorts its
 items checks its vault and every vault it sorts into, before the model is
 asked, so a duplicate costs no call.
 
+The same story told in other words ("iPhone Air 2 could get a battery
+boost" and "iPhone Air 2 rumored to get a bigger battery") is caught too,
+when the "same story" task on /admin/llm has a server: an item whose title
+shares at least 3 words, and half of the shorter title's, with one of
+those recent feed titles is shown to the model with the closest 3, and
+isn't posted if it says one is the same story (`r2/lib/same_story.py`).
+Titles that share little are never sent, a run asks at most 20 times, and a
+failed call posts the item.
+
 On /admin/feeds, feeds are listed newest first; search them, filter them
 by vault, bot or status (active, paused, with errors, never checked), sort
 by any column, and edit one in place. Changing a feed's vault sends its new
