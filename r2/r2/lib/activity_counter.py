@@ -69,6 +69,9 @@ MOD_ACTION_PREFIX = "mod:"   # mod:removelink and the like, by type
 # failed sign-ups and logins, by why (failed_signup:BAD_CAPTCHA and the
 # like: r2.controllers.login's error codes)
 FAILED_SIGNUP_PREFIX = "failed_signup:"
+# the account scripts/smoke_check.sh tries a wrong password with every 5
+# minutes, to see logging in answers: not a visitor, so not counted
+MONITOR_USER = "smoke_check_nobody"
 FAILED_LOGIN_PREFIX = "failed_login:"
 _reason_re = re.compile(r"[^A-Z0-9_]+")
 
@@ -291,6 +294,10 @@ def count_event(event, args, kwargs):
             count("new_visitors")
     elif event == "login_event":
         action, error = arg(0, "action_name"), arg(1, "error_msg")
+        request = kwargs.get("request")
+        post = getattr(request, "POST", None)
+        if post is not None and post.get("user") == MONITOR_USER:
+            return
         if action == "login_attempt":
             if error is None:
                 count("logins")

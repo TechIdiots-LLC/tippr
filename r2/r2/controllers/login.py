@@ -81,7 +81,10 @@ def handle_login(
         _event(error=c.login_failure or 'WRONG_PASSWORD')
 
     elif not _two_factor_ok(responder, user, rem):
-        _event(error='TWO_FACTOR_REQUIRED')
+        # (the website asks for the code next, on /logins/otp, which counts
+        # the login: only a wrong code given with the password fails here)
+        if not getattr(c, "two_factor_pending", False):
+            _event(error='TWO_FACTOR_REQUIRED')
 
     else:
         controller._login(responder, user, rem)
@@ -127,6 +130,14 @@ def handle_register(
 ):
 
     def _event(error):
+        if error:
+            # what a refused sign-up looked like: the fields sent (never
+            # their values), to tell bots from a form that's broken
+            g.log.info("sign-up refused (%s): %s %s fields=%s user=%d chars "
+                       "ua=%r", error, request.ip, request.path,
+                       ",".join(sorted(request.POST.keys())),
+                       len(request.POST.get("user") or ""),
+                       request.user_agent)
         g.events.login_event(
             'register_attempt',
             error_msg=error,

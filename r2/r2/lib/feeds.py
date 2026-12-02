@@ -92,6 +92,8 @@ feeds = sa.Table(
     sa.Column("nsfw_check", sa.String, nullable=True),
     # an admin's note to the model about this feed's items (feed_sorting)
     sa.Column("ai_note", sa.Text, nullable=True),
+    # when "check now" was clicked: the next tippr-job-feeds run checks it
+    sa.Column("check_asked", sa.DateTime(timezone=True), nullable=True),
 )
 
 feed_items = sa.Table(
@@ -168,6 +170,8 @@ def _add_new_columns():
                 if name not in have:
                     conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN %s "
                                          "varchar" % name))
+            conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN IF NOT "
+                                 "EXISTS check_asked timestamptz"))
             # (which feed a reported post came from: count_report)
             conn.execute(sa.text("CREATE INDEX IF NOT EXISTS "
                                  "idx_link_id_feed_items ON feed_items "
@@ -373,7 +377,7 @@ def all_feeds():
         rows = [dict(r) for r in conn.execute(
             sa.select(feeds).order_by(feeds.c.id)).mappings()]
     for row in rows:
-        for col in ("created", "last_checked"):
+        for col in ("created", "last_checked", "check_asked"):
             if row[col]:
                 row[col] = row[col].astimezone(timezone.utc)
     return rows
@@ -639,17 +643,20 @@ def check_feeds(feed_list):
     A feed with other vaults has a language model pick each item's vault
     (r2.lib.feed_sorting). An item whose link, or title, is already in the
     feed's vault or one it could go to (another feed of the same story) is
-    marked seen instead, before the model is asked. Returns
+    marked seen instead, before the model is asked, as is one a model says
+    is the same story in other words (r2.lib.same_story). Returns
     {feed id: how many were posted}, and records the time and any error on
     each feed."""
-    from r2.lib import feed_sorting
+    from r2.lib import feed_sorting, same_story
     sorter = feed_sorting.Sorter()
+    same_stories = same_story.Checker()
     batches, titles, posted = [], {}, {}
 
     def failed(feed, e):
         if not isinstance(e, FeedError):
             g.log.exception("feeds: checking feed %s failed", feed["id"])
-        update(feed["id"], last_checked=_now(), last_error=str(e)[:1000])
+        update(feed["id"], last_checked=_now(), last_error=str(e)[:1000],
+               check_asked=None)
 
     for feed in feed_list:
         try:
@@ -671,7 +678,9 @@ def check_feeds(feed_list):
             # (a duplicate in any vault the model could pick is one whichever
             # it picks, so it isn't asked)
             places = [vault] + (sorter.others(feed, vault) if sorting else [])
-            if _duplicate(item, places, vault_titles):
+            if _duplicate(item, places, vault_titles) or same_stories.same(
+                    feed, item, set().union(*(vault_titles[v._id]
+                                              for v in places))):
                 _mark_seen(feed["id"], item)
                 continue
             if sorting:
@@ -704,6 +713,7 @@ def check_feeds(feed_list):
     for _, (feed, _, _), _ in batches:
         if feed["id"] not in broken:
             update(feed["id"], last_checked=_now(), last_error=None,
+                   check_asked=None,
                    posted=feed["posted"] + posted[feed["id"]],
                    feed_title=(titles[feed["id"]] or "")[:300])
     return posted
@@ -712,6 +722,23 @@ def check_feeds(feed_list):
 def check(feed):
     """Fetch one feed and post its new items. Returns how many were posted."""
     return check_feeds([feed]).get(feed["id"], 0)
+
+
+def ask_check(feed_id):
+    """Have the next tippr-job-feeds run check the feed, whatever its
+    interval ("check now" on /admin/feeds). Not checked in the request: a
+    sorting feed's model calls can take minutes, and a few at once tie up
+    every web worker."""
+    update(feed_id, check_asked=_now())
+
+
+def wanted(feed, now):
+    """Whether this run checks the feed: due (is_due) and enabled, or
+    asked for (ask_check), unless its posts are being deleted."""
+    if feed.get("removing"):
+        return False
+    return bool(feed.get("check_asked")) or (feed["enabled"] and
+                                             is_due(feed, now))
 
 
 def _jitter(feed):
@@ -742,8 +769,7 @@ def run_due():
     except Exception:
         g.log.exception("feeds: couldn't go on deleting feeds' posts")
     now = _now()
-    due = [feed for feed in all_feeds()
-           if feed["enabled"] and is_due(feed, now)]
+    due = [feed for feed in all_feeds() if wanted(feed, now)]
     by_url = {feed["id"]: feed["url"] for feed in due}
     for feed_id, posted in check_feeds(due).items():
         g.log.info("feeds: %s: %d posted", by_url[feed_id], posted)

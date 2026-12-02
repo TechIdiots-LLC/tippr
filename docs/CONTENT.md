@@ -38,7 +38,9 @@ preview).
 Vaults can fill themselves from RSS and Atom feeds (/admin/feeds): every
 5 minutes `tippr-job-feeds` checks the feeds that are due and posts their
 new items into each feed's vault, from a bot account, with an optional
-title prefix such as `[NASA]`. A feed can also mark every post it makes
+title prefix such as `[NASA]`. "Check soon" on a feed has the next run
+check it whatever its interval; it isn't checked in the page's request,
+where a sorting feed's model calls would tie up a web worker. A feed can also mark every post it makes
 NSFW and give them an AI label (human-made, AI-assisted or AI-generated,
 one the vault accepts); in a list for `import_feeds.py`, put `nsfw` or
 `ai:generated` (etc.) on the feed's line. `scripts/starter_feeds.txt` lists public
@@ -70,6 +72,15 @@ titles compared without case or punctuation, members' posts not included,
 and feed posts from before this check don't count). A feed that sorts its
 items checks its vault and every vault it sorts into, before the model is
 asked, so a duplicate costs no call.
+
+The same story told in other words ("iPhone Air 2 could get a battery
+boost" and "iPhone Air 2 rumored to get a bigger battery") is caught too,
+when the "same story" task on /admin/llm has a server: an item whose title
+shares at least 3 words, and half of the shorter title's, with one of
+those recent feed titles is shown to the model with the closest 3, and
+isn't posted if it says one is the same story (`r2/lib/same_story.py`).
+Titles that share little are never sent, a run asks at most 20 times, and a
+failed call posts the item.
 
 On /admin/feeds, feeds are listed newest first; search them, filter them
 by vault, bot or status (active, paused, with errors, never checked), sort

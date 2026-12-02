@@ -27,7 +27,7 @@
 
 <%!
    from r2.config import feature
-   from r2.lib.filters import conditional_websafe, jssafe
+   from r2.lib.filters import conditional_websafe, jssafe, safemarkdown, unsafe
    from r2.lib.strings import strings
    from r2.models import Link
    from r2.models.promo import PROMOTE_STATUS
@@ -425,6 +425,19 @@
   ${self.distinguish()}
   ${self.give_gold()}
   ${self.banbuttons()}
+  ## a language model's note, for the vault's moderators only (r2.lib.vault_fit)
+  %if thing.llm_vault_note:
+    <li class="llm-vault-note" title="${_('only this vault\'s moderators see this')}">
+      <em>${_("language model")}: ${thing.llm_vault_note}</em>
+    </li>
+  %endif
+  ## and another vault it fits, for its poster only
+  %if thing.llm_poster_hint:
+    <li class="llm-poster-hint" title="${_('only you see this')}">
+      <em>${_("this might fit %(vault)s too:") % dict(vault="/v/" + thing.llm_poster_hint)}
+      <a href="${thing.llm_poster_hint_url}">${_("post it there")}</a></em>
+    </li>
+  %endif
   %if thing.promoted is not None:
     %if thing.user_is_sponsor or thing.is_author:
        <li>
@@ -659,6 +672,19 @@
         css_class = "" if thing.is_admin_message else "access-required"
        %>
        ${self.simple_button(_("reply {verb}"), "reply", css_class, event_action='reply')}
+    </li>
+  %endif
+  ## a language model's draft reply, for the vault's moderators only
+  ## (r2.lib.modmail_help)
+  %if thing.llm_draft:
+    <li class="llm-modmail-draft">
+      <details>
+        <summary>${_("language model's draft reply (not sent; only moderators see it)")}</summary>
+        %if thing.llm_draft[0]:
+          <p><em>${thing.llm_draft[0]}</em></p>
+        %endif
+        <div class="md">${unsafe(safemarkdown(thing.llm_draft[1]))}</div>
+      </details>
     </li>
   %endif
 </%def>

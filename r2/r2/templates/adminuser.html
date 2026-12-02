@@ -38,6 +38,18 @@
   <a href="/message/compose?to=${a.name}">${_("send a message")}</a>
 </p>
 
+## one model call, shown here (r2.lib.admin_help)
+%if thing.llm_help_on:
+  <form action="/api/admin_llm_help" method="post" class="pretty-form admin-llm-help"
+        onsubmit="return post_form(this, 'admin_llm_help');">
+    <input type="hidden" name="do" value="account_summary">
+    <input type="hidden" name="name" value="${a.name}">
+    <button class="btn" type="submit">${_("sum up this account (language model)")}</button>
+    <span class="status"></span>
+    <div class="llm-result" style="white-space: pre-wrap"></div>
+  </form>
+%endif
+
 <h2>${_("account")}</h2>
 <table class="lined-table borderless">
   <tr><td>${_("joined")}</td><td>${a._date.strftime('%Y-%m-%d')} (${timesince(a._date)} ${_("ago")})</td></tr>

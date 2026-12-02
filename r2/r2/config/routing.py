@@ -353,9 +353,7 @@ def make_map(config):
 
     mc('/gold', controller='forms', action="gold", is_payment=False)
     mc('/gold/payment', controller='forms', action="gold", is_payment=True)
-    mc('/gold/creditgild/:passthrough', controller='forms', action='creditgild')
     mc('/gold/thanks', controller='front', action='goldthanks')
-    mc('/gold/subscription', controller='forms', action='subscription')
     mc('/gilding', controller='front', action='gilding')
     mc('/coins', controller='redirect', action='redirect', 
        dest='/gold?goldtype=coins')
@@ -476,15 +474,6 @@ def make_map(config):
        action='webhook')
 
     mc('/api/spendcoins', controller='ipn', action="spendcoins")
-    mc('/api/stripecharge/gold', controller='stripe', action='goldcharge')
-    mc('/api/modify_subscription', controller='stripe',
-       action='modify_subscription')
-    mc('/api/cancel_subscription', controller='stripe',
-       action='cancel_subscription')
-    mc('/api/stripewebhook/gold/:secret', controller='stripe',
-       action='goldwebhook')
-    mc('/api/rgwebhook/gold/:secret', controller='tipprgifts',
-       action='goldwebhook')
     mc('/api/:action/:url_user', controller='api',
        requirements=dict(action="login|register"))
     mc('/api/gadget/click/:ids', controller='api', action='gadget',

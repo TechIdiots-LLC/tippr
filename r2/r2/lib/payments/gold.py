@@ -18,7 +18,7 @@ The /gold payment page makes a payment blob (what's being bought, by whom,
 for whom: r2.controllers.ipn) and shows a button for each provider. Paying
 starts a payment whose reference is the blob's code; once it's paid, the
 purchase is delivered the way every gold payment always was
-(GoldPaymentController.complete_gold_purchase), and a refund takes it back
+(r2.controllers.ipn.complete_gold_purchase), and a refund takes it back
 (reverse_gold_purchase).
 """
 
@@ -62,9 +62,6 @@ def checkout(provider, passthrough, buyer=None):
     if raw.get("status") != "initialized":
         raise ValueError("already paid for")
     goldtype = blob["goldtype"]
-    if goldtype == "autorenew":
-        # subscriptions still go through the old PayPal and Stripe forms
-        raise ValueError("subscriptions can't be paid this way")
     if blob.get("buyer") and (not buyer or buyer._id != blob["buyer"]._id):
         raise ValueError("not your purchase")
     months, pennies = payments.gold_price(raw.get("months") or 1)
@@ -81,7 +78,7 @@ def checkout(provider, passthrough, buyer=None):
 
 
 def on_paid(payment):
-    from r2.controllers.ipn import GoldPaymentController, Webhook
+    from r2.controllers.ipn import Webhook, complete_gold_purchase
     from r2.models import retrieve_gold_transaction
     trans_id = transaction_id(payment)
     if retrieve_gold_transaction(trans_id):
@@ -92,7 +89,7 @@ def on_paid(payment):
                       payer_email=payment["email"] or "",
                       payer_id=payment["account_id"] or payment["email"] or "")
     webhook.load_blob()
-    GoldPaymentController.complete_gold_purchase(webhook)
+    complete_gold_purchase(webhook)
     # the blob can't start another payment now
     raw = g.hardcache.get("payment_blob-%s" % payment["reference"])
     if raw:

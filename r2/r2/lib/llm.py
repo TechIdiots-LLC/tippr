@@ -52,8 +52,14 @@ TASKS = {
     "reports": N_("advice on reported posts and comments"),
     "support": N_("draft replies to support tickets"),
     "feed_review": N_("review a feed: how much fits its vaults"),
+    "same_story": N_("the same story from another feed, in other words"),
+    "vault_fit": N_("off-topic posts: a note to moderators, another vault for the poster"),
+    "modmail": N_("draft replies to moderator mail"),
+    "digest": N_("digests: daily for admins, weekly for moderators with something waiting"),
+    "admin_help": N_("admin help: sum up an account, draft a vault's description"),
 }
-TASK_ORDER = ["feed_vaults", "feed_review", "spam", "reports", "support"]
+TASK_ORDER = ["feed_vaults", "same_story", "feed_review", "spam", "reports",
+              "vault_fit", "modmail", "support", "digest", "admin_help"]
 # the tasks set here to only advise or to act (feeds choose their own)
 TASK_MODES = {
     "spam": ("advise", "act"),
@@ -69,6 +75,12 @@ OUTCOMES = {
     "duplicate": N_("not posted: already there"),
     "error": N_("the call failed: carried on without it"),
     "retry": N_("the call failed: asked again at the next check"),
+    # same_story (r2.lib.same_story)
+    "same_story": N_("not posted: the same story is there"),
+    "different": N_("posted: a different story"),
+    # vault_fit (r2.lib.vault_fit)
+    "on_topic": N_("on topic"),
+    "off_topic": N_("note to moderators: seems off-topic"),
     # (a feed checked for NSFW only)
     "nsfw_marked": N_("marked NSFW"),
     "nsfw_advised": N_("NSFW, advice only"),
@@ -84,6 +96,12 @@ OUTCOMES = {
     "reviewed": N_("reviewed"),
     # support (r2.lib.support_help)
     "drafted": N_("note left on the ticket"),
+    # modmail (r2.lib.modmail_help)
+    "modmail_drafted": N_("draft shown to the moderators"),
+    # digest (r2.lib.digest)
+    "digest_sent": N_("digest sent"),
+    # admin_help (r2.lib.admin_help)
+    "shown": N_("shown on the admin page"),
 }
 
 # Ollama's "think": "" leaves it to the model; gpt-oss takes low, medium
@@ -149,6 +167,29 @@ class LLMError(Exception):
 class LLMUnreachable(LLMError):
     """The server didn't answer (or answered with an error), as opposed to
     an answer that didn't make sense."""
+
+
+# when a job's time is up (time_limit): ask() starts no call after it
+_deadline = None
+
+
+class time_limit:
+    """with time_limit(seconds): no call starts after that many seconds;
+    ask() raises LLMUnreachable instead, which the jobs treat as "stop for
+    now" and go on with next run. So a backlog doesn't keep the one model
+    busy for an hour."""
+    def __init__(self, seconds):
+        self.seconds = seconds
+
+    def __enter__(self):
+        global _deadline
+        self.previous, _deadline = _deadline, time.time() + self.seconds
+        return self
+
+    def __exit__(self, *exc):
+        global _deadline
+        _deadline = self.previous
+
 
 
 def _now():
@@ -382,6 +423,9 @@ def ask(task, messages, schema=None, images=None, ref=None, subject=None):
     server = task_server(task)
     if not server:
         raise LLMError("no server is set for this task")
+    if _deadline is not None and time.time() >= _deadline:
+        raise LLMUnreachable("this run's time is up; the rest wait for the "
+                             "next one")
     row = dict(task=task, server=server["name"], model=server["model"],
                started=_now(), ref=ref, subject=_kept(subject),
                request=_kept(prompt_text(messages)))

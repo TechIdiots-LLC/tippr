@@ -96,8 +96,6 @@
   if thing.goldtype:
       if is_gift or thing.goldtype == 'onetime':
           active_tab = 'onetime'
-      elif thing.goldtype == 'autorenew':
-          active_tab = 'autorenew'
       else:
           active_tab = 'coins'
   %>
@@ -108,7 +106,6 @@
     <section class="tab-chooser">
       <h3>${_('What type of tippr gold would you like to purchase?')}</h3>
       <a href="#onetime" class="tab-toggle ${'active' if active_tab == 'onetime' else ''}">${_('one-time purchase')}</a>
-      <a href="#autorenew" class="tab-toggle ${'active' if active_tab == 'autorenew' else ''}">${_('ongoing subscription')}</a>
       <a href="#coins" class="tab-toggle ${'active' if active_tab == 'coins' else ''}">${_('Give Gold')}</a>
     </section>
 
@@ -122,15 +119,6 @@
           ${_('Kept as a balance on your account, gold you buy lets you give it without entering payment information each time. Each month of it gives someone one month of tippr gold.')}
           &#32;<a href="/gilding#what-are-coins">${_('Learn more about Give Gold')}</a>.
         </section>
-      </section>
-
-      <section id="autorenew" class="tab ${'active' if active_tab == 'autorenew' else ''}">
-        <h3>${_('What type of subscription would you like?')}</h3>
-        <ul>
-          <li>${radio_type("period", "monthly", _("monthly - %s") % g.gold_month_price, "", thing.period == "monthly")}</li>
-
-          <li>${radio_type("period", "yearly", _("yearly - %s (%s/month)") % (g.gold_year_price, g.gold_year_price / 12),"", thing.period != "monthly")}</li>
-        </ul>
       </section>
 
       <section id="onetime" class="tab ${'active' if active_tab == 'onetime' else ''}">

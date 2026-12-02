@@ -78,6 +78,19 @@
   </form>
 </%def>
 
+## one model call, shown here (r2.lib.admin_help)
+%if thing.llm_help_on:
+  <form action="/api/admin_llm_help" method="post" class="pretty-form admin-llm-help"
+        onsubmit="return post_form(this, 'admin_llm_help');">
+    <input type="hidden" name="do" value="vault_draft">
+    <input type="hidden" name="name" value="${v.name}">
+    <button class="btn" type="submit">${_("draft a description and sidebar (language model)")}</button>
+    <small>${_("nothing is saved: copy what you want into the vault's settings")}</small>
+    <span class="status"></span>
+    <div class="llm-result" style="white-space: pre-wrap"></div>
+  </form>
+%endif
+
 <h2>${_("actions")}</h2>
 <table class="lined-table borderless admin-user-actions">
   %if not v._spam:

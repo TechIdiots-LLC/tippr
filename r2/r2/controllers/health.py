@@ -33,6 +33,14 @@ from pylons.controllers.util import abort
 
 from r2.controllers.tippr_base import MinimalController
 from r2.lib import cache, promote
+from r2.lib.base import is_local_address
+
+
+def inside():
+    """Whether the request comes from this server or its private network
+    (the proxy, a load balancer, a monitor): only they see versions and
+    cache addresses."""
+    return is_local_address(request.ip)
 
 
 class HealthController(MinimalController):
@@ -48,13 +56,19 @@ class HealthController(MinimalController):
             abort(503)
 
         response.content_type = "application/json"
+        if not inside():
+            return json.dumps({"status": "ok"})
         return json.dumps(g.versions, sort_keys=True, indent=4)
 
     def GET_promohealth(self):
+        if not inside():
+            abort(404)
         response.content_type = "application/json"
         return json.dumps(promote.health_check())
 
     def GET_cachehealth(self):
+        if not inside():
+            abort(404)
         results = {}
         behaviors = {
             # Passed on to poll(2) in milliseconds

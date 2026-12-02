@@ -57,11 +57,7 @@ def load_controllers():
     from .front import FormsController, FrontController, FrontUnstyledController
     from .googletagmanager import GoogleTagManagerController
     from .health import HealthController
-    from .ipn import (
-        IpnController,
-        TipprGiftsController,
-        StripeController,
-    )
+    from .ipn import IpnController
     from .payments import PaymentsController
     from .linked_logins import LinkedLoginsController
     from .listingcontroller import (

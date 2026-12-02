@@ -370,6 +370,9 @@
           %else:
             ${_("not yet")}
           %endif
+          %if f.get('check_asked'):
+            <br><small>${_("check asked for: on the next run, within 5 minutes")}</small>
+          %endif
           %if f['last_error']:
             <br><small class="error">${f['last_error']}</small>
           %endif
@@ -413,7 +416,7 @@
         <td>
           %if not f.get('removing'):
           <div class="admin-feed-actions">
-          ${action(f['id'], 'check', _('check now'))}
+          ${action(f['id'], 'check', _('check soon'))}
           %if thing.review_on:
             ${action(f['id'], 'review', _('review'))}
           %endif

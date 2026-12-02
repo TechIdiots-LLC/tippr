@@ -5552,6 +5552,41 @@ class ApiController(TipprController):
     @validatedForm(
         VAdmin(),
         VModhash(),
+        do=VOneOf("do", ("account_summary", "vault_draft")),
+        name=nop("name"),
+    )
+    def POST_admin_llm_help(self, form, jquery, do, name):
+        """A language model's help on /admin/users and /admin/vaults, shown
+        on the page (r2.lib.admin_help): one call, nothing saved."""
+        from r2.lib import admin_help, llm
+        from r2.lib.db.thing import NotFound
+        if not llm.enabled(admin_help.TASK):
+            form.set_text(".status", _("give the admin help task a model server on /admin/llm"))
+            return
+        try:
+            if do == "account_summary":
+                account = Account._by_name(name or "", allow_deleted=True)
+                text = admin_help.account_summary(account)
+            elif do == "vault_draft":
+                vault = Vault._by_name(name or "")
+                public, sidebar = admin_help.vault_draft(vault)
+                text = "\n\n".join((_("public description:"), public,
+                                    _("sidebar:"), sidebar))
+            else:
+                form.set_text(".status", _("unknown action"))
+                return
+        except NotFound:
+            form.set_text(".status", _("not found"))
+            return
+        except llm.LLMError as e:
+            form.set_text(".status", str(e))
+            return
+        form.set_text(".status", "")
+        form.set_text(".llm-result", text)
+
+    @validatedForm(
+        VAdmin(),
+        VModhash(),
         vaultname=nop("vaultname"),
         do=VOneOf("do", ("ban", "unban", "default", "undefault", "feature",
                          "unfeature", "add_moderator", "remove_moderator")),
@@ -5771,7 +5806,7 @@ class ApiController(TipprController):
                 form.set_text(".status", str(e))
             return
         if do == "check":
-            feeds.check(feed)
+            feeds.ask_check(feed["id"])
         elif do in ("enable", "disable"):
             feeds.update(feed["id"], enabled=(do == "enable"))
         elif do == "delete":
