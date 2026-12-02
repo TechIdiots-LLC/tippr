@@ -1,13 +1,27 @@
-![white hat trophy](https://b.thumbs.redditmedia.com/n0_7BYpCg_RYB1j7.png)
+# Security
 
-Like all pieces of software, tippr has bugs &ndash; and it always will. Some
-of them will take the form of security vulnerabilities.
+## Reporting a vulnerability
 
-If you find a security vulnerability in tippr, please privately report it to
-[security@tippr.net](mailto:security@tippr.net). We'll get back to you ASAP,
-usually within 24 hours.
+Please report security problems in tippr privately, to
+[security@tippr.net](mailto:security@tippr.net) or through GitHub's
+"Report a vulnerability" on this repository's Security tab, not in a
+public issue.
 
-Once the issue is fixed, if you provide your tippr username, we'll credit your
-account with a [whitehat](https://www.tippr.net/wiki/whitehat) trophy.
+Say what's affected (the version or commit, and which part), how to
+reproduce it, and what someone could do with it. We'll answer as soon as
+we can, keep you posted while it's fixed, and credit you in the release
+notes if you'd like.
 
-Thank you and good hunting.
+This covers the tippr software: this repository, its installer, Docker
+image and Proxmox template. A problem with a particular site running
+tippr, ours included, goes to that site's admins as well.
+
+## Supported versions
+
+Fixes go into the next release. Keep a site on the latest release
+(/admin/servers shows when one is out); older releases don't get fixes.
+
+## How tippr is secured
+
+[docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) describes who a site
+trusts with what, its boundaries, and the gaps we know of.
