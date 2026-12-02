@@ -116,6 +116,16 @@ class TestDue(TipprTestCase):
         self.assertTrue(feeds.is_due(self.feed(minutes_ago=wait), self.NOW))
         self.assertFalse(feeds.is_due(self.feed(minutes_ago=wait - 1), self.NOW))
 
+    def test_a_check_asked_for_goes_on_the_next_run(self):
+        asked = dict(self.feed(minutes_ago=0), enabled=False, check_asked=self.NOW)
+        self.assertTrue(feeds.wanted(asked, self.NOW))
+        self.assertFalse(feeds.wanted(dict(asked, check_asked=None, enabled=True), self.NOW))
+
+    def test_disabled_and_deleting_feeds_wait(self):
+        self.assertFalse(feeds.wanted(dict(self.feed(), enabled=False), self.NOW))
+        self.assertFalse(feeds.wanted(dict(self.feed(), enabled=False, check_asked=self.NOW,
+                                           removing="all"), self.NOW))
+
     def test_feeds_spread_out(self):
         jitters = {feeds._jitter(self.feed(_id=i, minutes_ago=0))
                    for i in range(1, 50)}
@@ -182,17 +192,27 @@ class TestCheckFeeds(TipprTestCase):
         with patch.object(feeds, "_collect", side_effect=lambda f: (
                 by_id[f["id"]][0], None, by_id[f["id"]][1], "T")), \
                 patch.object(feeds, "_post", side_effect=post), \
-                patch.object(feeds, "_mark_seen"), patch.object(feeds, "update"), \
+                patch.object(feeds, "_mark_seen"), patch.object(feeds, "update") as update, \
                 patch.object(feeds, "_posted_in",
                              side_effect=lambda item: (posted_in or {}).get(item["url"], set())), \
                 patch.object(feeds, "_recent_titles",
                              side_effect=lambda v: set((recent or {}).get(v, ()))), \
                 patch("r2.lib.feed_sorting.Sorter", return_value=sorter):
             feeds.check_feeds([f for f, _, _ in batches])
+        self.updates = update.call_args_list
         return made, sorter
 
     def feed(self, _id, **kw):
         return dict(id=_id, posted=0, **kw)
+
+    def test_a_check_clears_its_ask(self):
+        self.check([(self.feed(1), self.NEWS, [self.item("Story")])])
+        self.assertIsNone(self.updates[-1][1]["check_asked"])
+        with patch.object(feeds, "_collect", side_effect=feeds.FeedError("gone")), \
+                patch.object(feeds, "update") as update, \
+                patch("r2.lib.feed_sorting.Sorter", return_value=FakeSorter()):
+            feeds.check_feeds([self.feed(1)])
+        self.assertIsNone(update.call_args[1]["check_asked"])
 
     def test_the_same_title_from_two_feeds_posts_once(self):
         made, _ = self.check([(self.feed(1), self.NEWS, [self.item("Big news", "https://a.example/1")]),

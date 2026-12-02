@@ -38,7 +38,9 @@ preview).
 Vaults can fill themselves from RSS and Atom feeds (/admin/feeds): every
 5 minutes `tippr-job-feeds` checks the feeds that are due and posts their
 new items into each feed's vault, from a bot account, with an optional
-title prefix such as `[NASA]`. A feed can also mark every post it makes
+title prefix such as `[NASA]`. "Check soon" on a feed has the next run
+check it whatever its interval; it isn't checked in the page's request,
+where a sorting feed's model calls would tie up a web worker. A feed can also mark every post it makes
 NSFW and give them an AI label (human-made, AI-assisted or AI-generated,
 one the vault accepts); in a list for `import_feeds.py`, put `nsfw` or
 `ai:generated` (etc.) on the feed's line. `scripts/starter_feeds.txt` lists public

@@ -6,6 +6,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **Checking several feeds at once no longer takes the site down.** "Check now" on /admin/feeds ran the whole check in the page's request, model calls included, so a few sorting feeds clicked together held every web worker for a minute or more and the site answered 503. The button is now "check soon": the feed is checked on the next tippr-job-feeds run, within 5 minutes, and its row says so until then.
 
 ## 0.37.1
 ### ✨ Features and improvements

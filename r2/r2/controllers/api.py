@@ -5771,7 +5771,7 @@ class ApiController(TipprController):
                 form.set_text(".status", str(e))
             return
         if do == "check":
-            feeds.check(feed)
+            feeds.ask_check(feed["id"])
         elif do in ("enable", "disable"):
             feeds.update(feed["id"], enabled=(do == "enable"))
         elif do == "delete":
