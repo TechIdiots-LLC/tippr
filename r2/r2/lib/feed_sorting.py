@@ -162,13 +162,14 @@ def schema(names, nsfw=False):
 
 class Decision:
     """Where an item goes (vault, or None: not posted), whether to mark it
-    NSFW, what's noted in the log (outcome, note, flags) and the call it
-    came from."""
+    NSFW, what's noted in the log (outcome, note, flags), the call it came
+    from, and retry: the model couldn't answer, so ask again later."""
     def __init__(self, vault, outcome=None, note=None, call_id=None):
         self.vault, self.outcome = vault, outcome
         self.note, self.call_id = note, call_id
         self.mark_nsfw = False
         self.flags = None
+        self.retry = False
 
     def finish(self, outcome=None, link=None):
         if self.call_id:
@@ -260,8 +261,12 @@ class Sorter:
     def choose(self, feed, own, item):
         others = self.others(feed, own)
         nsfw = checks_nsfw(feed)
-        if not (others or nsfw) or self.down:
+        if not (others or nsfw):
             return Decision(own)
+        if self.down:
+            decision = Decision(own, "error", self.down)
+            decision.retry = True
+            return decision
         names = [own.name] + [v.name for v in others] if others else []
         try:
             answer, call_id = llm.ask(
@@ -272,5 +277,8 @@ class Sorter:
         except llm.LLMError as e:
             if isinstance(e, llm.LLMUnreachable):
                 self.down = str(e)
-            return Decision(own, "error", str(e), getattr(e, "call_id", None))
+            decision = Decision(own, "error", str(e),
+                                getattr(e, "call_id", None))
+            decision.retry = True
+            return decision
         return decide(feed, own, others, answer, call_id)

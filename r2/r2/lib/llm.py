@@ -68,6 +68,7 @@ OUTCOMES = {
     "skipped": N_("not posted: no vault fits"),
     "duplicate": N_("not posted: already there"),
     "error": N_("the call failed: carried on without it"),
+    "retry": N_("the call failed: asked again at the next check"),
     # (a feed checked for NSFW only)
     "nsfw_marked": N_("marked NSFW"),
     "nsfw_advised": N_("NSFW, advice only"),

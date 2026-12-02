@@ -61,6 +61,16 @@ afresh after each check (the same for that wait: worked out from the feed
 and when it was last checked), so feeds with the same interval, or added
 together, don't all go on the same run.
 
+Each feed posts an item once (by its id, or failing that its address). An
+item's address loses its tracking tags (`utm_source`, `fbclid` and the like)
+before it's posted, and the item isn't posted if that address, with or
+without them, is already in the vault, from any feed or member, or a feed
+posted the same title there in the last 2 days (`DUPLICATE_TITLE_DAYS`;
+titles compared without case or punctuation, members' posts not included,
+and feed posts from before this check don't count). A feed that sorts its
+items checks its vault and every vault it sorts into, before the model is
+asked, so a duplicate costs no call.
+
 On /admin/feeds, feeds are listed newest first; search them, filter them
 by vault, bot or status (active, paused, with errors, never checked), sort
 by any column, and edit one in place. Changing a feed's vault sends its new
@@ -121,8 +131,12 @@ and site, and answers with one of the vaults or "none". The feed can:
   the feed says so.
 
 A vault that doesn't accept the feed's AI label is never picked (the item
-stays in the feed's vault). If the server doesn't answer, the item goes to
-the feed's vault, and the rest of that run doesn't ask again. Good vault
+stays in the feed's vault). If the server doesn't answer, or answers with
+something tippr can't read, the item waits for the feed's next check and is
+asked about again ("asked again at the next check" on /admin/llm); after 3
+tries (`SORT_TRIES`) it goes to the feed's vault, as if there were no model.
+A server that doesn't answer at all isn't asked again for the rest of the
+run, so that run's other items wait too. Good vault
 descriptions make the difference: they're what the model sorts by, and a
 description can claim items across topics ("a deal on a gadget or a pan goes
 here, not in that topic's vault"), which the model follows over the feed's

@@ -102,6 +102,16 @@ feed_items = sa.Table(
     # the post made for it (None: seen on the first fetch, not posted)
     sa.Column("link_id", sa.BigInteger, nullable=True),
     sa.Column("seen", sa.DateTime(timezone=True), nullable=False),
+    # a posted item's vault and title (_normal_title), so another feed's
+    # copy of the story on a later run is caught (_recent_titles)
+    sa.Column("vault_id", sa.BigInteger, nullable=True),
+    sa.Column("title", sa.String, nullable=True),
+    # waiting: the model couldn't be asked about it, so it isn't seen yet
+    # and is tried again at the next check; tries: how many times it failed
+    sa.Column("waiting", sa.Boolean, nullable=False, default=False,
+              server_default=sa.false()),
+    sa.Column("tries", sa.Integer, nullable=False, default=0,
+              server_default="0"),
 )
 
 # reports on the posts a feed made, by reason: which feeds get reported,
@@ -162,6 +172,18 @@ def _add_new_columns():
             conn.execute(sa.text("CREATE INDEX IF NOT EXISTS "
                                  "idx_link_id_feed_items ON feed_items "
                                  "(link_id)"))
+            conn.execute(sa.text("ALTER TABLE feed_items ADD COLUMN IF NOT "
+                                 "EXISTS vault_id bigint"))
+            conn.execute(sa.text("ALTER TABLE feed_items ADD COLUMN IF NOT "
+                                 "EXISTS title varchar"))
+            conn.execute(sa.text("ALTER TABLE feed_items ADD COLUMN IF NOT "
+                                 "EXISTS waiting boolean NOT NULL DEFAULT "
+                                 "false"))
+            conn.execute(sa.text("ALTER TABLE feed_items ADD COLUMN IF NOT "
+                                 "EXISTS tries integer NOT NULL DEFAULT 0"))
+            conn.execute(sa.text("CREATE INDEX IF NOT EXISTS "
+                                 "idx_vault_seen_feed_items ON feed_items "
+                                 "(vault_id, seen)"))
     except sa.exc.SQLAlchemyError as e:
         g.log.warning("feeds: couldn't add the new columns: %s", e)
 
@@ -294,8 +316,39 @@ def parse(content):
         raise FeedError("not an RSS or Atom feed")
     items = [i for i in items if i["key"] and i["url"] and i["title"]]
     for item in items:
-        item["key"], item["url"] = item["key"][:1000], item["url"][:2000]
+        # (the key stays as the feed gives it, so items seen before match)
+        item["key"] = item["key"][:1000]
+        item["feed_url"] = item["url"][:2000]
+        item["url"] = clean_url(item["url"])[:2000]
     return title, items
+
+
+# query parameters that only say where a click came from
+_TRACKING_PARAMS = {"fbclid", "gclid", "dclid", "gbraid", "wbraid", "msclkid",
+                    "yclid", "igshid", "mc_cid", "mc_eid", "_hsenc", "_hsmi",
+                    "mkt_tok", "cmpid", "ref_src"}
+
+
+def _tracking(name):
+    name = name.lower()
+    return name.startswith("utm_") or name in _TRACKING_PARAMS
+
+
+def clean_url(url):
+    """url without its tracking parameters (utm_source and the like), so the
+    same article from two feeds, or a member, has one address."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url
+    if not parts.query:
+        return url
+    pairs = parse_qsl(parts.query, keep_blank_values=True)
+    kept = [(k, v) for k, v in pairs if not _tracking(k)]
+    if len(kept) == len(pairs):
+        return url
+    return urlunsplit(parts._replace(query=urlencode(kept)))
 
 
 def fetch(url):
@@ -409,14 +462,20 @@ def posted_link_ids(feed_id):
 
 
 def _seen_keys(conn, feed_id):
-    rows = conn.execute(sa.select(feed_items.c.item_key, feed_items.c.url)
+    """(the keys and addresses of the items seen, {key: tries} of the items
+    waiting to be tried again)."""
+    rows = conn.execute(sa.select(feed_items.c.item_key, feed_items.c.url,
+                                  feed_items.c.waiting, feed_items.c.tries)
                         .where(feed_items.c.feed_id == feed_id))
-    keys, urls = set(), set()
-    for key, url in rows:
+    keys, urls, waiting = set(), set(), {}
+    for key, url, wait, tries in rows:
+        if wait:
+            waiting[key] = tries
+            continue
         keys.add(key)
         if url:
             urls.add(url)
-    return keys, urls
+    return keys, urls, waiting
 
 
 def _post(feed, vault, account, item, nsfw=False):
@@ -441,11 +500,58 @@ def _post(feed, vault, account, item, nsfw=False):
     return link
 
 
-def _mark_seen(feed_id, item, link_id=None):
+def _save_item(feed_id, item, **values):
+    """Write the item's row: a new one, or over the one it has from waiting."""
+    values.update(url=item["url"], seen=_now())
+    insert = postgresql.insert(feed_items).values(
+        dict(dict(waiting=False, tries=0), feed_id=feed_id,
+             item_key=item["key"], **values))
     with ENGINE.begin() as conn:
-        conn.execute(feed_items.insert().values(
-            feed_id=feed_id, item_key=item["key"], url=item["url"],
-            link_id=link_id, seen=_now()))
+        conn.execute(insert.on_conflict_do_update(
+            index_elements=[feed_items.c.feed_id, feed_items.c.item_key],
+            set_=values))
+
+
+def _mark_seen(feed_id, item, link=None):
+    """Record the item as seen, and if it was posted, the post."""
+    _save_item(feed_id, item, waiting=False,
+               link_id=link._id if link else None,
+               vault_id=link.vault_id if link else None,
+               title=_normal_title(item["title"])[:300] if link else None)
+
+
+# times the model is asked about an item, a check apart, before it goes to
+# the feed's vault without an answer
+SORT_TRIES = 3
+
+
+def _mark_waiting(feed_id, item, tries):
+    """Leave the item to be tried again at the next check."""
+    _save_item(feed_id, item, waiting=True, tries=tries)
+
+
+# a story posted to a vault in the last days isn't posted there again from
+# another feed under the same title
+DUPLICATE_TITLE_DAYS = 2
+
+
+def _recent_titles(vault_id):
+    """The normalised titles of feed items posted to the vault lately."""
+    since = _now() - timedelta(days=DUPLICATE_TITLE_DAYS)
+    with ENGINE.connect() as conn:
+        return {r[0] for r in conn.execute(
+            sa.select(feed_items.c.title)
+            .where(feed_items.c.vault_id == vault_id)
+            .where(feed_items.c.seen >= since)
+            .where(feed_items.c.title.isnot(None)))}
+
+
+class _VaultTitles(dict):
+    """{vault id: normalised titles} for a run: posted lately, looked up the
+    first time a vault comes up, plus what the run posts."""
+    def __missing__(self, vault_id):
+        titles = self[vault_id] = _recent_titles(vault_id)
+        return titles
 
 
 def _collect(feed):
@@ -460,11 +566,13 @@ def _collect(feed):
     if account._deleted or account._banned:
         raise FeedError("the posting account is deleted or suspended")
     with ENGINE.connect() as conn:
-        keys, urls = _seen_keys(conn, feed["id"])
-    first_fetch = not keys
+        keys, urls, waiting = _seen_keys(conn, feed["id"])
+    first_fetch = not keys and not waiting
     new = []
     for item in items:
-        if item["key"] not in keys and item["url"] not in urls:
+        if (item["key"] not in keys and item["url"] not in urls
+                and item["feed_url"] not in urls):
+            item["tries"] = waiting.get(item["key"], 0)
             new.append(item)
             keys.add(item["key"])       # a feed that repeats an item
             urls.add(item["url"])
@@ -503,20 +611,35 @@ def _normal_title(title):
     return re.sub(r"\W+", " ", title).strip().lower()
 
 
-def _already_in_vault(vault, url):
+def _posted_in(item):
+    """The ids of the vaults the item's address is posted in, cleaned or as
+    the feed gave it (a member may have posted it with its tracking tags)."""
     from r2.lib.db.thing import NotFound
     from r2.models import Link
-    try:
-        return bool(Link._by_url(url, vault))
-    except NotFound:
-        return False
+    found = set()
+    for url in dict.fromkeys((item["url"], item.get("feed_url") or item["url"])):
+        try:
+            found.update(link.vault_id for link in Link._by_url(url, None))
+        except NotFound:
+            pass
+    return found
+
+
+def _duplicate(item, vaults, titles):
+    """Whether the item is already in one of the vaults: its address, or its
+    title among titles ({vault id: normalised titles})."""
+    title = _normal_title(item["title"])
+    if any(title in titles[v._id] for v in vaults):
+        return True
+    return bool({v._id for v in vaults} & _posted_in(item))
 
 
 def check_feeds(feed_list):
     """Fetch the feeds, then post their new items interleaved (_interleave).
-    An item whose link, or title, is already in the vault (another feed of
-    the same story) is marked seen instead. A feed with other vaults has a
-    language model pick each item's vault (r2.lib.feed_sorting). Returns
+    A feed with other vaults has a language model pick each item's vault
+    (r2.lib.feed_sorting). An item whose link, or title, is already in the
+    feed's vault or one it could go to (another feed of the same story) is
+    marked seen instead, before the model is asked. Returns
     {feed id: how many were posted}, and records the time and any error on
     each feed."""
     from r2.lib import feed_sorting
@@ -537,33 +660,40 @@ def check_feeds(feed_list):
         batches.append((vault._id, (feed, vault, account), items))
         posted[feed["id"]] = 0
 
-    vault_titles = {}
+    vault_titles = _VaultTitles()
     broken = set()
     for (feed, vault, account), item in _interleave(batches):
         if feed["id"] in broken:
             continue
         decision = None
-        if sorter.wants(feed):
-            decision = sorter.choose(
-                dict(feed, feed_title=titles.get(feed["id"]) or
-                     feed.get("feed_title")), vault, item)
-        target = decision.vault if decision else vault
         try:
+            sorting = sorter.wants(feed)
+            # (a duplicate in any vault the model could pick is one whichever
+            # it picks, so it isn't asked)
+            places = [vault] + (sorter.others(feed, vault) if sorting else [])
+            if _duplicate(item, places, vault_titles):
+                _mark_seen(feed["id"], item)
+                continue
+            if sorting:
+                decision = sorter.choose(
+                    dict(feed, feed_title=titles.get(feed["id"]) or
+                         feed.get("feed_title")), vault, item)
+                # (no answer: the next check asks again, and the last try
+                # goes to the feed's vault, as with no model)
+                tries = item.get("tries", 0) + 1
+                if decision.retry and tries < SORT_TRIES:
+                    _mark_waiting(feed["id"], item, tries)
+                    decision.finish("retry")
+                    continue
+            target = decision.vault if decision else vault
             if target is None:
                 _mark_seen(feed["id"], item)
                 decision.finish()
                 continue
-            seen = vault_titles.setdefault(target._id, set())
-            title = _normal_title(item["title"])
-            if title in seen or _already_in_vault(target, item["url"]):
-                _mark_seen(feed["id"], item)
-                if decision:
-                    decision.finish("duplicate")
-                continue
             link = _post(feed, target, account, item,
                          nsfw=bool(decision and decision.mark_nsfw))
-            seen.add(title)
-            _mark_seen(feed["id"], item, link._id)
+            vault_titles[target._id].add(_normal_title(item["title"]))
+            _mark_seen(feed["id"], item, link)
             posted[feed["id"]] += 1
             if decision:
                 decision.finish(link=link)
