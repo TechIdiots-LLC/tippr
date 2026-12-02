@@ -158,7 +158,6 @@ python-snappy
 python-snudown
 python-lxml
 python-kazoo
-python-stripe
 python-tinycss2
 python-unidecode
 python-mock

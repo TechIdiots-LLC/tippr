@@ -124,8 +124,8 @@ worth it for a site this size.
   what they write. The money goes to the site; the recipient gets gold.
 - **Payment providers,** shared by gold and ads: done (PayPal, Stripe,
   Coinbase and BitPay on /admin/payments, docs/gold-payments.md). Still
-  to do: gold subscriptions through them (they use reddit's Stripe card
-  form).
+  to do: gold subscriptions through them (reddit's Stripe card form for
+  them is gone).
 
 ## Search
 

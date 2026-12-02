@@ -24,18 +24,6 @@ r.gold = {
             this._setGildingProperties.bind(this)
         );
 
-        $('.stripe-gold').click(function(){
-            $("#stripe-payment").slideToggle()
-        });
-
-        $('#stripe-payment.charge .stripe-submit').on('click', function() {
-            r.gold.tokenThenPost('stripecharge/gold')
-        });
-
-        $('#stripe-payment.modify .stripe-submit').on('click', function() {
-            r.gold.tokenThenPost('modify_subscription')
-        });
-
         $('h3.toggle').on('click', function() {
           $(this).toggleClass('toggled');
           $(this).siblings('.details').slideToggle();
@@ -128,7 +116,6 @@ r.gold = {
             clearTimeout(workingTimer);
             form.removeClass('working');
             passthroughs.val(token);
-            form.find('.stripe-gold').on('click', function() { window.open('/gold/creditgild/' + token) });
             form.find('button').removeAttr('disabled').removeClass('disabled')
         });
 
@@ -234,87 +221,6 @@ r.gold = {
         }
 
         thing.children('.entry').find('.give-gold').parent().remove()
-    },
-
-    tokenThenPost: function (dest) {
-        var postOnSuccess = function (status_code, response) {
-            var form = $('#stripe-payment'),
-                submit = form.find('.stripe-submit'),
-                status = form.find('.status'),
-                token = form.find('[name="stripeToken"]');
-
-            if (response.error) {
-                submit.removeAttr('disabled');
-                status.html(response.error.message)
-            } else {
-                token.val(response.id);
-                post_form(form, dest)
-            }
-        };
-        r.gold.makeStripeToken(postOnSuccess)
-    },
-
-    makeStripeToken: function (responseHandler) {
-        var form = $('#stripe-payment'),
-            publicKey = form.find('[name="stripePublicKey"]').val(),
-            submit = form.find('.stripe-submit'),
-            status = form.find('.status'),
-            token = form.find('[name="stripeToken"]'),
-            cardName = form.find('.card-name').val(),
-            cardNumber = form.find('.card-number').val(),
-            cardCvc = form.find('.card-cvc').val(),
-            expiryMonth = form.find('.card-expiry-month').val(),
-            expiryYear = form.find('.card-expiry-year').val(),
-            cardAddress1 = form.find('.card-address_line1').val(),
-            cardAddress2 = form.find('.card-address_line2').val(),
-            cardCity = form.find('.card-address_city').val(),
-            cardState = form.find('.card-address_state').val(),
-            cardCountry = form.find('.card-address_country').val(),
-            cardZip = form.find('.card-address_zip').val();
-        Stripe.setPublishableKey(publicKey);
-
-        var showError = function(inputSelector, str) {
-          form.find('.status')
-            .addClass('error')
-            .text(str);
-          $(inputSelector).focus()
-        };
-
-        if (!cardName) {
-            showError('.card-name', r._('missing name'))
-        } else if (!(Stripe.validateCardNumber(cardNumber))) {
-            showError('.card-number', r._('invalid credit card number'))
-        } else if (!Stripe.validateExpiry(expiryMonth, expiryYear)) {
-            showError('.card-expiry-month', r._('invalid expiration date'))
-        } else if (!Stripe.validateCVC(cardCvc)) {
-            showError('.card-cvc', r._('invalid cvc'))
-        } else if (!cardAddress1) {
-            showError('.card-address_line1', r._('missing address'))
-        } else if (!cardCity) {
-            showError('.card-address_city', r._('missing city'))
-        } else if (!cardCountry) {
-            showError('.card-address_country', r._('missing country'))
-        } else {
-            status
-              .removeClass('error')
-              .text(r.config.status_msg.submitting);
-            submit.attr('disabled', 'disabled');
-            Stripe.createToken({
-                    name: cardName,
-                    number: cardNumber,
-                    cvc: cardCvc,
-                    exp_month: expiryMonth,
-                    exp_year: expiryYear,
-                    address_line1: cardAddress1,
-                    address_line2: cardAddress2,
-                    address_city: cardCity,
-                    address_state: cardState,
-                    address_country: cardCountry,
-                    address_zip: cardZip
-                }, responseHandler
-            )
-        }
-        return false
     }
 };
 
@@ -327,9 +233,6 @@ r.gold.signupForm = (function() {
     var fields = ['goldtype'];
 
     switch (goldtype) {
-      case 'autorenew':
-        fields.push('period');
-        break;
       case 'onetime':
         fields.push('months');
         break;
@@ -402,9 +305,7 @@ r.gold.signupForm = (function() {
     var isGift = $('#gift').is(':checked');
     var goldtype;
 
-    if ($tab.prop('id') == 'autorenew') {
-      goldtype = 'autorenew'
-    } else if ($tab.prop('id') == 'coins') {
+    if ($tab.prop('id') == 'coins') {
       goldtype = 'coins'
     } else if (isGift && $gifttype.length > 0) {
       goldtype = $gifttype.val()

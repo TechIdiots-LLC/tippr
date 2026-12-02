@@ -23,35 +23,25 @@
 # TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 
-import json
 from datetime import datetime, timedelta
 
-import stripe
 from pylons import app_globals as g
-from pylons import request
 from pylons import tmpl_context as c
 from pylons.i18n import _
 from sqlalchemy.exc import IntegrityError
 
 from r2.controllers.tippr_base import TipprController
-from r2.lib.base import abort
-from r2.lib.csrf import csrf_exempt
 from r2.lib.emailer import _system_email
 from r2.lib.errors import MessageError
 from r2.lib.filters import _force_unicode
 from r2.lib.hooks import get_hook
 from r2.lib.pages import GoldGiftCodeEmail
 from r2.lib.strings import strings
-from r2.lib.utils import constant_time_compare, timeago
 from r2.lib.validator import (
-    VByName,
     VInt,
     VModhash,
-    VOneOf,
     VPrintable,
     VUser,
-    nop,
-    textresponse,
     validatedForm,
 )
 from r2.models import (
@@ -60,16 +50,13 @@ from r2.models import (
     Email,
     NotFound,
     Thing,
-    account_from_stripe_customer_id,
     admintools,
     append_random_bottlecap_phrase,
-    cancel_subscription,
     create_claimed_gold,
     create_gift_gold,
     create_gold_code,
     coins_lock,
     generate_token,
-    has_prev_subscr_payments,
     make_gold_message,
     retrieve_gold_transaction,
     send_system_message,
@@ -77,7 +64,6 @@ from r2.models import (
 )
 
 BLOB_TTL = 86400 * 30
-stripe.api_key = g.secrets['stripe_secret_key']
 
 def _gold_support():
     """Where gold messages send people: the contact page's gold section."""
@@ -381,556 +367,83 @@ class Webhook:
         return '<{}: transaction {}>'.format(self.__class__.__name__, self.transaction_id)
 
 
-class GoldPaymentController(TipprController):
-    name = ''
-    webhook_secret = ''
-    event_type_mappings = {}
-    abort_on_error = True
+def complete_gold_purchase(webhook):
+    """After receiving a message from a payment processor, apply gold.
 
-    @csrf_exempt
-    @textresponse(secret=VPrintable('secret', 50))
-    def POST_goldwebhook(self, secret):
-        self.validate_secret(secret)
-        status, webhook = self.process_response()
-
-        try:
-            event_type = self.event_type_mappings[status]
-        except KeyError:
-            g.log.error('{} {}: unknown status {}'.format(self.name,
-                                                      webhook,
-                                                      status))
-            if self.abort_on_error:
-                self.abort403()
-            else:
-                return
-        self.process_webhook(event_type, webhook)
-
-    def validate_secret(self, secret):
-        if not constant_time_compare(secret, self.webhook_secret):
-            g.log.error('{}: invalid webhook secret from {}'.format(self.name,
-                                                                request.ip))
-            self.abort403() 
-
-    @classmethod
-    def process_response(cls):
-        """Extract status and webhook."""
-        raise NotImplementedError
-
-    def process_webhook(self, event_type, webhook):
-        if event_type == 'noop':
-            return
-
-        existing = retrieve_gold_transaction(webhook.transaction_id)
-        if not existing and webhook.passthrough:
-            try:
-                webhook.load_blob()
-            except GoldException as e:
-                g.log.error('%s: payment_blob %s', webhook.transaction_id, e)
-                if self.abort_on_error:
-                    self.abort403()
-                else:
-                    return
-        msg = None
-
-        if event_type == 'cancelled':
-            subject = _('tippr gold payment cancelled')
-            msg = _('Your tippr gold payment has been cancelled, contact '
-                    '%(gold_email)s for details') % {'gold_email':
-                                                     _gold_support()}
-            if existing:
-                # note that we don't check status on existing, probably
-                # should update gold_table when a cancellation happens
-                reverse_gold_purchase(webhook.transaction_id)
-        elif event_type == 'succeeded':
-            if (existing and
-                    existing.status in ('processed', 'unclaimed', 'claimed')):
-                g.log.info('POST_goldwebhook skipping %s' % webhook.transaction_id)
-                return
-
-            self.complete_gold_purchase(webhook)
-        elif event_type == 'failed':
-            subject = _('tippr gold payment failed')
-            msg = _('Your tippr gold payment has failed, contact '
-                    '%(gold_email)s for details') % {'gold_email':
-                                                     _gold_support()}
-        elif event_type == 'deleted_subscription':
-            # the subscription may have been deleted directly by the user using
-            # POST_delete_subscription, in which case gold_subscr_id is already
-            # unset and we don't need to message them
-            if webhook.buyer and webhook.buyer.gold_subscr_id:
-                subject = _('tippr gold subscription cancelled')
-                msg = _('Your tippr gold subscription has been cancelled '
-                        'because your credit card could not be charged. '
-                        'Contact %(gold_email)s for details')
-                msg %= {'gold_email': _gold_support()}
-                webhook.buyer.gold_subscr_id = None
-                webhook.buyer._commit()
-        elif event_type == 'refunded':
-            if not (existing and existing.status == 'processed'):
-                return
-
-            subject = _('tippr gold refund')
-            msg = _('Your tippr gold payment has been refunded, contact '
-                   '%(gold_email)s for details') % {'gold_email':
-                                                    _gold_support()}
-            reverse_gold_purchase(webhook.transaction_id)
-
-        if msg:
-            if existing:
-                buyer = Account._byID(int(existing.account_id), data=True)
-            elif webhook.buyer:
-                buyer = webhook.buyer
-            else:
-                return
-
-            try:
-                send_system_message(buyer, subject, msg)
-            except MessageError:
-                g.log.error('process_webhook: send_system_message error')
-
-    @classmethod
-    def complete_gold_purchase(cls, webhook):
-        """After receiving a message from a payment processor, apply gold.
-
-        Shared endpoint for all payment processing systems. Validation of gold
-        purchase (sender, recipient, etc.) should happen before hitting this.
-
-        """
-
-        secret = webhook.passthrough
-        transaction_id = webhook.transaction_id
-        payer_email = webhook.payer_email
-        payer_id = webhook.payer_id
-        subscr_id = webhook.subscr_id
-        pennies = webhook.pennies
-        months = webhook.months
-        goldtype = webhook.goldtype
-        buyer = webhook.buyer
-        buyer_email = webhook.buyer_email
-        recipient = webhook.recipient
-        signed = webhook.signed
-        giftmessage = webhook.giftmessage
-        thing = webhook.thing
-
-        days = days_from_months(months)
-
-        # locking isn't necessary for code purchases
-        if goldtype == 'code':
-            send_gold_code(buyer, months, days, transaction_id,
-                           payer_email, pennies, buyer_email)
-            # the rest of the function isn't needed for a code purchase
-            return
-
-        gold_recipient = recipient or buyer
-        with gold_recipient.get_read_modify_write_lock() as lock:
-            gold_recipient.update_from_cache(lock)
-
-            secret_pieces = [goldtype]
-            if goldtype == 'gift':
-                secret_pieces.append(recipient.name)
-            secret_pieces.append(secret or transaction_id)
-            secret = '-'.join(secret_pieces)
-
-            if goldtype in ('onetime', 'autorenew'):
-                admintools.adjust_gold_expiration(buyer, days=days)
-                if goldtype == 'onetime':
-                    subject = "thanks for buying tippr gold!"
-                    if g.lounge_vault:
-                        message = strings.lounge_msg
-                    else:
-                        message = ":)"
-                else:
-                    if has_prev_subscr_payments(subscr_id):
-                        secret = None
-                        subject, message = subscr_pm(pennies, months, new_subscr=False)
-                    else:
-                        subject, message = subscr_pm(pennies, months, new_subscr=True)
-
-            elif goldtype == 'coins':
-                buyer._incr('gold_coins', months)
-                subject = "thanks for buying gold!"
-                message = ("To spend them, visit %s://%s/gold or your "
-                           "favorite person's userpage." % (g.default_scheme,
-                                                            g.domain))
-
-            elif goldtype == 'gift':
-                send_gift(buyer, recipient, months, days, signed, giftmessage,
-                          thing)
-                subject = "thanks for giving tippr gold!"
-                message = "Your gift to %s has been delivered." % recipient.name
-
-            try:
-                create_claimed_gold(transaction_id, payer_email, payer_id,
-                                    pennies, days, secret, buyer._id,
-                                    c.start_time, subscr_id=subscr_id,
-                                    status='processed')
-            except IntegrityError:
-                g.log.error('gold: got duplicate gold transaction')
-
-            try:
-                message = append_random_bottlecap_phrase(message)
-                send_system_message(buyer, subject, message,
-                                    distinguished='gold-auto')
-            except MessageError:
-                g.log.error('complete_gold_purchase: send_system_message error')
-
-
-def handle_stripe_error(fn):
-    def wrapper(cls, form, *a, **kw):
-        try:
-            return fn(cls, form, *a, **kw)
-        except stripe.CardError as e:
-            form.set_text('.status',
-                          _('error: %(error)s') % {'error': e.message})
-        except stripe.InvalidRequestError:
-            form.set_text('.status', _('invalid request'))
-        except stripe.APIConnectionError:
-            form.set_text('.status', _('api error'))
-        except stripe.AuthenticationError:
-            form.set_text('.status', _('connection error'))
-        except stripe.StripeError as e:
-            form.set_text('.status', _('error'))
-            g.log.error('stripe error: %s' % e)
-        except:
-            raise
-        form.find('.stripe-submit').removeAttr('disabled').end()
-    return wrapper
-
-
-class StripeController(GoldPaymentController):
-    name = 'stripe'
-    webhook_secret = g.secrets['stripe_webhook']
-    event_type_mappings = {
-        'charge.succeeded': 'succeeded',
-        'charge.failed': 'failed',
-        'charge.refunded': 'refunded',
-        'charge.dispute.created': 'noop',
-        'charge.dispute.updated': 'noop',
-        'charge.dispute.closed': 'noop',
-        'charge.dispute.funds_withdrawn': 'noop',
-        'charge.updated': 'noop',
-        'customer.created': 'noop',
-        'customer.card.created': 'noop',
-        'customer.card.updated': 'noop',
-        'customer.card.deleted': 'noop',
-        'customer.source.updated': 'noop',
-        'transfer.created': 'noop',
-        'transfer.paid': 'noop',
-        'balance.available': 'noop',
-        'invoice.created': 'noop',
-        'invoice.updated': 'noop',
-        'invoice.payment_succeeded': 'noop',
-        'invoice.payment_failed': 'noop',
-        'invoiceitem.deleted': 'noop',
-        'customer.subscription.created': 'noop',
-        'customer.deleted': 'noop',
-        'customer.updated': 'noop',
-        'customer.subscription.deleted': 'deleted_subscription',
-        'customer.subscription.trial_will_end': 'noop',
-        'customer.subscription.updated': 'noop',
-        'review.opened': 'noop',
-        'dummy': 'noop',
-    }
-
-    @classmethod
-    def process_response(cls):
-        event_dict = json.loads(request.body)
-        stripe_secret = g.secrets['stripe_secret_key']
-        event = stripe.Event.construct_from(event_dict, stripe_secret)
-        status = event.type
-
-        if status == 'invoice.created':
-            # sent 1 hr before a subscription is charged or immediately for
-            # a new subscription
-            invoice = event.data.object
-            customer_id = invoice.customer
-            account = account_from_stripe_customer_id(customer_id)
-            # if the charge hasn't been attempted (meaning this is 1 hr before
-            # the charge) check that the account can receive the gold
-            if (not invoice.attempted and
-                (not account or (account and account._banned))):
-                # there's no associated account - delete the subscription
-                # to cancel the charge
-                g.log.error('no account for stripe invoice: %s', invoice)
-                try:
-                    cancel_stripe_subscription(customer_id)
-                except stripe.InvalidRequestError:
-                    pass
-        elif status == 'customer.subscription.deleted':
-            subscription = event.data.object
-            customer_id = subscription.customer
-            buyer = account_from_stripe_customer_id(customer_id)
-            webhook = Webhook(subscr_id=customer_id, buyer=buyer)
-            return status, webhook
-
-        event_type = cls.event_type_mappings.get(status)
-        if not event_type:
-            raise ValueError('Stripe: unrecognized status %s' % status)
-        elif event_type == 'noop':
-            return status, None
-
-        charge = event.data.object
-        description = charge.description
-        invoice_id = charge.invoice
-        transaction_id = 'S%s' % charge.id
-        pennies = charge.amount
-        months, days = months_and_days_from_pennies(pennies)
-
-        if status == 'charge.failed' and invoice_id:
-            # we'll get an additional failure notification event of
-            # "invoice.payment_failed", don't double notify
-            return 'dummy', None
-        elif status == 'charge.failed' and not description:
-            # create_customer can POST successfully but fail to create a
-            # customer because the card is declined. This will trigger a
-            # 'charge.failed' notification but without description so we can't
-            # do anything with it
-            return 'dummy', None
-        elif invoice_id:
-            # subscription charge - special handling
-            customer_id = charge.customer
-            buyer = account_from_stripe_customer_id(customer_id)
-            if not buyer and status == 'charge.refunded':
-                # refund may happen after the subscription has been cancelled
-                # and removed from the user's account. the refund process will
-                # be able to find the user from the transaction record
-                webhook = Webhook(transaction_id=transaction_id)
-                return status, webhook
-            elif not buyer:
-                charge_date = datetime.fromtimestamp(charge.created, tz=g.tz)
-
-                # don't raise exception if charge date is within the past hour
-                # db replication lag may cause the account lookup to fail
-                if charge_date < timeago('1 hour'):
-                    raise ValueError('no buyer for charge: %s' % charge.id)
-                else:
-                    abort(404, "not found")
-            webhook = Webhook(transaction_id=transaction_id,
-                              subscr_id=customer_id, pennies=pennies,
-                              months=months, goldtype='autorenew',
-                              buyer=buyer)
-            return status, webhook
-        else:
-            try:
-                passthrough = description[:20]
-            except (AttributeError, ValueError):
-                g.log.error('stripe_error on charge: %s', charge)
-                raise
-
-            webhook = Webhook(passthrough=passthrough,
-                transaction_id=transaction_id, pennies=pennies, months=months)
-            return status, webhook
-
-    @classmethod
-    @handle_stripe_error
-    def create_customer(cls, form, token, description):
-        customer = stripe.Customer.create(card=token, description=description)
-
-        if (customer['active_card']['address_line1_check'] == 'fail' or
-            customer['active_card']['address_zip_check'] == 'fail'):
-            form.set_text('.status',
-                          _('error: address verification failed'))
-            form.find('.stripe-submit').removeAttr('disabled').end()
-            return None
-        elif customer['active_card']['cvc_check'] == 'fail':
-            form.set_text('.status', _('error: cvc check failed'))
-            form.find('.stripe-submit').removeAttr('disabled').end()
-            return None
-        else:
-            return customer
-
-    @classmethod
-    @handle_stripe_error
-    def charge_customer(cls, form, customer, pennies, passthrough,
-                        description):
-        charge = stripe.Charge.create(
-            amount=pennies,
-            currency="usd",
-            customer=customer['id'],
-            description='{}-{}'.format(passthrough, description),
-        )
-        return charge
-
-    @classmethod
-    @handle_stripe_error
-    def set_creditcard(cls, form, user, token):
-        if not user.has_stripe_subscription:
-            return
-
-        customer = stripe.Customer.retrieve(user.gold_subscr_id)
-        customer.card = token
-        customer.save()
-        return customer
-
-    @classmethod
-    @handle_stripe_error
-    def set_subscription(cls, form, customer, plan_id):
-        subscription = customer.update_subscription(plan=plan_id)
-        return subscription
-
-    @classmethod
-    @handle_stripe_error
-    def cancel_subscription(cls, form, user):
-        if not user.has_stripe_subscription:
-            return
-
-        customer = cancel_stripe_subscription(user.gold_subscr_id)
-
-        user.gold_subscr_id = None
-        user._commit()
-        subject = _('your gold subscription has been cancelled')
-        message = _('if you have any questions please contact us at %(email)s')
-        message %= {'email': _gold_support()}
-        send_system_message(user, subject, message)
-        return customer
-
-    @csrf_exempt
-    @validatedForm(token=nop('stripeToken'),
-                   passthrough=VPrintable("passthrough", max_length=50),
-                   pennies=VInt('pennies'),
-                   months=VInt("months"),
-                   period=VOneOf("period", ("monthly", "yearly")))
-    def POST_goldcharge(self, form, jquery, token, passthrough, pennies, months,
-                        period):
-        """
-        Submit charge to stripe.
-
-        Called by GoldPayment form. This submits the charge to stripe, and gold
-        will be applied once we receive a webhook from stripe.
-
-        """
-
-        try:
-            payment_blob = validate_blob(passthrough)
-        except GoldException as e:
-            # This should never happen. All fields in the payment_blob
-            # are validated on creation
-            form.set_text('.status',
-                          _('something bad happened, try again later'))
-            g.log.debug('POST_goldcharge: %s' % e.message)
-            return
-
-        if period:
-            plan_id = (g.STRIPE_MONTHLY_GOLD_PLAN if period == 'monthly'
-                       else g.STRIPE_YEARLY_GOLD_PLAN)
-            if c.user.has_gold_subscription:
-                form.set_text('.status',
-                              _('your account already has a gold subscription'))
-                return
-        else:
-            plan_id = None
-            penny_months, days = months_and_days_from_pennies(pennies)
-            if not months or months != penny_months:
-                form.set_text('.status', _('stop trying to trick the form'))
-                return
-
-        if c.user_is_loggedin:
-            description = c.user.name
-        else:
-            description = payment_blob["email"]
-        customer = self.create_customer(form, token, description)
-        if not customer:
-            return
-
-        if period:
-            subscription = self.set_subscription(form, customer, plan_id)
-            if not subscription:
-                return
-
-            c.user.gold_subscr_id = customer.id
-            c.user._commit()
-
-            status = _('subscription created')
-            subject = _('tippr gold subscription')
-            body = _('Your subscription is being processed and tippr gold '
-                     'will be delivered shortly.')
-        else:
-            charge = self.charge_customer(form, customer, pennies,
-                                          passthrough, description)
-            if not charge:
-                return
-
-            status = _('payment submitted')
-            subject = _('tippr gold payment')
-            body = _('Your payment is being processed and tippr gold '
-                     'will be delivered shortly.')
-
-        form.set_text('.status', status)
-        if c.user_is_loggedin:
-            body = append_random_bottlecap_phrase(body)
-            send_system_message(c.user, subject, body, distinguished='gold-auto')
-            form.redirect("/gold/thanks?v=stripe")
-
-    @validatedForm(VUser(),
-                   VModhash(),
-                   token=nop('stripeToken'))
-    def POST_modify_subscription(self, form, jquery, token):
-        customer = self.set_creditcard(form, c.user, token)
-        if not customer:
-            return
-
-        form.set_text('.status', _('your payment details have been updated'))
-
-    @validatedForm(VUser(),
-                   VModhash(),
-                   user=VByName('user'))
-    def POST_cancel_subscription(self, form, jquery, user):
-        if user != c.user and not c.user_is_admin:
-            self.abort403()
-        customer = self.cancel_subscription(form, user)
-        if not customer:
-            return
-
-        form.set_text(".status", _("your subscription has been cancelled"))
-
-class TipprGiftsController(GoldPaymentController):
-    """Handle notifications of gold purchases from tippr gifts.
-
-    Payment is handled by tippr gifts. Once an order is complete they can hit
-    this route to apply gold to a user's account.
-
-    The post should include data in the form:
-    {
-        'transaction_id', transaction_id,
-        'goldtype': goldtype,
-        'buyer': buyer name,
-        'pennies': pennies,
-        'months': months,
-        ['recipient': recipient name,]
-        ['giftmessage': message,]
-        ['signed': bool,]
-    }
+    Shared endpoint for all payment processing systems. Validation of gold
+    purchase (sender, recipient, etc.) should happen before hitting this.
 
     """
 
-    name = 'tipprgifts'
-    webhook_secret = g.secrets['tipprgifts_webhook']
-    event_type_mappings = {'succeeded': 'succeeded'}
+    secret = webhook.passthrough
+    transaction_id = webhook.transaction_id
+    payer_email = webhook.payer_email
+    payer_id = webhook.payer_id
+    subscr_id = webhook.subscr_id
+    pennies = webhook.pennies
+    months = webhook.months
+    goldtype = webhook.goldtype
+    buyer = webhook.buyer
+    buyer_email = webhook.buyer_email
+    recipient = webhook.recipient
+    signed = webhook.signed
+    giftmessage = webhook.giftmessage
+    thing = webhook.thing
 
-    def process_response(self):
-        data = request.POST
+    days = days_from_months(months)
 
-        transaction_id = 'RG%s' % data['transaction_id']
-        pennies = int(data['pennies'])
-        months = int(data['months'])
-        status = 'succeeded'
+    # locking isn't necessary for code purchases
+    if goldtype == 'code':
+        send_gold_code(buyer, months, days, transaction_id,
+                       payer_email, pennies, buyer_email)
+        # the rest of the function isn't needed for a code purchase
+        return
 
-        goldtype = data['goldtype']
-        buyer = Account._by_name(data['buyer'])
+    gold_recipient = recipient or buyer
+    with gold_recipient.get_read_modify_write_lock() as lock:
+        gold_recipient.update_from_cache(lock)
 
+        secret_pieces = [goldtype]
         if goldtype == 'gift':
-            gift_kw = {
-                'recipient': Account._by_name(data['recipient']),
-                'giftmessage': _force_unicode(data.get('giftmessage', None)),
-                'signed': data.get('signed') == 'True',
-            }
-        else:
-            gift_kw = {}
+            secret_pieces.append(recipient.name)
+        secret_pieces.append(secret or transaction_id)
+        secret = '-'.join(secret_pieces)
 
-        webhook = Webhook(transaction_id=transaction_id, pennies=pennies,
-                          months=months, goldtype=goldtype, buyer=buyer,
-                          **gift_kw)
-        return status, webhook
+        if goldtype == 'onetime':
+            admintools.adjust_gold_expiration(buyer, days=days)
+            subject = "thanks for buying tippr gold!"
+            if g.lounge_vault:
+                message = strings.lounge_msg
+            else:
+                message = ":)"
+
+        elif goldtype == 'coins':
+            buyer._incr('gold_coins', months)
+            subject = "thanks for buying gold!"
+            message = ("To spend them, visit %s://%s/gold or your "
+                       "favorite person's userpage." % (g.default_scheme,
+                                                        g.domain))
+
+        elif goldtype == 'gift':
+            send_gift(buyer, recipient, months, days, signed, giftmessage,
+                      thing)
+            subject = "thanks for giving tippr gold!"
+            message = "Your gift to %s has been delivered." % recipient.name
+
+        try:
+            create_claimed_gold(transaction_id, payer_email, payer_id,
+                                pennies, days, secret, buyer._id,
+                                c.start_time, subscr_id=subscr_id,
+                                status='processed')
+        except IntegrityError:
+            g.log.error('gold: got duplicate gold transaction')
+
+        try:
+            message = append_random_bottlecap_phrase(message)
+            send_system_message(buyer, subject, message,
+                                distinguished='gold-auto')
+        except MessageError:
+            g.log.error('complete_gold_purchase: send_system_message error')
 
 
 class GoldException(Exception): pass
@@ -983,7 +496,7 @@ def validate_blob(custom):
         giftmessage = payment_blob.get('giftmessage')
         giftmessage = _force_unicode(giftmessage) if giftmessage else None
         ret['giftmessage'] = giftmessage
-    elif goldtype not in ('onetime', 'autorenew', 'coins', 'code'):
+    elif goldtype not in ('onetime', 'coins', 'code'):
         raise GoldException('bad goldtype')
 
     return ret
@@ -1049,51 +562,3 @@ def reverse_gold_purchase(transaction_id):
             message = 'sorry, but the payment was reversed'
             send_system_message(recipient, subject, message)
     update_gold_transaction(transaction_id, 'reversed')
-
-
-def cancel_stripe_subscription(customer_id):
-    customer = stripe.Customer.retrieve(customer_id)
-    if hasattr(customer, 'deleted'):
-        return customer
-    customer.delete()
-    return customer
-
-
-def subscr_pm(pennies, months, new_subscr=True):
-    price = "$%0.2f" % (pennies/100.0)
-    if new_subscr:
-        if months % 12 == 0:
-            message = _("You have created a yearly Tippr Gold subscription "
-                "for %(price)s per year.\n\nThis subscription will renew "
-                "automatically yearly until you cancel. You may cancel your "
-                "subscription at any time by visiting %(subscr_url)s.\n\n")
-        else:
-            message = _("You have created a monthly Tippr Gold subscription "
-                "for %(price)s per month.\n\nThis subscription will renew "
-                "automatically monthly until you cancel. You may cancel your "
-                "subscription at any time by visiting %(subscr_url)s.\n\n")
-    else:
-        if months == 1:
-            message = _("Your Tippr Gold subscription has been renewed "
-                "for 1 month for %(price)s.\n\nThis subscription will renew "
-                "automatically monthly until you cancel. You may cancel your "
-                "subscription at any time by visiting %(subscr_url)s.\n\n")
-        else:
-            message = _("Your Tippr Gold subscription has been renewed "
-                "for 1 year for %(price)s.\n\nThis subscription will renew "
-                "automatically yearly until you cancel. You may cancel your "
-                "subscription at any time by visiting %(subscr_url)s.\n\n")
-
-    subject = _("Tippr Gold Subscription")
-    message += _("If you cancel, you will not be billed for any additional "
-        "months of service, and service will continue until the end of the "
-        "billing period. If you cancel, you will not receive a refund for any "
-        "service already paid for.\n\nIf you have any questions, please "
-        "contact %(gold_email)s.")
-
-    message %= {
-        "price": price,
-        "subscr_url": g.https_endpoint.rstrip("/") + "/gold/subscription",
-        "gold_email": _gold_support(),
-    }
-    return subject, message

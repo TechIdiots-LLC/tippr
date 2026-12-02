@@ -35,7 +35,7 @@ from pylons.i18n import _
 import r2.lib.db.thing as thing
 from r2.config import feature
 from r2.config.extensions import is_api
-from r2.controllers.ipn import GoldException, generate_blob, validate_blob
+from r2.controllers.ipn import generate_blob
 from r2.controllers.tippr_base import (
     TipprController,
     base_listing,
@@ -69,16 +69,6 @@ from r2.models.token import EmailVerificationToken
 from .api_docs import api_doc, api_section
 from .listingcontroller import ListingController
 from .oauth2 import require_oauth2_scope
-
-
-def subscriptions_available():
-    """Whether gold subscriptions can be bought: they still use the Stripe
-    card form (r2.controllers.ipn.StripeController), which needs its keys
-    and price plans in the ini."""
-    return bool(g.secrets.get('stripe_public_key') and
-                g.secrets.get('stripe_secret_key') and
-                getattr(g, 'STRIPE_MONTHLY_GOLD_PLAN', None) and
-                getattr(g, 'STRIPE_YEARLY_GOLD_PLAN', None))
 
 
 # Pages anyone can see, so logging out can stay on them. Anything else
@@ -1904,63 +1894,9 @@ class FormsController(TipprController):
         """The page to claim tippr gold trophies"""
         return BoringPage(_("thanks"), content=Thanks(secret)).render()
 
-    @validate(VUser(),
-              passthrough=nop('passthrough'))
-    def GET_creditgild(self, passthrough):
-        """Used only for setting up credit card payments for gilding."""
-        try:
-            payment_blob = validate_blob(passthrough)
-        except GoldException:
-            self.abort404()
-
-        if c.user != payment_blob['buyer']:
-            self.abort404()
-
-        if not payment_blob['goldtype'] == 'gift':
-            self.abort404()
-
-        recipient = payment_blob['recipient']
-        thing = payment_blob.get('thing')
-        if not thing:
-            thing = payment_blob['comment']
-        if (not thing or
-            thing._deleted or
-            not thing.vault_slow.can_view(c.user)):
-            self.abort404()
-
-        if isinstance(thing, Comment):
-            summary = strings.gold_summary_gilding_page_comment
-        else:
-            summary = strings.gold_summary_gilding_page_link
-        summary = summary % {'recipient': recipient.name}
-        months = 1
-        price = g.gold_month_price * months
-
-        if isinstance(thing, Comment):
-            desc = thing.body
-        else:
-            desc = thing.markdown_link_slow()
-
-        content = CreditGild(
-            summary=summary,
-            price=price,
-            months=months,
-            stripe_key=g.secrets['stripe_public_key'],
-            passthrough=passthrough,
-            description=desc,
-            period=None,
-        )
-
-        return BoringPage(_("tippr gold"),
-                          show_sidebar=False,
-                          content=content,
-                          page_classes=["gold-page-ga-tracking"]
-                         ).render()
-
     @validate(is_payment=VBoolean("is_payment"),
               goldtype=VOneOf("goldtype",
-                              ("autorenew", "onetime", "coins", "gift",
-                               "code")),
+                              ("onetime", "coins", "gift", "code")),
               period=VOneOf("period", ("monthly", "yearly")),
               months=VInt("months"),
               num_coins=VInt("num_coins"),
@@ -2004,11 +1940,6 @@ class FormsController(TipprController):
                 start_over = True
             elif not email:
                 start_over = True
-        elif goldtype == "autorenew":
-            if period is None or not subscriptions_available():
-                start_over = True
-            elif c.user.has_gold_subscription:
-                return self.redirect("/gold/subscription")
         elif goldtype in ("onetime", "code"):
             if months is None or months < 1:
                 start_over = True
@@ -2042,18 +1973,11 @@ class FormsController(TipprController):
                 qs = query_string(request.GET)
                 return self.redirect('/gold' + qs)
 
-            can_subscribe = (c.user_is_loggedin and
-                             subscriptions_available() and
-                             not c.user.has_gold_subscription)
-            if not can_subscribe and goldtype == "autorenew":
-                self.redirect("/coins", code=302)
-
             return BoringPage(_("tippr gold"),
                               show_sidebar=False,
                               content=Gold(goldtype, period, months, signed,
                                            email, recipient,
                                            giftmessage,
-                                           can_subscribe=can_subscribe,
                                            edit=edit),
                               page_classes=["gold-page", "gold-signup", "gold-page-ga-tracking"],
                               ).render()
@@ -2106,16 +2030,6 @@ class FormsController(TipprController):
                           content=coins(),
                           page_classes=["gold-page", "coins-purchase", "gold-page-ga-tracking"],
                           ).render()
-
-    @validate(VUser())
-    def GET_subscription(self):
-        user = c.user
-        content = GoldSubscription(user)
-        return BoringPage(_("tippr gold subscription"),
-                          show_sidebar=False,
-                          content=content,
-                          page_classes=["gold-page-ga-tracking"]
-                         ).render()
 
 
 class FrontUnstyledController(FrontController):

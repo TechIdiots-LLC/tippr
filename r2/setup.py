@@ -108,7 +108,6 @@ setup(
         "linkify-it-py",
         "lxml",
         "kazoo",
-        "stripe",
         "requests",
         "tinycss2",
         "unidecode",

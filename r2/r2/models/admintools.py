@@ -281,18 +281,6 @@ class AdminTools:
 
 admintools = AdminTools()
 
-def cancel_subscription(subscr_id):
-    q = Account._query(Account.c.gold_subscr_id == subscr_id, data=True)
-    l = list(q)
-    if len(l) != 1:
-        g.log.warning("Found %d matches for canceled subscription %s"
-                      % (len(l), subscr_id))
-    for account in l:
-        account.gold_subscr_id = None
-        account._commit()
-        g.log.info("%s canceled their recurring subscription %s" %
-                   (account.name, subscr_id))
-
 def all_gold_users():
     q = Account._query(Account.c.gold == True, Account.c._spam == (True, False),
                        data=True, sort="_id")

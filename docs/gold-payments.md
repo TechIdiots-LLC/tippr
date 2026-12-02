@@ -99,10 +99,10 @@ sponsor gives away) are bids too.
 
 ## Subscriptions
 
-Gold subscriptions (autorenew) still use reddit's Stripe card form: the `stripe_*` secrets and the
-`STRIPE_MONTHLY_GOLD_PLAN`/`STRIPE_YEARLY_GOLD_PLAN` price plans in the ini. Without those, /gold doesn't offer
-subscriptions. For everything else a Stripe provider on /admin/payments replaces that form. (reddit's PayPal
-subscription buttons and IPNs, and its Coinbase Commerce buttons, are removed.)
+There are none for now: gold is bought by the month or year, once. reddit's Stripe card form, which ran
+subscriptions, is gone with its webhooks, like its PayPal subscription buttons and IPNs and its Coinbase Commerce
+buttons; card payments go through the Stripe provider on /admin/payments. A subscription bought before then
+isn't renewed by tippr any more: cancel it in the Stripe dashboard.
 
 Give Gold (bought on /gold, and still called "coins" in the code: `Account.gold_coins`, `goldtype=coins`, `/coins`) needs no
 provider to spend: `/api/spendcoins` applies it at once.

@@ -6,6 +6,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **reddit's Stripe card form and its gold webhooks are gone.** /api/stripecharge/gold, the subscription pages and /api/stripewebhook/gold and /api/rgwebhook/gold (which believed whatever was posted to them, given a secret from the ini) are removed, with gold subscriptions, the only thing that still used them. Card payments go through the Stripe provider on /admin/payments, which asks Stripe about each payment. The `stripe_*` and `tipprgifts_webhook` secrets and the `stripe` package are no longer used; an update uninstalls the package.
 - **The health pages don't describe the servers to the internet.** /health answered anyone with the code versions, and /health/caches with the memcached addresses and their connection errors. From outside the server and its private network, /health now just says it's up (load balancers' checks still work), and /health/caches and /health/ads aren't there.
 
 ## 0.37.1
