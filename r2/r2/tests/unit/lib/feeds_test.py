@@ -142,3 +142,77 @@ class TestCleanUrl(TipprTestCase):
         self.assertEqual((item["key"], item["url"], item["feed_url"]),
                          ("https://a.example/a?utm_source=rss", "https://a.example/a",
                           "https://a.example/a?utm_source=rss"))
+
+
+class FakeSorter:
+    """feed_sorting.Sorter for check_feeds: picks are {item title: vault or None}."""
+    def __init__(self, picks=None, others=()):
+        self.picks, self._others, self.asked = picks or {}, list(others), []
+
+    def wants(self, feed):
+        return bool(feed.get("sort_vaults"))
+
+    def others(self, feed, own):
+        return self._others
+
+    def choose(self, feed, own, item):
+        self.asked.append(item["title"])
+        return SimpleNamespace(vault=self.picks.get(item["title"], own), mark_nsfw=False,
+                               finish=lambda *a, **kw: None)
+
+
+class TestCheckFeeds(TipprTestCase):
+    NEWS, TECH = SimpleNamespace(_id=1, name="news"), SimpleNamespace(_id=2, name="technology")
+
+    def item(self, title, url=None):
+        url = url or "https://a.example/" + title.lower().replace(" ", "-")
+        return dict(key=url, url=url, feed_url=url, title=title)
+
+    def check(self, batches, sorter=None, posted_in=None):
+        """batches: [(feed, vault, [item])]; returns ([(vault name, title) posted], sorter)."""
+        sorter = sorter or FakeSorter()
+        by_id = {f["id"]: (v, items) for f, v, items in batches}
+        made = []
+
+        def post(feed, target, account, item, nsfw=False):
+            made.append((target.name, item["title"]))
+            return SimpleNamespace(_id=len(made))
+
+        with patch.object(feeds, "_collect", side_effect=lambda f: (
+                by_id[f["id"]][0], None, by_id[f["id"]][1], "T")), \
+                patch.object(feeds, "_post", side_effect=post), \
+                patch.object(feeds, "_mark_seen"), patch.object(feeds, "update"), \
+                patch.object(feeds, "_posted_in",
+                             side_effect=lambda item: (posted_in or {}).get(item["url"], set())), \
+                patch("r2.lib.feed_sorting.Sorter", return_value=sorter):
+            feeds.check_feeds([f for f, _, _ in batches])
+        return made, sorter
+
+    def feed(self, _id, **kw):
+        return dict(id=_id, posted=0, **kw)
+
+    def test_the_same_title_from_two_feeds_posts_once(self):
+        made, _ = self.check([(self.feed(1), self.NEWS, [self.item("Big news", "https://a.example/1")]),
+                            (self.feed(2), self.NEWS, [self.item("Big News!", "https://b.example/2")])])
+        self.assertEqual(made, [("news", "Big news")])
+
+    def test_already_posted_items_never_reach_the_model(self):
+        sorter = FakeSorter(others=[self.TECH])
+        old, new = self.item("Old story"), self.item("New story")
+        made, sorter = self.check([(self.feed(1, sort_vaults="technology"), self.NEWS, [old, new])],
+                                sorter, posted_in={old["url"]: {self.TECH._id}})
+        self.assertEqual(sorter.asked, ["New story"])
+        self.assertEqual(made, [("news", "New story")])
+
+    def test_a_vault_the_feed_cant_sort_into_doesnt_count(self):
+        item = self.item("Story")
+        made, _ = self.check([(self.feed(1), self.NEWS, [item])], posted_in={item["url"]: {99}})
+        self.assertEqual(made, [("news", "Story")])
+
+    def test_the_title_counts_in_the_vault_it_went_to(self):
+        sorter = FakeSorter(picks={"Gadget": self.TECH}, others=[self.TECH])
+        made, sorter = self.check([(self.feed(1, sort_vaults="technology"), self.NEWS,
+                                  [self.item("Gadget", "https://a.example/g")]),
+                                 (self.feed(2), self.TECH, [self.item("Gadget", "https://b.example/g")])],
+                                sorter)
+        self.assertEqual(made, [("technology", "Gadget")])

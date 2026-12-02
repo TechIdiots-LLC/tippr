@@ -248,7 +248,8 @@ class TestCheckFeedsSorting(TipprTestCase):
                 patch.object(feeds, "_post", side_effect=post), \
                 patch.object(feeds, "_mark_seen",
                              side_effect=lambda *a, **k: seen.append(a)), \
-                patch.object(feeds, "_already_in_vault", return_value=False), \
+                patch.object(feeds, "_posted_in", return_value=set()), \
+                patch.object(feed_sorting.Sorter, "others", return_value=[]), \
                 patch.object(feeds, "update"), \
                 patch.object(feed_sorting.Sorter, "wants", return_value=True), \
                 patch.object(feed_sorting.Sorter, "choose",

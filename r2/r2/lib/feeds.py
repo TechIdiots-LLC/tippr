@@ -535,25 +535,35 @@ def _normal_title(title):
     return re.sub(r"\W+", " ", title).strip().lower()
 
 
-def _already_in_vault(vault, item):
-    """Whether the item's address, cleaned or as the feed gave it, is posted
-    in the vault (a member may have posted it with its tracking tags)."""
+def _posted_in(item):
+    """The ids of the vaults the item's address is posted in, cleaned or as
+    the feed gave it (a member may have posted it with its tracking tags)."""
     from r2.lib.db.thing import NotFound
     from r2.models import Link
+    found = set()
     for url in dict.fromkeys((item["url"], item.get("feed_url") or item["url"])):
         try:
-            if Link._by_url(url, vault):
-                return True
+            found.update(link.vault_id for link in Link._by_url(url, None))
         except NotFound:
             pass
-    return False
+    return found
+
+
+def _duplicate(item, vaults, titles):
+    """Whether the item is already in one of the vaults: its address, or its
+    title among titles ({vault id: normalised titles})."""
+    title = _normal_title(item["title"])
+    if any(title in titles.get(v._id, ()) for v in vaults):
+        return True
+    return bool({v._id for v in vaults} & _posted_in(item))
 
 
 def check_feeds(feed_list):
     """Fetch the feeds, then post their new items interleaved (_interleave).
-    An item whose link, or title, is already in the vault (another feed of
-    the same story) is marked seen instead. A feed with other vaults has a
-    language model pick each item's vault (r2.lib.feed_sorting). Returns
+    A feed with other vaults has a language model pick each item's vault
+    (r2.lib.feed_sorting). An item whose link, or title, is already in the
+    feed's vault or one it could go to (another feed of the same story) is
+    marked seen instead, before the model is asked. Returns
     {feed id: how many were posted}, and records the time and any error on
     each feed."""
     from r2.lib import feed_sorting
@@ -580,26 +590,27 @@ def check_feeds(feed_list):
         if feed["id"] in broken:
             continue
         decision = None
-        if sorter.wants(feed):
-            decision = sorter.choose(
-                dict(feed, feed_title=titles.get(feed["id"]) or
-                     feed.get("feed_title")), vault, item)
-        target = decision.vault if decision else vault
         try:
+            sorting = sorter.wants(feed)
+            # (a duplicate in any vault the model could pick is one whichever
+            # it picks, so it isn't asked)
+            places = [vault] + (sorter.others(feed, vault) if sorting else [])
+            if _duplicate(item, places, vault_titles):
+                _mark_seen(feed["id"], item)
+                continue
+            if sorting:
+                decision = sorter.choose(
+                    dict(feed, feed_title=titles.get(feed["id"]) or
+                         feed.get("feed_title")), vault, item)
+            target = decision.vault if decision else vault
             if target is None:
                 _mark_seen(feed["id"], item)
                 decision.finish()
                 continue
-            seen = vault_titles.setdefault(target._id, set())
-            title = _normal_title(item["title"])
-            if title in seen or _already_in_vault(target, item):
-                _mark_seen(feed["id"], item)
-                if decision:
-                    decision.finish("duplicate")
-                continue
             link = _post(feed, target, account, item,
                          nsfw=bool(decision and decision.mark_nsfw))
-            seen.add(title)
+            vault_titles.setdefault(target._id, set()).add(
+                _normal_title(item["title"]))
             _mark_seen(feed["id"], item, link._id)
             posted[feed["id"]] += 1
             if decision:

@@ -4,6 +4,7 @@
 ### ✨ Features and improvements
 - _...Add new stuff here..._
 - **Feed posts drop tracking tags from their addresses.** utm_source, fbclid and the like come off an item's address before it's posted, so the same article from two feeds, or one a member posted, is caught as already in the vault.
+- **Feed duplicates are caught before the language model is asked.** A sorting feed's item that's already in its vault, or in any vault it sorts into, is skipped without a model call; before, the model picked a vault first and the check came after.
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
