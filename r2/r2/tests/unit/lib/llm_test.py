@@ -220,3 +220,26 @@ class TestFeedLinks(TipprTestCase):
         self.assertEqual(page_feeds["feed:12"]["edit"],
                          "/admin/feeds?edit=12#feed-12")
         self.assertEqual(page_feeds["feed:13"]["vault"], "")
+
+
+class TestTimeLimit(TipprTestCase):
+    SERVER = dict(name="s", model="m", key="", url="http://x", think="", context=0,
+                  timeout=30, images=False)
+
+    def test_no_call_starts_once_the_time_is_up(self):
+        with patch.object(llm, "task_server", return_value=self.SERVER), \
+                patch.object(llm, "chat") as chat:
+            with llm.time_limit(-1):
+                with self.assertRaises(llm.LLMUnreachable):
+                    llm.ask("spam", [{"role": "user", "content": "hi"}])
+            self.assertFalse(chat.called)
+            self.assertIsNone(llm._deadline)
+
+    def test_calls_go_ahead_within_it(self):
+        result = dict(answer={"ok": 1}, ms=5, prompt_tokens=1, answer_tokens=1, thinking="")
+        with patch.object(llm, "task_server", return_value=self.SERVER), \
+                patch.object(llm, "chat", return_value=result), \
+                patch.object(llm, "_log", return_value=9):
+            with llm.time_limit(60):
+                self.assertEqual(llm.ask("spam", [{"role": "user", "content": "hi"}]),
+                                 ({"ok": 1}, 9))
