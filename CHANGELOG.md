@@ -6,6 +6,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **/traffic counts every login.** Signing in with a linked account (Google and the rest), with a passkey, or with the two-factor code after the password wasn't counted at all, and a password login that went on to ask for the code was counted as a failed one. The monitor's wrong password every 5 minutes (scripts/smoke_check.sh) isn't counted any more either: it was nearly all of the failed logins. A refused sign-up is logged (`journalctl -u tippr-paster`) with its reason, address, path, the fields it sent (not their values) and the browser, to tell bots from a form that's broken.
 
 ## 0.37.1
 ### ✨ Features and improvements
