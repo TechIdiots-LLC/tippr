@@ -27,7 +27,7 @@
 
 <%!
    from r2.config import feature
-   from r2.lib.filters import conditional_websafe, jssafe
+   from r2.lib.filters import conditional_websafe, jssafe, safemarkdown, unsafe
    from r2.lib.strings import strings
    from r2.models import Link
    from r2.models.promo import PROMOTE_STATUS
@@ -672,6 +672,19 @@
         css_class = "" if thing.is_admin_message else "access-required"
        %>
        ${self.simple_button(_("reply {verb}"), "reply", css_class, event_action='reply')}
+    </li>
+  %endif
+  ## a language model's draft reply, for the vault's moderators only
+  ## (r2.lib.modmail_help)
+  %if thing.llm_draft:
+    <li class="llm-modmail-draft">
+      <details>
+        <summary>${_("language model's draft reply (not sent; only moderators see it)")}</summary>
+        %if thing.llm_draft[0]:
+          <p><em>${thing.llm_draft[0]}</em></p>
+        %endif
+        <div class="md">${unsafe(safemarkdown(thing.llm_draft[1]))}</div>
+      </details>
     </li>
   %endif
 </%def>

@@ -33,11 +33,13 @@ def run():
 
 
 def _run_tasks():
-    from r2.lib import report_advice, spam_check, support_help, vault_fit
+    from r2.lib import (modmail_help, report_advice, spam_check, support_help,
+                        vault_fit)
     for name, job in (("spam", spam_check.run),
                       ("reports", report_advice.run),
                       ("support", support_help.run),
-                      ("vault_fit", vault_fit.run)):
+                      ("vault_fit", vault_fit.run),
+                      ("modmail", modmail_help.run)):
         try:
             counts = job()
         except Exception:

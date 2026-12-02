@@ -370,6 +370,15 @@ class MessageButtons(PrintableButtons):
             if link.is_archived(thing.vault) or link.locked:
                 can_reply = False
 
+        # a language model's draft reply, for the vault's moderators only
+        # (r2.lib.modmail_help)
+        draft = None
+        if (not was_comment and thing.vault_id and not thing.to_id
+                and getattr(thing, "user_is_moderator", False)
+                and getattr(thing, "llm_modmail_reply", None)):
+            draft = (getattr(thing, "llm_modmail_summary", None) or "",
+                     thing.llm_modmail_reply)
+
         # Allow comment-reply messages to have links to the full thread.
         if was_comment:
             self.full_comment_path = thing.link_permalink
@@ -391,6 +400,7 @@ class MessageButtons(PrintableButtons):
                                   del_on_recipient=del_on_recipient,
                                   show_distinguish=show_distinguish,
                                   distinguished=thing.distinguished,
+                                  llm_draft=draft,
                                  )
 
 
