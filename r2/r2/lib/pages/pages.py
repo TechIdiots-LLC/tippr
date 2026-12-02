@@ -38,7 +38,6 @@ from itertools import chain
 from urllib.parse import quote, urlencode, urlparse
 
 import simplejson
-from babel.dates import format_date
 from babel.numbers import format_currency
 from pylons import app_globals as g
 from pylons import request
@@ -158,7 +157,6 @@ from r2.models.gold import (
     calculate_server_seconds,
     days_to_pennies,
     get_current_value_of_month,
-    get_subscription_details,
     gold_goal_on,
     gold_payments_by_user,
     gold_received_by_user,
@@ -2639,10 +2637,6 @@ class ProfileBar(Templated):
                                                 precision)
 
         if c.user_is_loggedin:
-            if user.gold and self.show_private_info:
-                if user.has_stripe_subscription:
-                    self.stripe_customer_id = user.gold_subscr_id
-
             if user.gold_coins > 0 and self.show_private_info:
                 msg = ungettext("Give Gold: %(coins)s month",
                                 "Give Gold: %(coins)s months",
@@ -3321,8 +3315,7 @@ class PaymentStatus(Templated):
 
 class Gold(Templated):
     def __init__(self, goldtype, period, months, signed,
-                 email, recipient, giftmessage, can_subscribe=True,
-                 edit=False):
+                 email, recipient, giftmessage, edit=False):
 
         if c.user.employee:
             user_coins = 50
@@ -3335,7 +3328,6 @@ class Gold(Templated):
                            recipient=recipient,
                            giftmessage=giftmessage,
                            user_coins = user_coins,
-                           can_subscribe=can_subscribe,
                            edit=edit)
 
 
@@ -3374,21 +3366,7 @@ class GoldPayment(Templated):
         else:
             can_use_coins = False
 
-        if goldtype == "autorenew":
-            if period == "monthly":
-                summary = strings.gold_summary_autorenew_monthly % dict(
-                    user=c.user.name,
-                    price=price,
-                )
-            elif period == "yearly":
-                summary = strings.gold_summary_autorenew_yearly % dict(
-                    user=c.user.name,
-                    price=price,
-                )
-
-            stripe_key = g.secrets['stripe_public_key']
-
-        elif goldtype == "onetime":
+        if goldtype == "onetime":
             if months >= 12:
                 # whole years
                 months = (months // 12) * 12
@@ -3398,8 +3376,6 @@ class GoldPayment(Templated):
                 user=c.user.name,
                 price=price,
             )
-
-            stripe_key = g.secrets['stripe_public_key']
 
         else:
             if months >= 12:
@@ -3447,19 +3423,10 @@ class GoldPayment(Templated):
             else:
                 raise ValueError("wtf is %r" % goldtype)
 
-            stripe_key = g.secrets['stripe_public_key']
-
-        # the providers set up on /admin/payments (r2.lib.payments);
-        # subscriptions still use the old Stripe card form, which a Stripe
-        # provider replaces for everything else
+        # the providers set up on /admin/payments (r2.lib.payments)
         from r2.lib import payments
-        checkout_providers = []
-        if goldtype != "autorenew":
-            enabled = payments.enabled_providers("gold")
-            checkout_providers = [(p, _(payments.PROVIDERS[p][1]))
-                                  for p in enabled]
-            if "stripe" in enabled:
-                stripe_key = None
+        checkout_providers = [(p, _(payments.PROVIDERS[p][1]))
+                              for p in payments.enabled_providers("gold")]
 
         Templated.__init__(self, goldtype=goldtype, period=period,
                            checkout_providers=checkout_providers,
@@ -3470,42 +3437,9 @@ class GoldPayment(Templated):
                            passthrough=passthrough,
                            thing=thing, clone_template=clone_template,
                            description=desc, thing_type=thing_type,
-                           stripe_key=stripe_key,
                            user_coins=user_coins,
                            )
 
-
-class GoldSubscription(Templated):
-    def __init__(self, user):
-        if user.has_stripe_subscription:
-            details = get_subscription_details(user)
-        else:
-            details = None
-
-        if details:
-            self.has_stripe_subscription = True
-            date = details['next_charge_date']
-            next_charge_date = format_date(date, format="short",
-                                           locale=c.locale)
-            credit_card_last4 = details['credit_card_last4']
-            amount = format_currency(float(details['pennies']) / 100, 'USD',
-                                     locale=c.locale)
-            text = _("you have a credit card gold subscription. your card "
-                     "(ending in %(last4)s) will be charged %(amount)s on "
-                     "%(date)s.")
-            self.text = text % dict(last4=credit_card_last4,
-                                    amount=amount,
-                                    date=next_charge_date)
-            self.user_fullname = user._fullname
-        else:
-            self.has_stripe_subscription = False
-
-        self.stripe_key = g.secrets['stripe_public_key']
-        Templated.__init__(self)
-
-class CreditGild(Templated):
-    """Page for credit card payments for gilding."""
-    pass
 
 class GoldGiftCodeEmail(Templated):
     """Email sent to a logged-out person that purchases a tippr
@@ -6509,7 +6443,7 @@ class Goldvertisement(Templated):
             self.goal_yesterday = revenue_goal_yesterday / 100.0
 
         if c.user_is_loggedin:
-            self.default_type = "autorenew"
+            self.default_type = "onetime"
         else:
             self.default_type = "code"
 

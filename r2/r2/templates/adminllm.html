@@ -52,7 +52,7 @@
                    value="${server['name'] if server else ''}" placeholder="${_('text model')}"></td></tr>
       <tr><th>${_("address")}</th>
         <td><input type="url" name="url" size="50" required
-                   value="${server['url'] if server else ''}" placeholder="http://172.16.1.66:11434">
+                   value="${server['url'] if server else ''}" placeholder="http://10.0.0.66:11434">
           <br><small>${_("Ollama's address, or Open WebUI's with /ollama on the end (then give an Open WebUI API key below). tippr calls its /api/chat.")}</small></td></tr>
       <tr><th>${_("API key")}</th>
         <td><input type="password" name="key" size="40" autocomplete="new-password"

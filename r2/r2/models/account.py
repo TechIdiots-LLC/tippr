@@ -776,11 +776,6 @@ class Account(Thing):
         return bool(getattr(self, 'gold_subscr_id', None))
 
     @property
-    def has_stripe_subscription(self):
-        return (self.has_gold_subscription and
-                self.gold_subscr_id.startswith('cus_'))
-
-    @property
     def gold_will_autorenew(self):
         return (self.has_gold_subscription or
                 (self.pref_coin_autorenew and self.gold_coins > 0))

@@ -187,7 +187,7 @@ TIPPR_EXTERNAL_PROXY=192.168.1.1 TIPPR_USER=tippr TIPPR_DOMAIN=example.com ./ins
 For a high-availability pair (CARP on OPNsense or pfSense, keepalived), list
 both nodes' own addresses on this server's network as well as the shared
 virtual IP: the proxy usually connects from the active node's own address,
-not the VIP. For example, `TIPPR_EXTERNAL_PROXY="172.16.1.2 172.16.1.3 172.16.1.1"`.
+not the VIP. For example, `TIPPR_EXTERNAL_PROXY="10.0.0.2 10.0.0.3 10.0.0.1"`.
 Avoid trusting a whole subnet, since any machine on it could then claim
 any client address.
 

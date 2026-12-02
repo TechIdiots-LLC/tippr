@@ -118,10 +118,10 @@ Do it in this order, so the site keeps working throughout:
 1. **Connect, but keep media on the server.** Re-run the installer with the
    connection settings and *without* `TIPPR_MEDIA_STORAGE`:
 
-       sudo TIPPR_S3_ENDPOINT=http://172.16.1.60:3900 TIPPR_S3_REGION=garage \
+       sudo TIPPR_S3_ENDPOINT=http://10.0.0.60:3900 TIPPR_S3_REGION=garage \
             TIPPR_S3_KEY_ID=GK... TIPPR_S3_SECRET=... \
             TIPPR_S3_MEDIA_BUCKET=tippr-media \
-            TIPPR_MEDIA_ORIGIN=http://172.16.1.60:3902/ \
+            TIPPR_MEDIA_ORIGIN=http://10.0.0.60:3902/ \
             TIPPR_MEDIA_ORIGIN_HOST=tippr-media.web.garage \
             ./install-tippr.sh
 

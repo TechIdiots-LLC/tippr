@@ -32,7 +32,6 @@ from time import time
 
 import pytz
 import sqlalchemy as sa
-import stripe
 from r2.lib.db.cassandra_compat import NotFoundException, ASCII_TYPE, INT_TYPE, TIME_UUID_TYPE, UTF8_TYPE, convert_uuid_to_time
 from pylons import app_globals as g
 from pylons import tmpl_context as c
@@ -495,40 +494,6 @@ def gold_goal_on(date):
         return 0
 
     return float(goal)
-
-
-def account_from_stripe_customer_id(stripe_customer_id):
-    q = Account._query(Account.c.gold_subscr_id == stripe_customer_id,
-                       Account.c._spam == (True, False), data=True)
-    return next(iter(q), None)
-
-
-@memoize("subscription-details", time=60)
-def _get_subscription_details(stripe_customer_id):
-    stripe.api_key = g.secrets['stripe_secret_key']
-    customer = stripe.Customer.retrieve(stripe_customer_id)
-
-    if getattr(customer, 'deleted', False):
-        return {}
-
-    subscription = customer.subscription
-    card = customer.active_card
-    end = datetime.fromtimestamp(subscription.current_period_end).date()
-    last4 = card.last4
-    pennies = subscription.plan.amount
-
-    return {
-        'next_charge_date': end,
-        'credit_card_last4': last4,
-        'pennies': pennies,
-    }
-
-
-def get_subscription_details(user):
-    if not getattr(user, 'gold_subscr_id', None):
-        return
-
-    return _get_subscription_details(user.gold_subscr_id)
 
 
 def make_gold_message(thing, user_gilded):
