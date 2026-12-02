@@ -64,8 +64,10 @@ together, don't all go on the same run.
 Each feed posts an item once (by its id, or failing that its address). An
 item's address loses its tracking tags (`utm_source`, `fbclid` and the like)
 before it's posted, and the item isn't posted if that address, with or
-without them, is already in the vault, from any feed or member, or another
-feed posted the same title there in the same run. A feed that sorts its
+without them, is already in the vault, from any feed or member, or a feed
+posted the same title there in the last 2 days (`DUPLICATE_TITLE_DAYS`;
+titles compared without case or punctuation, members' posts not included,
+and feed posts from before this check don't count). A feed that sorts its
 items checks its vault and every vault it sorts into, before the model is
 asked, so a duplicate costs no call.
 

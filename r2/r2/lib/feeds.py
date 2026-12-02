@@ -102,6 +102,10 @@ feed_items = sa.Table(
     # the post made for it (None: seen on the first fetch, not posted)
     sa.Column("link_id", sa.BigInteger, nullable=True),
     sa.Column("seen", sa.DateTime(timezone=True), nullable=False),
+    # a posted item's vault and title (_normal_title), so another feed's
+    # copy of the story on a later run is caught (_recent_titles)
+    sa.Column("vault_id", sa.BigInteger, nullable=True),
+    sa.Column("title", sa.String, nullable=True),
 )
 
 # reports on the posts a feed made, by reason: which feeds get reported,
@@ -162,6 +166,13 @@ def _add_new_columns():
             conn.execute(sa.text("CREATE INDEX IF NOT EXISTS "
                                  "idx_link_id_feed_items ON feed_items "
                                  "(link_id)"))
+            conn.execute(sa.text("ALTER TABLE feed_items ADD COLUMN IF NOT "
+                                 "EXISTS vault_id bigint"))
+            conn.execute(sa.text("ALTER TABLE feed_items ADD COLUMN IF NOT "
+                                 "EXISTS title varchar"))
+            conn.execute(sa.text("CREATE INDEX IF NOT EXISTS "
+                                 "idx_vault_seen_feed_items ON feed_items "
+                                 "(vault_id, seen)"))
     except sa.exc.SQLAlchemyError as e:
         g.log.warning("feeds: couldn't add the new columns: %s", e)
 
@@ -472,11 +483,38 @@ def _post(feed, vault, account, item, nsfw=False):
     return link
 
 
-def _mark_seen(feed_id, item, link_id=None):
+def _mark_seen(feed_id, item, link=None):
+    """Record the item as seen, and if it was posted, the post."""
     with ENGINE.begin() as conn:
         conn.execute(feed_items.insert().values(
             feed_id=feed_id, item_key=item["key"], url=item["url"],
-            link_id=link_id, seen=_now()))
+            link_id=link._id if link else None, seen=_now(),
+            vault_id=link.vault_id if link else None,
+            title=_normal_title(item["title"])[:300] if link else None))
+
+
+# a story posted to a vault in the last days isn't posted there again from
+# another feed under the same title
+DUPLICATE_TITLE_DAYS = 2
+
+
+def _recent_titles(vault_id):
+    """The normalised titles of feed items posted to the vault lately."""
+    since = _now() - timedelta(days=DUPLICATE_TITLE_DAYS)
+    with ENGINE.connect() as conn:
+        return {r[0] for r in conn.execute(
+            sa.select(feed_items.c.title)
+            .where(feed_items.c.vault_id == vault_id)
+            .where(feed_items.c.seen >= since)
+            .where(feed_items.c.title.isnot(None)))}
+
+
+class _VaultTitles(dict):
+    """{vault id: normalised titles} for a run: posted lately, looked up the
+    first time a vault comes up, plus what the run posts."""
+    def __missing__(self, vault_id):
+        titles = self[vault_id] = _recent_titles(vault_id)
+        return titles
 
 
 def _collect(feed):
@@ -553,7 +591,7 @@ def _duplicate(item, vaults, titles):
     """Whether the item is already in one of the vaults: its address, or its
     title among titles ({vault id: normalised titles})."""
     title = _normal_title(item["title"])
-    if any(title in titles.get(v._id, ()) for v in vaults):
+    if any(title in titles[v._id] for v in vaults):
         return True
     return bool({v._id for v in vaults} & _posted_in(item))
 
@@ -584,7 +622,7 @@ def check_feeds(feed_list):
         batches.append((vault._id, (feed, vault, account), items))
         posted[feed["id"]] = 0
 
-    vault_titles = {}
+    vault_titles = _VaultTitles()
     broken = set()
     for (feed, vault, account), item in _interleave(batches):
         if feed["id"] in broken:
@@ -609,9 +647,8 @@ def check_feeds(feed_list):
                 continue
             link = _post(feed, target, account, item,
                          nsfw=bool(decision and decision.mark_nsfw))
-            vault_titles.setdefault(target._id, set()).add(
-                _normal_title(item["title"]))
-            _mark_seen(feed["id"], item, link._id)
+            vault_titles[target._id].add(_normal_title(item["title"]))
+            _mark_seen(feed["id"], item, link)
             posted[feed["id"]] += 1
             if decision:
                 decision.finish(link=link)

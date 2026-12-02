@@ -168,8 +168,9 @@ class TestCheckFeeds(TipprTestCase):
         url = url or "https://a.example/" + title.lower().replace(" ", "-")
         return dict(key=url, url=url, feed_url=url, title=title)
 
-    def check(self, batches, sorter=None, posted_in=None):
-        """batches: [(feed, vault, [item])]; returns ([(vault name, title) posted], sorter)."""
+    def check(self, batches, sorter=None, posted_in=None, recent=None):
+        """batches: [(feed, vault, [item])]; posted_in: {url: vault ids}; recent: {vault id:
+        titles posted lately}. Returns ([(vault name, title) posted], sorter)."""
         sorter = sorter or FakeSorter()
         by_id = {f["id"]: (v, items) for f, v, items in batches}
         made = []
@@ -184,6 +185,8 @@ class TestCheckFeeds(TipprTestCase):
                 patch.object(feeds, "_mark_seen"), patch.object(feeds, "update"), \
                 patch.object(feeds, "_posted_in",
                              side_effect=lambda item: (posted_in or {}).get(item["url"], set())), \
+                patch.object(feeds, "_recent_titles",
+                             side_effect=lambda v: set((recent or {}).get(v, ()))), \
                 patch("r2.lib.feed_sorting.Sorter", return_value=sorter):
             feeds.check_feeds([f for f, _, _ in batches])
         return made, sorter
@@ -216,3 +219,16 @@ class TestCheckFeeds(TipprTestCase):
                                  (self.feed(2), self.TECH, [self.item("Gadget", "https://b.example/g")])],
                                 sorter)
         self.assertEqual(made, [("technology", "Gadget")])
+
+    def test_a_title_posted_on_an_earlier_run_isnt_posted_again(self):
+        made, _ = self.check([(self.feed(1), self.NEWS, [self.item("Big News", "https://b.example/2"),
+                                                         self.item("Other", "https://b.example/3")])],
+                             recent={self.NEWS._id: {"big news"}})
+        self.assertEqual(made, [("news", "Other")])
+
+    def test_titles_are_looked_up_once_a_vault(self):
+        with patch.object(feeds, "_recent_titles", return_value=set()) as recent:
+            titles = feeds._VaultTitles()
+            titles[1].add("a")
+            self.assertEqual(titles[1], {"a"})
+        recent.assert_called_once_with(1)
