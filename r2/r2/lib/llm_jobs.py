@@ -17,9 +17,23 @@ what members did (r2.lib.llm). Each does nothing while it has no server."""
 
 from pylons import app_globals as g
 
+# the job runs every 5 minutes: it starts no model call after this, and what's
+# left waits for the next run (r2.lib.llm.time_limit)
+TIME_LIMIT_SECONDS = 4 * 60
+
 
 def run():
-    from r2.lib import llm, report_advice, spam_check, support_help
+    from r2.lib import llm
+    with llm.time_limit(TIME_LIMIT_SECONDS):
+        _run_tasks()
+    try:
+        llm.sweep()
+    except Exception:
+        g.log.exception("llm_jobs: couldn't forget old calls")
+
+
+def _run_tasks():
+    from r2.lib import report_advice, spam_check, support_help
     for name, job in (("spam", spam_check.run),
                       ("reports", report_advice.run),
                       ("support", support_help.run)):
@@ -30,7 +44,3 @@ def run():
             continue
         if counts:
             g.log.info("llm_jobs: %s: %s", name, counts)
-    try:
-        llm.sweep()
-    except Exception:
-        g.log.exception("llm_jobs: couldn't forget old calls")

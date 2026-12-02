@@ -156,6 +156,29 @@ class LLMUnreachable(LLMError):
     an answer that didn't make sense."""
 
 
+# when a job's time is up (time_limit): ask() starts no call after it
+_deadline = None
+
+
+class time_limit:
+    """with time_limit(seconds): no call starts after that many seconds;
+    ask() raises LLMUnreachable instead, which the jobs treat as "stop for
+    now" and go on with next run. So a backlog doesn't keep the one model
+    busy for an hour."""
+    def __init__(self, seconds):
+        self.seconds = seconds
+
+    def __enter__(self):
+        global _deadline
+        self.previous, _deadline = _deadline, time.time() + self.seconds
+        return self
+
+    def __exit__(self, *exc):
+        global _deadline
+        _deadline = self.previous
+
+
+
 def _now():
     return datetime.now(g.tz)
 
@@ -387,6 +410,9 @@ def ask(task, messages, schema=None, images=None, ref=None, subject=None):
     server = task_server(task)
     if not server:
         raise LLMError("no server is set for this task")
+    if _deadline is not None and time.time() >= _deadline:
+        raise LLMUnreachable("this run's time is up; the rest wait for the "
+                             "next one")
     row = dict(task=task, server=server["name"], model=server["model"],
                started=_now(), ref=ref, subject=_kept(subject),
                request=_kept(prompt_text(messages)))
