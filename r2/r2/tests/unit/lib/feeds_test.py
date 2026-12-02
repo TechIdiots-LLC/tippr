@@ -120,3 +120,25 @@ class TestDue(TipprTestCase):
         jitters = {feeds._jitter(self.feed(_id=i, minutes_ago=0))
                    for i in range(1, 50)}
         self.assertGreater(len(jitters), 5)
+
+
+class TestCleanUrl(TipprTestCase):
+    def test_tracking_tags_go(self):
+        self.assertEqual(
+            feeds.clean_url("https://a.example/story?utm_source=rss&id=7&UTM_Medium=x&fbclid=1"),
+            "https://a.example/story?id=7")
+        self.assertEqual(feeds.clean_url("https://a.example/s?utm_campaign=feed#top"),
+                         "https://a.example/s#top")
+
+    def test_other_addresses_are_left_as_they_are(self):
+        for url in ("https://a.example/story", "https://a.example/?p=12&amp=1",
+                    "https://a.example/watch?v=abc&t=30s"):
+            self.assertEqual(feeds.clean_url(url), url)
+
+    def test_items_get_the_clean_address_and_keep_their_key(self):
+        rss = (b'<rss version="2.0"><channel><title>T</title><item><title>A</title>'
+               b'<link>https://a.example/a?utm_source=rss</link></item></channel></rss>')
+        item = feeds.parse(rss)[1][0]
+        self.assertEqual((item["key"], item["url"], item["feed_url"]),
+                         ("https://a.example/a?utm_source=rss", "https://a.example/a",
+                          "https://a.example/a?utm_source=rss"))

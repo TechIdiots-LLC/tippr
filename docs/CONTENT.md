@@ -61,6 +61,11 @@ afresh after each check (the same for that wait: worked out from the feed
 and when it was last checked), so feeds with the same interval, or added
 together, don't all go on the same run.
 
+Each feed posts an item once (by its id, or failing that its address). An
+item's address loses its tracking tags (`utm_source`, `fbclid` and the like)
+before it's posted, and the item isn't posted if that address, with or
+without them, is already in the vault, from any feed or member.
+
 On /admin/feeds, feeds are listed newest first; search them, filter them
 by vault, bot or status (active, paused, with errors, never checked), sort
 by any column, and edit one in place. Changing a feed's vault sends its new

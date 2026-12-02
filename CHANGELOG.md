@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **Feed posts drop tracking tags from their addresses.** utm_source, fbclid and the like come off an item's address before it's posted, so the same article from two feeds, or one a member posted, is caught as already in the vault.
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._

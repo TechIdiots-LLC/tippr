@@ -294,8 +294,39 @@ def parse(content):
         raise FeedError("not an RSS or Atom feed")
     items = [i for i in items if i["key"] and i["url"] and i["title"]]
     for item in items:
-        item["key"], item["url"] = item["key"][:1000], item["url"][:2000]
+        # (the key stays as the feed gives it, so items seen before match)
+        item["key"] = item["key"][:1000]
+        item["feed_url"] = item["url"][:2000]
+        item["url"] = clean_url(item["url"])[:2000]
     return title, items
+
+
+# query parameters that only say where a click came from
+_TRACKING_PARAMS = {"fbclid", "gclid", "dclid", "gbraid", "wbraid", "msclkid",
+                    "yclid", "igshid", "mc_cid", "mc_eid", "_hsenc", "_hsmi",
+                    "mkt_tok", "cmpid", "ref_src"}
+
+
+def _tracking(name):
+    name = name.lower()
+    return name.startswith("utm_") or name in _TRACKING_PARAMS
+
+
+def clean_url(url):
+    """url without its tracking parameters (utm_source and the like), so the
+    same article from two feeds, or a member, has one address."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url
+    if not parts.query:
+        return url
+    pairs = parse_qsl(parts.query, keep_blank_values=True)
+    kept = [(k, v) for k, v in pairs if not _tracking(k)]
+    if len(kept) == len(pairs):
+        return url
+    return urlunsplit(parts._replace(query=urlencode(kept)))
 
 
 def fetch(url):
@@ -464,7 +495,8 @@ def _collect(feed):
     first_fetch = not keys
     new = []
     for item in items:
-        if item["key"] not in keys and item["url"] not in urls:
+        if (item["key"] not in keys and item["url"] not in urls
+                and item["feed_url"] not in urls):
             new.append(item)
             keys.add(item["key"])       # a feed that repeats an item
             urls.add(item["url"])
@@ -503,13 +535,18 @@ def _normal_title(title):
     return re.sub(r"\W+", " ", title).strip().lower()
 
 
-def _already_in_vault(vault, url):
+def _already_in_vault(vault, item):
+    """Whether the item's address, cleaned or as the feed gave it, is posted
+    in the vault (a member may have posted it with its tracking tags)."""
     from r2.lib.db.thing import NotFound
     from r2.models import Link
-    try:
-        return bool(Link._by_url(url, vault))
-    except NotFound:
-        return False
+    for url in dict.fromkeys((item["url"], item.get("feed_url") or item["url"])):
+        try:
+            if Link._by_url(url, vault):
+                return True
+        except NotFound:
+            pass
+    return False
 
 
 def check_feeds(feed_list):
@@ -555,7 +592,7 @@ def check_feeds(feed_list):
                 continue
             seen = vault_titles.setdefault(target._id, set())
             title = _normal_title(item["title"])
-            if title in seen or _already_in_vault(target, item["url"]):
+            if title in seen or _already_in_vault(target, item):
                 _mark_seen(feed["id"], item)
                 if decision:
                     decision.finish("duplicate")
