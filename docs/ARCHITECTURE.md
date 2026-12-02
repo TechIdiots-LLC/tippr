@@ -97,7 +97,8 @@ rebuilt.
   hardcache cleanup, trylater, the email queue, feeds (posting new items),
   gold expiry (which skips permanent gold), subscriber counts, vault
   similarity (Explore), the X-Year Club trophies, sitemaps, the post
-  cleanup (r2/lib/post_cleanup.py), server
+  cleanup (r2/lib/post_cleanup.py), the language model tasks that run on
+  their own (`tippr-job-llm`: the spam check and report advice), server
   reports for /admin/servers, and sold ads (promos and their metrics).
   The jobs and queue consumers load the app with `python -m r2.commands`;
   `tippr-run` and `tippr-shell` do the same for scripts and a prompt.
@@ -130,6 +131,9 @@ With admin mode on (`/adminon`, which wants two-factor confirmed on "confirm it'
 | `/admin/users` | find and manage accounts: timeouts, suspensions, content, email, two-factor, staff permission, internal status, and gold (give or take months, make it permanent, remove it), each in the account's admin log |
 | `/admin/vaults` | find and manage vaults |
 | `/admin/feeds` | the feeds that post into vaults: search, filter by vault, bot or status, sort, and edit (including the vault a feed posts to) |
+| `/admin/llm` | the language model servers, which task uses which, and every call of the last 30 days |
+| `/admin/cleanup` | the rules for cleaning up posts nobody took an interest in |
+| `/admin/images` | replacing the images the site is built with |
 | `/admin/servers` | each server's role, load and services, and updates ([SERVERS.md](SERVERS.md)) |
 | `/admin/payments` | payment providers for gold and ads ([gold-payments.md](gold-payments.md)) |
 | `/admin/logins` | "sign in with Google / Facebook / GitHub / Discord / Apple" (linked sign-ins) |
@@ -178,6 +182,9 @@ See [ADMIN_FEATURES.md](ADMIN_FEATURES.md).
   (`public/static/js/enhancements.js`, `r2/lib/account_switcher.py`).
 
 ## Accounts and security
+
+Who the site trusts with what, and its boundaries, are in
+[SECURITY_MODEL.md](SECURITY_MODEL.md).
 
 - **Two-factor sign-in:** authenticator apps, passkeys and recovery codes
   (`r2/lib/two_factor.py`, `r2/lib/passkeys.py`). Once signed in, a code is

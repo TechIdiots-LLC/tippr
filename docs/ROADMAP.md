@@ -2,7 +2,7 @@
 
 What is planned, in what order, and the decisions behind it. For how to run
 tippr today, see [INSTALL_tippr.md](INSTALL_tippr.md) and
-[PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md).
+[SERVERS.md](SERVERS.md).
 
 ## Done
 
@@ -65,6 +65,17 @@ tippr today, see [INSTALL_tippr.md](INSTALL_tippr.md) and
 - **Support queue** (/admin/support), **Explore** recommendations from the
   site's own subscriptions, X-Year Club trophies, and policy pages kept up
   to date on upgrades.
+- **Two-factor sign-in** for every member (authenticator apps, passkeys,
+  recovery codes), required for admin mode, and signing in with a linked
+  Google, Facebook, GitHub, Discord or Apple account (/admin/logins).
+- **Language models** the site runs itself, for sorting feed items, NSFW
+  checks, a second opinion on spam, report advice and support drafts
+  (/admin/llm).
+- **Scales** on posts, and the **post cleanup** (/admin/cleanup).
+- **A site split over servers:** `TIPPR_ROLE=backend` and any number of
+  `frontend`s, scheduled jobs taking a ZooKeeper lock so they run on one
+  server at a time, and updates to a new release from /admin/servers
+  ([SERVERS.md](SERVERS.md)).
 
 ## Next
 
@@ -156,11 +167,13 @@ Cloudflare's Free plan works in front of tippr:
 
 ## Deployment layouts
 
-### Now: single VM
+### Now: one server, or a backend and frontends
 
 Run everything on one Ubuntu 24.04 VM (or Proxmox LXC) with the installer.
 Allow 4–6 cores and 8–12 GB RAM. Proxmox snapshots and backups cover the
-whole site.
+whole site. Or split it: one backend with the data stores, consumers and
+jobs, and frontends with the web app behind a load balancer
+([SERVERS.md](SERVERS.md)).
 
 ### Later: Proxmox containers by role
 
@@ -181,13 +194,12 @@ host. Proxmox recommends running Docker in a VM rather than in LXC.
 Goal: stand up another VM, point it at the cluster, and have it start
 contributing.
 
-- **Installer roles:** `TIPPR_ROLE=all` (default), `app`, `data`, plus a
-  join setting pointing at ZooKeeper, which already holds most live config
-  and secrets.
+- **More than one backend.** `TIPPR_ROLE` is `all`, `backend` or
+  `frontend` now, with one backend; next would be splitting the backend's
+  stores ([SERVERS.md](SERVERS.md#more-backends-later)).
 - **App and consumer nodes** need no extra coordination: RabbitMQ shares
   queue work across consumers, and the edge balances web traffic.
-- **Scheduled jobs** must run on one node at a time. Take a ZooKeeper lock
-  (kazoo) before each job so any node can run the timers safely.
+  Scheduled jobs already take a ZooKeeper lock (`scripts/run-locked`).
 - **Data tier:** Cassandra, OpenSearch and RabbitMQ join by seed addresses.
   PostgreSQL stays a single primary with replicas; automatic failover
   (Patroni or similar) is a separate project.

@@ -1,12 +1,12 @@
 # Admin Features — How to access and what they provide
 
-This document describes the admin features exposed by the local `r2` instance, where to find the handlers, and how to access them for testing.
+This document describes the admin pages, where to find their handlers, and how to reach them. Who can do what is in [SECURITY_MODEL.md](SECURITY_MODEL.md).
 
 ## Quick: enable admin mode
-- Turn on admin mode in your browser/session: GET `/adminon` (controller `forms`, action `adminon`). With two-factor sign-in (production requires it: set it up under preferences → security first) it sends you to "confirm it's you" (`/two_factor/confirm`) unless you entered a code in the last 15 minutes or chose "remember this computer" there; then it's one button. Without two-factor (`disable_require_admin_otp`), your password.
-- Turn off admin mode: GET `/adminoff`.
+- Turn on admin mode: open `/adminon` (the page, `GET_adminon`, posts its form to `POST_adminon`). With two-factor sign-in (production requires it: set it up under preferences → security first) it sends you to "confirm it's you" (`/two_factor/confirm`) unless you entered a code in the last 15 minutes or chose "remember this computer" there; then it's one button. Without two-factor (`disable_require_admin_otp`), your password.
+- Turn off admin mode: `/adminoff`.
 
-Note: many admin endpoints require elevated flags (`VAdmin`, `VEmployee`) — enabling admin mode typically sets the session cookie used by the validators.
+Admin mode is a separate cookie (HttpOnly, at most 9 hours, and gone after 15 minutes idle); admin handlers check it with `VAdmin`, staff ones with `VEmployee`.
 
 ## Members' two-factor sign-in
 - Any member can turn on two-factor sign-in under preferences → security, with one or more methods: authenticator apps and passkeys (up to 10 of each), plus ten one-use recovery codes. Adding or removing a method needs a code from one they already have (the password for the first; removing the last also needs the password). Wherever a code is asked for, "use a passkey" works instead. Passkeys work only on the site's own https address (the WebAuthn relying party is `https_endpoint`'s host), so moving the site to a new domain means members add their passkeys again. It then locks preferences → security and the password and email page until a code is entered on "confirm it's you" (`r2.lib.pages.TwoFactorConfirm`, the one place a code is asked for once signed in, also for admin mode), which unlocks their forms (changing the password or email address, linking or unlinking a sign-in, the two-factor methods); and, if the member chooses, asks at login (with "don't ask again on this device for 30 days"), locks every preferences page the same way, and asks when submitting a post. Turning it off and deleting the account need a code entered in the last 5 minutes (`two_factor.fresh`; the form links to "confirm it's you" when it's older, and the API takes the code as `otp`). A code counts for 15 minutes in that session, and opening a preferences page keeps it counting (but doesn't make it fresh); OAuth apps are never asked. Code: `r2/lib/two_factor.py`, `r2/lib/passkeys.py`, `public/static/js/passkey.js`.
@@ -51,22 +51,11 @@ Note: many admin endpoints require elevated flags (`VAdmin`, `VEmployee`) — en
   - `add(system_name, subject, note, author)` — add a note.
   - `in_display_order(system_name, subject)` — list notes for `user`, `vault`, `domain`, or `ip`.
 
-## Admin templates (common)
-Files under `r2/r2/templates/` used by admin pages include:
-- `admincoins.html`
-- `adminawards.html`
-- `adminawardgive.html`
-- `adminawardwinners.html`
-- `adminerrorlog.html`
-- `adminbar.html`
-- `admininterstitial.html`
-- `adminnotessidebar.html`
-
 ## Where to look in the codebase
 - Controller endpoints: `r2/r2/controllers/admin.py` and other controllers (see `r2/r2/config/routing.py` for mappings).
-- Admin page helpers and sidebars: `r2/r2/lib/pages/admin_pages.py` and `r2/r2/lib/pages/pages.py` (admin page classes such as `AdminPage`, `AdminNotesSidebar`, `AdminCoins`, `AdminGold`).
+- Admin page helpers and sidebars: `r2/r2/lib/pages/admin_pages.py` and `r2/r2/lib/pages/pages.py` (admin page classes such as `AdminPage`, `AdminNotesSidebar`, `AdminCoins`).
 - Admin notes model: `r2/r2/models/admin_notes.py`.
-- Templates: `r2/r2/templates/*` (listed above).
+- Templates: `r2/r2/templates/admin*.html`.
 
 ## Logging & statistics accessible to admins
 - Traffic/analytics: `/traffic` (promoted link traffic), `/traffic/languages/:langcode`, `/traffic/adverts/:code`, sitewide reports served by `r2/r2/lib/pages/trafficpages.py` and `FrontController` handlers.
@@ -81,14 +70,6 @@ Files under `r2/r2/templates/` used by admin pages include:
   - To debug: enable a temporary dev `NullCache` or add logging around `g.rendercache.get_multi` to record requested stub keys and hits/misses.
 
 ## Quick test steps
-1. Start the app locally and your memcached (if you want real fragment caching).
-2. In a browser or curl, enable admin: `GET /adminon`.
-3. Open an admin page, e.g.: `GET /admin/site` or `GET /admin/users`.
-4. Check `/health` and `/health/caches` for quick system checks.
-
-## Next improvements
-- Document any plugin-provided admin pages (plugins may add `/admin/*` routes).
-- Add a debug helper page that lists rendercache stub keys and recent misses for local development.
-
----
-Updated: October 19, 2026
+1. Sign in as an admin and open `/adminon` (on a development install, with the password; in production, with a two-factor code).
+2. Open an admin page, e.g. `/admin/site` or `/admin/users`.
+3. On the server, `curl -s -H 'X-Forwarded-Proto: https' http://127.0.0.1:8001/health` shows the code versions.

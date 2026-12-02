@@ -25,6 +25,16 @@ What's different:
   gender identity.
 - **Feeds:** vaults can fill themselves from RSS and Atom feeds, so a new
   site has posts from day one (starter feeds included).
+- **Scales:** members tip a post toward what kind of post it is (human-made
+  or AI-generated, quick overview or deep dive, and so on).
+- **Two-factor sign-in** for every member: authenticator apps, passkeys
+  and recovery codes, required for admin mode, and optionally for
+  moderators and staff. Sign in with Google, Facebook, GitHub, Discord or
+  Apple, with the site's own apps.
+- **Language models you run yourself** (Ollama) for the chores: sorting
+  feed items into vaults, spotting NSFW items, a second opinion on spam,
+  advice on reported posts, and draft replies to support tickets. They
+  advise or make small choices; people decide the rest.
 - **Gold and sold ads with your own payment accounts:** PayPal, Stripe
   (cards, Google Pay, Apple Pay), Coinbase and BitPay, set up on an admin
   page.
@@ -32,10 +42,13 @@ What's different:
   night mode, infinite scroll, keyboard navigation, expanding images,
   filters, user tags, new-comment counts and an account switcher.
 - **Admin pages** for site settings, email, spam protection, AdSense,
-  payments, feeds, backups, users and vaults, and a support queue for
-  messages to the admins, without editing config files.
+  payments, feeds, language models, cleaning up old posts, backups, users
+  and vaults, and a support queue for messages to the admins, without
+  editing config files.
 - **Backups and server moves:** export the whole site, copy it to another
   server over HTTPS, and restore it there.
+- **One server or several:** split a site into a backend and any number of
+  frontends, and update every server to a new release from an admin page.
 - A new look: teal theme, Noto Sans, the tippr bot.
 
 Developed by TechIdiots LLC.
@@ -91,6 +104,8 @@ sudo tippr-backup export --offline           # back up the site
 |---|---|
 | [docs/INSTALL_tippr.md](docs/INSTALL_tippr.md) | installing, options, what gets installed, AdSense |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how the pieces fit together and where data lives |
+| [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) | who a site trusts with what, and the known gaps ([SECURITY.md](SECURITY.md): reporting a vulnerability) |
+| [docs/SERVERS.md](docs/SERVERS.md) | splitting a site over servers, and updating them |
 | [docs/BACKUP.md](docs/BACKUP.md) | backups, moving to new servers, restoring |
 | [docker/README.md](docker/README.md) | running tippr with Docker Compose |
 | [docs/PROXMOX.md](docs/PROXMOX.md) | the Proxmox LXC template |
@@ -100,7 +115,7 @@ sudo tippr-backup export --offline           # back up the site
 | [docs/gold-payments.md](docs/gold-payments.md) | payments for gold and sold ads |
 | [docs/STORAGE.md](docs/STORAGE.md) | where uploads are kept (disk or S3) |
 | [docs/SEARCH.md](docs/SEARCH.md) | OpenSearch |
-| [docs/CONTENT.md](docs/CONTENT.md) | starter vaults and AI content labels |
+| [docs/CONTENT.md](docs/CONTENT.md) | starter vaults, AI content labels, feeds and sorting them with a language model, scales |
 | [docs/PRIVACY_FEATURES.md](docs/PRIVACY_FEATURES.md) | data export and account deletion |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | what's planned |
 | [docs/policies/](docs/policies/) | content policy, terms, privacy policy, moderator guidelines |
@@ -108,7 +123,8 @@ sudo tippr-backup export --offline           # back up the site
 
 ## Contributing
 
-Contributions are welcome. Please open an issue or a pull request.
+Contributions are welcome. Please open an issue or a pull request; see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
