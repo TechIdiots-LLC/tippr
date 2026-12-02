@@ -53,9 +53,10 @@ TASKS = {
     "support": N_("draft replies to support tickets"),
     "feed_review": N_("review a feed: how much fits its vaults"),
     "same_story": N_("the same story from another feed, in other words"),
+    "vault_fit": N_("off-topic posts: a note to moderators, another vault for the poster"),
 }
 TASK_ORDER = ["feed_vaults", "same_story", "feed_review", "spam", "reports",
-              "support"]
+              "vault_fit", "support"]
 # the tasks set here to only advise or to act (feeds choose their own)
 TASK_MODES = {
     "spam": ("advise", "act"),
@@ -74,6 +75,9 @@ OUTCOMES = {
     # same_story (r2.lib.same_story)
     "same_story": N_("not posted: the same story is there"),
     "different": N_("posted: a different story"),
+    # vault_fit (r2.lib.vault_fit)
+    "on_topic": N_("on topic"),
+    "off_topic": N_("note to moderators: seems off-topic"),
     # (a feed checked for NSFW only)
     "nsfw_marked": N_("marked NSFW"),
     "nsfw_advised": N_("NSFW, advice only"),

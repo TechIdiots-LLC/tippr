@@ -26,6 +26,7 @@
 # (not "datetime": the star import from r2.lib.promote below brings in
 # the datetime module under that name)
 from datetime import datetime as _datetime
+from urllib.parse import urlencode
 
 from pylons import app_globals as g
 from pylons import tmpl_context as c
@@ -91,6 +92,17 @@ class BanButtons(PrintableButtons):
     def __init__(self, thing,
                  show_delete = False, show_report = True):
         PrintableButtons.__init__(self, "banbuttons", thing)
+
+def poster_hint_url(link, vault_name):
+    """The submit page of the vault a post fits too, filled in with it."""
+    params = {"title": link.title}
+    if getattr(link, "is_self", False):
+        params["selftext"] = "true"
+    else:
+        # (the link is posted already, by this member: no need to show that)
+        params["url"], params["resubmit"] = link.url, "true"
+    return "/v/%s/submit?%s" % (vault_name, urlencode(params))
+
 
 class LinkButtons(PrintableButtons):
     def __init__(self, thing, comments = True, delete = True, report = True):
@@ -193,6 +205,17 @@ class LinkButtons(PrintableButtons):
                 kw["payment_flagged_reason"] = thing.payment_flagged_reason
                 kw["hide_after_seen"] = getattr(thing, "hide_after_seen", False)
                 kw["show_approval"] = thing.promoted and not thing._deleted
+
+        # a language model's suggestion, for the vault's moderators only
+        # (r2.lib.vault_fit)
+        kw["llm_vault_note"] = (getattr(thing, "llm_vault_note", None)
+                                 if thing.can_ban and not thing._deleted
+                                 else None)
+        # and another vault it fits, for its poster only
+        hint = (getattr(thing, "llm_poster_hint", None)
+                if is_author and not thing._deleted else None)
+        kw["llm_poster_hint"] = hint
+        kw["llm_poster_hint_url"] = poster_hint_url(thing, hint) if hint else None
 
         PrintableButtons.__init__(self, 'linkbuttons', thing, 
                                   # user existence and preferences
