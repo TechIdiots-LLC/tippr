@@ -96,7 +96,7 @@ network and the CARP VIP. HAProxy connects from the active node's own
 address, so the VIP alone isn't enough:
 
 ```bash
-TIPPR_EXTERNAL_PROXY="172.16.1.2 172.16.1.3 172.16.1.1"
+TIPPR_EXTERNAL_PROXY="10.0.0.2 10.0.0.3 10.0.0.1"
 ```
 
 The container then serves plain HTTP on port 80 with no certificate of its

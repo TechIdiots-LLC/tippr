@@ -40,8 +40,8 @@ Install (or first-boot a container) with:
 
 ```bash
 TIPPR_ROLE=backend
-TIPPR_BACKEND_LISTEN=172.16.1.20       # its address the frontends reach it on
-TIPPR_FRONTEND_ALLOW=172.16.1.0/24     # the frontends' address range
+TIPPR_BACKEND_LISTEN=10.0.0.20         # its address the frontends reach it on
+TIPPR_FRONTEND_ALLOW=10.0.0.0/24       # the frontends' address range
 TIPPR_MEDIA_STORAGE=s3                 # and the other TIPPR_S3_* settings
 ```
 
@@ -76,7 +76,7 @@ For each frontend:
 
    ```bash
    TIPPR_ROLE=frontend
-   TIPPR_EXTERNAL_PROXY=172.16.1.1   # the load balancer, if it does TLS
+   TIPPR_EXTERNAL_PROXY=10.0.0.1     # the load balancer, if it does TLS
    ```
 
    The domain, the backend's address and everything shared come from
