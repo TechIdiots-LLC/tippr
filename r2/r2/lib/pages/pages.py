@@ -3995,8 +3995,9 @@ class AdminUsers(Templated):
 class AdminUser(Templated):
     """One account, as admins see it (r2.lib.user_admin)."""
     def __init__(self, account):
-        from r2.lib import support, user_admin
+        from r2.lib import admin_help, llm, support, user_admin
         self.account = account
+        self.llm_help_on = llm.enabled(admin_help.TASK)
         self.status = user_admin.status(account)
         self.internal_status, self.internal_note = \
             user_admin.internal_status(account)
@@ -4069,8 +4070,9 @@ class AdminVaults(Templated):
 class AdminVault(Templated):
     """One vault, as admins see it (r2.lib.vault_admin)."""
     def __init__(self, vault):
-        from r2.lib import vault_admin
+        from r2.lib import admin_help, llm, vault_admin
         self.vault = vault
+        self.llm_help_on = llm.enabled(admin_help.TASK)
         self.status = vault_admin.status(vault)
         self.is_default = "default" in self.status
         self.is_featured = "featured" in self.status

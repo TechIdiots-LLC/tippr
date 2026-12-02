@@ -56,9 +56,10 @@ TASKS = {
     "vault_fit": N_("off-topic posts: a note to moderators, another vault for the poster"),
     "modmail": N_("draft replies to moderator mail"),
     "digest": N_("digests: daily for admins, weekly for moderators with something waiting"),
+    "admin_help": N_("admin help: sum up an account, draft a vault's description"),
 }
 TASK_ORDER = ["feed_vaults", "same_story", "feed_review", "spam", "reports",
-              "vault_fit", "modmail", "support", "digest"]
+              "vault_fit", "modmail", "support", "digest", "admin_help"]
 # the tasks set here to only advise or to act (feeds choose their own)
 TASK_MODES = {
     "spam": ("advise", "act"),
@@ -99,6 +100,8 @@ OUTCOMES = {
     "modmail_drafted": N_("draft shown to the moderators"),
     # digest (r2.lib.digest)
     "digest_sent": N_("digest sent"),
+    # admin_help (r2.lib.admin_help)
+    "shown": N_("shown on the admin page"),
 }
 
 # Ollama's "think": "" leaves it to the model; gpt-oss takes low, medium
