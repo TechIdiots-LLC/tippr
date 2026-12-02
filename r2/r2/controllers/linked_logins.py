@@ -44,6 +44,14 @@ def _message(text, link=None, link_text=None):
                       content=PaymentStatus(text, link, link_text)).render()
 
 
+def _login_event(account, error=None):
+    """A sign-in here (a linked account, a passkey, the code after the
+    password) for /traffic's counts, as the password form's are
+    (r2.controllers.login.handle_login)."""
+    g.events.login_event("login_attempt", error_msg=error,
+                         user_name=account.name, request=request, context=c)
+
+
 class LinkedLoginsController(TipprController):
     def pre(self):
         TipprController.pre(self)
@@ -186,6 +194,7 @@ class LinkedLoginsController(TipprController):
         c.user = account
         c.user_is_loggedin = True
         self.login(account, rem=rem)
+        _login_event(account)
         if provider:
             linked_logins.touch(provider, subject)
             g.log.info("linked logins: %s signed in with %s", account.name,
@@ -355,6 +364,7 @@ class LinkedLoginsController(TipprController):
         c.user = account
         c.user_is_loggedin = True
         self.login(account, rem=rem)
+        _login_event(account)
         # the passkey checked the person just now: preferences, security
         # opens without another code for a while
         session = c.cookies.get(g.login_cookie)
@@ -377,6 +387,7 @@ class LinkedLoginsController(TipprController):
                               "again."), "/login", _("log in"))
         account = Account._byID(held["account_id"], data=True)
         if not two_factor.check_code(account, otp):
+            _login_event(account, "WRONG_OTP")
             linked_logins.pending_failed(token, held)
             if not linked_logins.pending(token):
                 return _message(_("Too many wrong codes. Please start "

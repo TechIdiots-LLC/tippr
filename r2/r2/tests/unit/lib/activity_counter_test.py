@@ -44,6 +44,15 @@ class TestCountEvent(TipprTestCase):
         self.assertEqual(self.event("login_event", "login_attempt", "bad thing!")[1],
                          ("failed_login:BAD_THING_", None))
 
+    def test_the_monitor_isnt_counted(self):
+        from types import SimpleNamespace
+        monitor = SimpleNamespace(POST={"user": ac.MONITOR_USER})
+        self.assertEqual(self.event("login_event", "login_attempt", "WRONG_PASSWORD",
+                                    request=monitor), [])
+        someone = SimpleNamespace(POST={"user": "someone"})
+        self.assertEqual(self.event("login_event", "login_attempt", None, request=someone),
+                         [("logins", None)])
+
     def test_new_visitor(self):
         self.assertEqual(self.event("loid_event", MagicMock(), "create_loid"),
                          [("new_visitors", None)])
