@@ -157,7 +157,7 @@ class FakeSorter:
 
     def choose(self, feed, own, item):
         self.asked.append(item["title"])
-        return SimpleNamespace(vault=self.picks.get(item["title"], own), mark_nsfw=False,
+        return SimpleNamespace(vault=self.picks.get(item["title"], own), mark_nsfw=False, retry=False,
                                finish=lambda *a, **kw: None)
 
 
@@ -232,3 +232,38 @@ class TestCheckFeeds(TipprTestCase):
             titles[1].add("a")
             self.assertEqual(titles[1], {"a"})
         recent.assert_called_once_with(1)
+
+
+class TestRetry(TipprTestCase):
+    """An item the model couldn't be asked about waits for the next check, SORT_TRIES times."""
+    VAULT = SimpleNamespace(_id=1, name="news")
+
+    def check(self, tries):
+        item = dict(key="k", url="https://a.example/", feed_url="https://a.example/",
+                    title="Story", tries=tries)
+        sorter = SimpleNamespace(wants=lambda f: True, others=lambda f, v: [],
+                                 choose=lambda f, v, i: decision)
+        decision = SimpleNamespace(vault=self.VAULT, mark_nsfw=False, retry=True, outcomes=[])
+        decision.finish = lambda outcome=None, link=None: decision.outcomes.append(outcome)
+        with patch.object(feeds, "_collect", return_value=(self.VAULT, None, [item], "T")), \
+                patch.object(feeds, "_post", return_value=SimpleNamespace(_id=5)) as post, \
+                patch.object(feeds, "_mark_seen") as seen, \
+                patch.object(feeds, "_mark_waiting") as waiting, \
+                patch.object(feeds, "update"), \
+                patch.object(feeds, "_posted_in", return_value=set()), \
+                patch.object(feeds, "_recent_titles", return_value=set()), \
+                patch("r2.lib.feed_sorting.Sorter", return_value=sorter):
+            feeds.check_feeds([dict(id=1, posted=0)])
+        return post.called, seen.called, waiting.call_args, decision.outcomes
+
+    def test_waits_then_goes_to_the_feeds_vault(self):
+        posted, seen, waiting, outcomes = self.check(0)
+        self.assertEqual((posted, seen, waiting[0][2], outcomes), (False, False, 1, ["retry"]))
+        posted, seen, waiting, outcomes = self.check(feeds.SORT_TRIES - 1)
+        self.assertEqual((posted, seen, waiting, outcomes), (True, True, None, [None]))
+
+    def test_a_waiting_item_isnt_seen_and_keeps_its_tries(self):
+        conn = SimpleNamespace(execute=lambda q: [("a", "https://a.example/", False, 0),
+                                                  ("b", "https://b.example/", True, 2)])
+        keys, urls, waiting = feeds._seen_keys(conn, 1)
+        self.assertEqual((keys, urls, waiting), ({"a"}, {"https://a.example/"}, {"b": 2}))

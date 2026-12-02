@@ -106,6 +106,12 @@ feed_items = sa.Table(
     # copy of the story on a later run is caught (_recent_titles)
     sa.Column("vault_id", sa.BigInteger, nullable=True),
     sa.Column("title", sa.String, nullable=True),
+    # waiting: the model couldn't be asked about it, so it isn't seen yet
+    # and is tried again at the next check; tries: how many times it failed
+    sa.Column("waiting", sa.Boolean, nullable=False, default=False,
+              server_default=sa.false()),
+    sa.Column("tries", sa.Integer, nullable=False, default=0,
+              server_default="0"),
 )
 
 # reports on the posts a feed made, by reason: which feeds get reported,
@@ -170,6 +176,11 @@ def _add_new_columns():
                                  "EXISTS vault_id bigint"))
             conn.execute(sa.text("ALTER TABLE feed_items ADD COLUMN IF NOT "
                                  "EXISTS title varchar"))
+            conn.execute(sa.text("ALTER TABLE feed_items ADD COLUMN IF NOT "
+                                 "EXISTS waiting boolean NOT NULL DEFAULT "
+                                 "false"))
+            conn.execute(sa.text("ALTER TABLE feed_items ADD COLUMN IF NOT "
+                                 "EXISTS tries integer NOT NULL DEFAULT 0"))
             conn.execute(sa.text("CREATE INDEX IF NOT EXISTS "
                                  "idx_vault_seen_feed_items ON feed_items "
                                  "(vault_id, seen)"))
@@ -451,14 +462,20 @@ def posted_link_ids(feed_id):
 
 
 def _seen_keys(conn, feed_id):
-    rows = conn.execute(sa.select(feed_items.c.item_key, feed_items.c.url)
+    """(the keys and addresses of the items seen, {key: tries} of the items
+    waiting to be tried again)."""
+    rows = conn.execute(sa.select(feed_items.c.item_key, feed_items.c.url,
+                                  feed_items.c.waiting, feed_items.c.tries)
                         .where(feed_items.c.feed_id == feed_id))
-    keys, urls = set(), set()
-    for key, url in rows:
+    keys, urls, waiting = set(), set(), {}
+    for key, url, wait, tries in rows:
+        if wait:
+            waiting[key] = tries
+            continue
         keys.add(key)
         if url:
             urls.add(url)
-    return keys, urls
+    return keys, urls, waiting
 
 
 def _post(feed, vault, account, item, nsfw=False):
@@ -483,14 +500,34 @@ def _post(feed, vault, account, item, nsfw=False):
     return link
 
 
+def _save_item(feed_id, item, **values):
+    """Write the item's row: a new one, or over the one it has from waiting."""
+    values.update(url=item["url"], seen=_now())
+    insert = postgresql.insert(feed_items).values(
+        dict(dict(waiting=False, tries=0), feed_id=feed_id,
+             item_key=item["key"], **values))
+    with ENGINE.begin() as conn:
+        conn.execute(insert.on_conflict_do_update(
+            index_elements=[feed_items.c.feed_id, feed_items.c.item_key],
+            set_=values))
+
+
 def _mark_seen(feed_id, item, link=None):
     """Record the item as seen, and if it was posted, the post."""
-    with ENGINE.begin() as conn:
-        conn.execute(feed_items.insert().values(
-            feed_id=feed_id, item_key=item["key"], url=item["url"],
-            link_id=link._id if link else None, seen=_now(),
-            vault_id=link.vault_id if link else None,
-            title=_normal_title(item["title"])[:300] if link else None))
+    _save_item(feed_id, item, waiting=False,
+               link_id=link._id if link else None,
+               vault_id=link.vault_id if link else None,
+               title=_normal_title(item["title"])[:300] if link else None)
+
+
+# times the model is asked about an item, a check apart, before it goes to
+# the feed's vault without an answer
+SORT_TRIES = 3
+
+
+def _mark_waiting(feed_id, item, tries):
+    """Leave the item to be tried again at the next check."""
+    _save_item(feed_id, item, waiting=True, tries=tries)
 
 
 # a story posted to a vault in the last days isn't posted there again from
@@ -529,12 +566,13 @@ def _collect(feed):
     if account._deleted or account._banned:
         raise FeedError("the posting account is deleted or suspended")
     with ENGINE.connect() as conn:
-        keys, urls = _seen_keys(conn, feed["id"])
-    first_fetch = not keys
+        keys, urls, waiting = _seen_keys(conn, feed["id"])
+    first_fetch = not keys and not waiting
     new = []
     for item in items:
         if (item["key"] not in keys and item["url"] not in urls
                 and item["feed_url"] not in urls):
+            item["tries"] = waiting.get(item["key"], 0)
             new.append(item)
             keys.add(item["key"])       # a feed that repeats an item
             urls.add(item["url"])
@@ -640,6 +678,13 @@ def check_feeds(feed_list):
                 decision = sorter.choose(
                     dict(feed, feed_title=titles.get(feed["id"]) or
                          feed.get("feed_title")), vault, item)
+                # (no answer: the next check asks again, and the last try
+                # goes to the feed's vault, as with no model)
+                tries = item.get("tries", 0) + 1
+                if decision.retry and tries < SORT_TRIES:
+                    _mark_waiting(feed["id"], item, tries)
+                    decision.finish("retry")
+                    continue
             target = decision.vault if decision else vault
             if target is None:
                 _mark_seen(feed["id"], item)

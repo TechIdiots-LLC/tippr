@@ -131,8 +131,12 @@ and site, and answers with one of the vaults or "none". The feed can:
   the feed says so.
 
 A vault that doesn't accept the feed's AI label is never picked (the item
-stays in the feed's vault). If the server doesn't answer, the item goes to
-the feed's vault, and the rest of that run doesn't ask again. Good vault
+stays in the feed's vault). If the server doesn't answer, or answers with
+something tippr can't read, the item waits for the feed's next check and is
+asked about again ("asked again at the next check" on /admin/llm); after 3
+tries (`SORT_TRIES`) it goes to the feed's vault, as if there were no model.
+A server that doesn't answer at all isn't asked again for the rest of the
+run, so that run's other items wait too. Good vault
 descriptions make the difference: they're what the model sorts by, and a
 description can claim items across topics ("a deal on a gadget or a pan goes
 here, not in that topic's vault"), which the model follows over the feed's

@@ -179,9 +179,11 @@ class TestSorter(TipprTestCase):
             first = sorter.choose(feed(sort_mode="act"), TECH, ITEM)
             second = sorter.choose(feed(sort_mode="act"), TECH, ITEM)
         self.assertEqual(ask.call_count, 1)
-        self.assertEqual((first.vault, first.outcome, first.call_id),
-                         (TECH, "error", 3))
-        self.assertEqual((second.vault, second.outcome), (TECH, None))
+        self.assertEqual((first.vault, first.outcome, first.call_id, first.retry),
+                         (TECH, "error", 3, True))
+        # (the rest of the run waits for the next check too, without a call)
+        self.assertEqual((second.vault, second.outcome, second.call_id, second.retry),
+                         (TECH, "error", None, True))
 
     def test_bad_answer_asks_again_next_time(self):
         sorter = self.sorter()
