@@ -42,9 +42,8 @@ Note: many admin endpoints require elevated flags (`VAdmin`, `VEmployee`) — en
 - `/admin/support` — the support queue: messages to the admins (the contact page) become tickets with a category, status and assignee; `/admin/support/staff` grants employees categories to read or answer. With the support task on /admin/llm, a language model leaves a note on new tickets (and on "ask the model"): the category, a summary and a draft reply.
 - `/traffic` and related routes — promoted link and traffic analytics (sitewide, language, advert traffic pages). Requires `VEmployee()`.
 - `/about/log` — moderation/audit log pages.
-- `/health` — JSON versions and service info.
-- `/health/caches` — memcache health check.
-- `/health/ads` — ad subsystem health.
+- `/health` — for load balancers and monitors: `{"status": "ok"}` (503 while the server is quiesced), and the code versions to requests from the server itself or a private network (the proxy, a load balancer; `r2/r2/controllers/health.py`).
+- `/health/caches`, `/health/ads` — memcached and the ad system, from the server or a private network only (404 from anywhere else).
 
 ## Admin notes (per system)
 - UI: admin notes sidebar rendered via `AdminNotesSidebar` (used on profile and admin pages).

@@ -6,6 +6,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **The health pages don't describe the servers to the internet.** /health answered anyone with the code versions, and /health/caches with the memcached addresses and their connection errors. From outside the server and its private network, /health now just says it's up (load balancers' checks still work), and /health/caches and /health/ads aren't there.
 
 ## 0.37.1
 ### ✨ Features and improvements
