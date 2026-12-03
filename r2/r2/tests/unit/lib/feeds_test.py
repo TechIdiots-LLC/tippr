@@ -197,6 +197,7 @@ class TestCheckFeeds(TipprTestCase):
                              side_effect=lambda item: (posted_in or {}).get(item["url"], set())), \
                 patch.object(feeds, "_recent_titles",
                              side_effect=lambda v: set((recent or {}).get(v, ()))), \
+                patch.object(feeds, "_free_copy", return_value=None), \
                 patch("r2.lib.feed_sorting.Sorter", return_value=sorter):
             feeds.check_feeds([f for f, _, _ in batches])
         self.updates = update.call_args_list

@@ -94,6 +94,10 @@ feeds = sa.Table(
     sa.Column("ai_note", sa.Text, nullable=True),
     # when "check now" was clicked: the next tippr-job-feeds run checks it
     sa.Column("check_asked", sa.DateTime(timezone=True), nullable=True),
+    # the source's articles are behind a paywall: posts get a (paywall) tag,
+    # and a free copy of the same story replaces them (_free_copy)
+    sa.Column("paywall", sa.Boolean, nullable=False, default=False,
+              server_default=sa.false()),
 )
 
 feed_items = sa.Table(
@@ -172,6 +176,9 @@ def _add_new_columns():
                                          "varchar" % name))
             conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN IF NOT "
                                  "EXISTS check_asked timestamptz"))
+            conn.execute(sa.text("ALTER TABLE feeds ADD COLUMN IF NOT "
+                                 "EXISTS paywall boolean NOT NULL DEFAULT "
+                                 "false"))
             # (which feed a reported post came from: count_report)
             conn.execute(sa.text("CREATE INDEX IF NOT EXISTS "
                                  "idx_link_id_feed_items ON feed_items "
@@ -425,7 +432,7 @@ def get_feed(feed_id):
 def add(url, vault, account, interval_minutes=DEFAULT_INTERVAL_MINUTES,
         title_prefix=None, over_18=False, ai_content=None, enabled=True,
         sort_vaults=None, sort_mode=None, sort_none=None, nsfw_check=None,
-        ai_note=None):
+        ai_note=None, paywall=False):
     interval = max(MIN_INTERVAL_MINUTES, int(interval_minutes or
                                              DEFAULT_INTERVAL_MINUTES))
     with ENGINE.begin() as conn:
@@ -436,7 +443,7 @@ def add(url, vault, account, interval_minutes=DEFAULT_INTERVAL_MINUTES,
             over_18=bool(over_18), ai_content=ai_content or None,
             sort_vaults=sort_vaults or None, sort_mode=sort_mode or None,
             sort_none=sort_none or None, nsfw_check=nsfw_check or None,
-            ai_note=(ai_note or "").strip() or None,
+            ai_note=(ai_note or "").strip() or None, paywall=bool(paywall),
             created=_now(), posted=0))
         return result.inserted_primary_key[0]
 
@@ -493,8 +500,16 @@ def _post(feed, vault, account, item, nsfw=False):
                         author=account, vault=vault, ip="0.0.0.0",
                         sendreplies=False,
                         ai_content=feed.get("ai_content") or None)
+    changed = False
     if (feed.get("over_18") or nsfw) and not link.over_18:
         link.over_18 = True
+        changed = True
+    if feed.get("paywall"):
+        # (shown as a (paywall) tag; the scraper also sets it for a page
+        # that says it's paywalled: r2.lib.media)
+        link.paywall = True
+        changed = True
+    if changed:
         link._commit()
     queries.new_link(link)
     try:
@@ -678,11 +693,26 @@ def check_feeds(feed_list):
             # (a duplicate in any vault the model could pick is one whichever
             # it picks, so it isn't asked)
             places = [vault] + (sorter.others(feed, vault) if sorting else [])
-            if _duplicate(item, places, vault_titles) or same_stories.same(
+            # (the same story, by its title or in other words, is skipped,
+            # unless it's a free copy of a paywalled post nobody has engaged
+            # with, which it replaces: _free_copy)
+            if _duplicate(item, places, vault_titles):
+                title = _normal_title(item["title"])
+                another_page = (
+                    any(title in vault_titles[v._id] for v in places) and
+                    not ({v._id for v in places} & _posted_in(item)))
+                if not (another_page and _free_copy(
+                        feed, account, item, title, places) == "replaced"):
+                    _mark_seen(feed["id"], item)
+                    continue
+            else:
+                same = same_stories.same(
                     feed, item, set().union(*(vault_titles[v._id]
-                                              for v in places))):
-                _mark_seen(feed["id"], item)
-                continue
+                                              for v in places)))
+                if same and _free_copy(feed, account, item, same,
+                                       places) != "replaced":
+                    _mark_seen(feed["id"], item)
+                    continue
             if sorting:
                 decision = sorter.choose(
                     dict(feed, feed_title=titles.get(feed["id"]) or
@@ -717,6 +747,65 @@ def check_feeds(feed_list):
                    posted=feed["posted"] + posted[feed["id"]],
                    feed_title=(titles[feed["id"]] or "")[:300])
     return posted
+
+
+def _posted_link(title, vault_ids):
+    """The id of the newest feed post with this normalised title in these
+    vaults (the one same_story matched), or None."""
+    with ENGINE.connect() as conn:
+        return conn.execute(
+            sa.select(feed_items.c.link_id)
+            .where(feed_items.c.title == title)
+            .where(feed_items.c.vault_id.in_(list(vault_ids)))
+            .where(feed_items.c.link_id.isnot(None))
+            .order_by(feed_items.c.seen.desc()).limit(1)).scalar()
+
+
+def _free_copy(feed, account, item, title, places):
+    """When a feed item that isn't paywalled is the same story as a
+    paywalled post (title, matched by r2.lib.same_story): the post is
+    deleted, as the post cleanup would (r2.lib.post_cleanup), if nobody has
+    voted, commented or reported, and "replaced" lets the item be posted;
+    otherwise the free link is left as a comment on it ("commented"). None
+    when there's nothing to do: the item is skipped as the same story."""
+    from r2.lib import post_cleanup
+    from r2.lib.db.thing import NotFound
+    from r2.models import Link, Vault
+    if feed.get("paywall"):
+        return None
+    link_id = _posted_link(title, [v._id for v in places])
+    if not link_id:
+        return None
+    try:
+        old = Link._byID(link_id, data=True)
+    except NotFound:
+        return None
+    if old._deleted or old._spam or not getattr(old, "paywall", False):
+        return None
+    vault = Vault._byID(old.vault_id, data=True)
+    if post_cleanup._fails(old, vault, post_cleanup.bot_ids(),
+                           "feeds") is None:
+        post_cleanup.clean_up([old])
+        g.log.info("feeds: %s replaces paywalled %s", item["url"],
+                   old._fullname)
+        return "replaced"
+    _comment_free_link(old, account, item)
+    return "commented"
+
+
+def _comment_free_link(link, account, item):
+    """The free copy's link, as the feed bot's comment on the paywalled
+    post people are already talking about."""
+    from r2.lib.db import queries
+    from r2.models import Comment
+    title = item["title"].replace("[", "").replace("]", "")[:300]
+    body = "Free to read: [%s](%s)" % (title, item["url"])
+    comment, inbox_rel = Comment._new(account, link, None, body, None)
+    comment.sendreplies = False
+    comment._commit()
+    queries.new_comment(comment, inbox_rel)
+    g.log.info("feeds: free link for %s left on paywalled %s", item["url"],
+               link._fullname)
 
 
 def check(feed):

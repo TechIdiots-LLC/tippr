@@ -83,6 +83,11 @@
             <option value="act" ${'selected' if feed and feed.get('nsfw_check') == 'act' else ''}>${_("a model marks the items it thinks are NSFW")}</option>
           </select>
           <br><small>${_("For a feed that's only sometimes NSFW, instead of marking every post. The model reads the item's title and summary, not its pictures.")}</small></td></tr>
+      <tr><th>${_("paywall")}</th>
+        <td><label><input type="checkbox" name="paywall"
+                   ${'checked' if feed and feed.get('paywall') else ''}>
+          ${_("its articles are behind a paywall")}</label>
+          <br><small>${_("Its posts get a (paywall) tag. When the same story arrives from a free source, it replaces this feed's post if nobody has voted or commented on it yet, or else the free link is left as a comment. Articles a page marks as paywalled get the tag too, from any source.")}</small></td></tr>
       <tr><th>${_("AI label")}</th>
         <td><select name="ai_content">
             <option value="">${_("not labelled")}</option>
@@ -200,7 +205,7 @@
         sort_ai_label=_("one of the other vaults to sort into doesn't accept this AI label"),
         bad_value=_("a value tippr doesn't know"))
       change_names = dict(
-        title_prefix=_("title prefix"), over_18=_("NSFW"),
+        title_prefix=_("title prefix"), over_18=_("NSFW"), paywall=_("paywall"),
         ai_content=_("AI label"), enabled=_("paused or resumed"),
         interval_minutes=_("interval"), bot=_("bot"),
         sort_vaults=_("sorting vaults"), sort_mode=_("sorting mode"),

@@ -63,7 +63,7 @@ class TestChecker(TipprTestCase):
 
     def test_same(self):
         result, finished, _, _ = self.ask({"reason": "both the rumour", "same": "1"})
-        self.assertEqual((result, finished), (True, ["same_story"]))
+        self.assertEqual((result, finished), ("iphone air 2 rumored battery life boost", ["same_story"]))
         self.assertEqual(self.schema["properties"]["same"]["enum"], ["1", "none"])
 
     def test_different(self):
@@ -97,8 +97,9 @@ class TestInTheFeedCheck(TipprTestCase):
     def test_the_same_story_isnt_posted(self):
         vault = SimpleNamespace(_id=1, name="news")
         new = item("Apple's iPhone Air 2 could get a battery boost")
+        title = "iphone air 2 rumored battery life boost"
         checker = SimpleNamespace(same=lambda feed, it, titles: (
-            "iphone air 2 rumored battery life boost" in titles))
+            title if title in titles else False))
         with patch.object(feeds, "_collect", return_value=(vault, None, [new], "T")), \
                 patch.object(feeds, "_post") as post, \
                 patch.object(feeds, "_mark_seen") as seen, patch.object(feeds, "update"), \
@@ -107,7 +108,8 @@ class TestInTheFeedCheck(TipprTestCase):
                              return_value={"iphone air 2 rumored battery life boost"}), \
                 patch("r2.lib.feed_sorting.Sorter", return_value=SimpleNamespace(
                     wants=lambda f: False, others=lambda f, v: [])), \
-                patch.object(same_story, "Checker", return_value=checker):
+                patch.object(same_story, "Checker", return_value=checker), \
+                patch.object(feeds, "_posted_link", return_value=None):
             feeds.check_feeds([dict(id=1, posted=0)])
         self.assertFalse(post.called)
         self.assertTrue(seen.called)

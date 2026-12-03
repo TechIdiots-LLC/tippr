@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **Free copies win over paywalled ones.** A feed can be marked paywalled (edit form, CSV `paywall` column), and pages that say they're paywalled are spotted when the thumbnail is made; those posts get a "(paywall)" tag. When a free source brings the same story as a paywalled feed post, it replaces that post if nobody has voted, commented or reported, and otherwise its link is left as a comment there.
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._

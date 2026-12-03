@@ -99,8 +99,8 @@ class TestCsv(TipprTestCase):
         e, = self.read("﻿vault,url,sort_mode\r\n/v/news,https://a.example/,act\r\n")
         self.assertEqual((e["vault"], e["sort_mode"]), ("news", "act"))
         self.assertEqual(e["missing"], {"prefix", "over_18", "ai_label",
-                                        "paused", "sort", "sort_none",
-                                        "nsfw_check", "ai_note"})
+                                        "paused", "paywall", "sort",
+                                        "sort_none", "nsfw_check", "ai_note"})
 
     def test_bad_values(self):
         for header, value in (("nsfw", "maybe"), ("sort_mode", "always"),

@@ -432,8 +432,10 @@ class Link(Thing, Printable):
     @staticmethod
     def wrapped_cache_key(wrapped, style):
         s = Printable.wrapped_cache_key(wrapped, style)
-        # the label can be changed after posting
+        # the label can be changed after posting, and the scraper can find
+        # the page paywalled (r2.lib.media)
         s.append(getattr(wrapped, "ai_content", None))
+        s.append(bool(getattr(wrapped, "paywall", False)))
         if wrapped.promoted is not None:
             s.extend([
                 getattr(wrapped, "promote_status", -1),
