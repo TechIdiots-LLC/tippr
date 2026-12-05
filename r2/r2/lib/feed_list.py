@@ -56,6 +56,8 @@ AI_RE = re.compile(r"(?:^|[\s|,;])ai[:=](%s)(?=$|[\s|,;])"
 BOT_RE = re.compile(r"(?:^|[\s|,;])bot[:=](\S+)", re.I)
 EVERY_RE = re.compile(r"(?:^|[\s|,;])every[:=](\d{1,6})(?=$|[\s|,;])", re.I)
 PAUSED_RE = re.compile(r"(?:^|[\s|,;])paused(?=$|[\s|,;])", re.I)
+# the source puts its articles behind a paywall (r2.lib.feeds)
+PAYWALL_RE = re.compile(r"(?:^|[\s|,;])paywall(?=$|[\s|,;])", re.I)
 # sorting with a language model (r2.lib.feed_sorting): sort:a+b
 SORT_RE = re.compile(r"(?:^|[\s|,;])sort[:=]([A-Za-z0-9_+]+)", re.I)
 SORT_MODE_RE = re.compile(
@@ -125,6 +127,7 @@ def read_lines(lines):
             bot=bot.group(1) if bot else None,
             every=int(every.group(1)) if every else None,
             paused=bool(PAUSED_RE.search(rest)),
+            paywall=bool(PAYWALL_RE.search(rest)),
             sort=[n for n in sort.group(1).split("+") if n] if sort else [],
             sort_mode=sort_mode.group(1).lower() if sort_mode else None,
             sort_none=sort_none.group(1).lower() if sort_none else None,
@@ -136,13 +139,14 @@ def read_lines(lines):
 
 CSV_COLUMNS = ("vault", "url", "title_prefix", "bot", "every", "nsfw",
                "ai_label", "paused", "sort_vaults", "sort_mode", "sort_none",
-               "nsfw_check", "ai_note")
+               "nsfw_check", "ai_note", "paywall")
 # in the export to read; an import ignores them
 INFO_COLUMNS = ("feed_title", "posted", "last_checked", "last_error")
 # an entry's setting: the column it's read from
 _SETTING_COLUMNS = {
     "prefix": "title_prefix", "over_18": "nsfw", "ai_label": "ai_label",
-    "paused": "paused", "sort": "sort_vaults", "sort_mode": "sort_mode",
+    "paused": "paused", "paywall": "paywall", "sort": "sort_vaults",
+    "sort_mode": "sort_mode",
     "sort_none": "sort_none", "nsfw_check": "nsfw_check",
     "ai_note": "ai_note"}
 CHOICES = {"ai_label": ai_content.LABELS, "sort_mode": ("advise", "act"),
@@ -171,7 +175,7 @@ def export(feeds):
             _yes_no(not feed["enabled"]), feed.get("sort_vaults") or "",
             feed.get("sort_mode") or "", feed.get("sort_none") or "",
             feed.get("nsfw_check") or "", _safe(feed.get("ai_note") or ""),
-            _safe(feed.get("feed_title") or ""), feed.get("posted") or 0,
+            _yes_no(feed.get("paywall")), _safe(feed.get("feed_title") or ""), feed.get("posted") or 0,
             checked.strftime("%Y-%m-%d %H:%M") if checked else "",
             _safe(feed.get("last_error") or "")])
     return out.getvalue()
@@ -206,7 +210,7 @@ def read_csv(text):
             vault=re.sub(r"^/?v/", "", row.get("vault", "")) or None,
             url=row.get("url") or None, bot=row.get("bot") or None,
             every=None, prefix=row.get("title_prefix") or None,
-            over_18=False, ai_label=None, paused=False,
+            over_18=False, ai_label=None, paused=False, paywall=False,
             sort=vault_names(row.get("sort_vaults")),
             sort_mode=None, sort_none=None, nsfw_check=None,
             ai_note=row.get("ai_note") or None,
@@ -217,7 +221,8 @@ def read_csv(text):
                 entry["every"] = int(row["every"])
             else:
                 entry["problem"] = ("bad_value", "every")
-        for setting, column in (("over_18", "nsfw"), ("paused", "paused")):
+        for setting, column in (("over_18", "nsfw"), ("paused", "paused"),
+                                ("paywall", "paywall")):
             value = row.get(column, "").lower()
             if value and value not in YES + NO:
                 entry["problem"] = ("bad_value", column)
@@ -242,6 +247,7 @@ def _fill(entry, feed):
         prefix=have.get("title_prefix"), over_18=bool(have.get("over_18")),
         ai_label=have.get("ai_content"),
         paused=bool(feed) and not have.get("enabled"),
+        paywall=bool(have.get("paywall")),
         sort=vault_names(have.get("sort_vaults")),
         sort_mode=have.get("sort_mode"), sort_none=have.get("sort_none"),
         nsfw_check=have.get("nsfw_check"), ai_note=have.get("ai_note"))
@@ -305,6 +311,8 @@ def _changes(feed, entry, prefix, interval, sorting):
         values["over_18"] = entry["over_18"]
     if (feed["ai_content"] or None) != entry["ai_label"]:
         values["ai_content"] = entry["ai_label"]
+    if bool(feed.get("paywall")) != bool(entry.get("paywall")):
+        values["paywall"] = bool(entry.get("paywall"))
     if bool(feed["enabled"]) == entry["paused"]:
         values["enabled"] = not entry["paused"]
     if interval and interval != feed["interval_minutes"]:
@@ -455,7 +463,8 @@ def apply(planned):
                       row["interval"] or feeds.DEFAULT_INTERVAL_MINUTES,
                       row["prefix"], over_18=row["over_18"],
                       ai_content=row["ai_label"],
-                      enabled=not row["paused"], **row["sorting"])
+                      enabled=not row["paused"],
+                      paywall=bool(row.get("paywall")), **row["sorting"])
         elif row["action"] == "change":
             values = dict(row["values"])
             if row["new_bot"]:

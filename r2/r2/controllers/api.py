@@ -5690,6 +5690,7 @@ class ApiController(TipprController):
         interval=VInt("interval", min=1, max=10080),
         title_prefix=VLength("title_prefix", max_length=40, empty_error=None),
         over_18=VBoolean("over_18"),
+        paywall=VBoolean("paywall"),
         # "" leaves the posts unlabelled
         ai_label=VOneOf("ai_content", (None, "") + ai_content.LABELS),
         # on delete: which of its posts go too (post_cleanup.REMOVE_CHOICES;
@@ -5705,7 +5706,7 @@ class ApiController(TipprController):
     def POST_admin_feed(self, form, jquery, do, feed_id, url, vault_name,
                         bot_name, interval, title_prefix, over_18, ai_label,
                         posts, sort_vaults, sort_mode, sort_none, nsfw_check,
-                        ai_note):
+                        ai_note, paywall):
         """Add, edit, check now, enable, disable or delete a feed
         (/admin/feeds, r2.lib.feeds), on delete with its posts or the ones
         nobody voted on or commented on."""
@@ -5771,7 +5772,8 @@ class ApiController(TipprController):
                 return
             if do == "add":
                 feeds.add(url, vault, account, interval, title_prefix,
-                          over_18=over_18, ai_content=ai_label, **sorting)
+                          over_18=over_18, ai_content=ai_label,
+                          paywall=bool(paywall), **sorting)
             else:
                 if not feeds.get_feed(feed_id):
                     form.set_text(".status", _("no such feed"))
@@ -5783,7 +5785,7 @@ class ApiController(TipprController):
                                                   feeds.DEFAULT_INTERVAL_MINUTES),
                              title_prefix=(title_prefix or "").strip() or None,
                              over_18=bool(over_18), ai_content=ai_label or None,
-                             **sorting)
+                             paywall=bool(paywall), **sorting)
             g.log.info("admin_feed: %s %s %s -> /v/%s as %s", c.user.name, do,
                        url, vault.name, account.name)
             form.refresh()

@@ -124,8 +124,8 @@ class Checker:
         self.asked = 0
 
     def same(self, feed, item, titles):
-        """Whether the item is the same story as one of titles (the
-        normalised titles posted to its vaults lately)."""
+        """The one of titles (the normalised titles posted to its vaults
+        lately) the item is the same story as, or False."""
         if self.on is False or self.asked >= MAX_PER_RUN:
             return False
         found = candidates(item["title"], titles)
@@ -152,6 +152,6 @@ class Checker:
         if same.isdigit() and 1 <= int(same) <= len(found):
             llm.finish(call_id, "same_story",
                        note="%s (%s)" % (reason, found[int(same) - 1]))
-            return True
+            return found[int(same) - 1]
         llm.finish(call_id, "different", note=reason)
         return False

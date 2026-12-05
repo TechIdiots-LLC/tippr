@@ -82,6 +82,18 @@ isn't posted if it says one is the same story (`r2/lib/same_story.py`).
 Titles that share little are never sent, a run asks at most 20 times, and a
 failed call posts the item.
 
+A feed whose source is paywalled can say so ("paywall" on its edit form, the
+CSV's `paywall` column, `paywall` on a line): its posts get a "(paywall)" tag
+after the title. So does any post whose page says it's paywalled, which the
+scraper reads when it makes the thumbnail (schema.org's
+`"isAccessibleForFree": false`, or `article:content_tier` "locked";
+`r2/lib/media.py`). When a feed that isn't paywalled brings the same story,
+by the same title from another page or in other words, as a paywalled feed
+post: that post is deleted, as the post cleanup would, if nobody has voted,
+commented or reported, and the free copy is posted instead; otherwise the
+free copy's link is left as the feed bot's comment on it
+(`feeds._free_copy`).
+
 On /admin/feeds, feeds are listed newest first; search them, filter them
 by vault, bot or status (active, paused, with errors, never checked), sort
 by any column, and edit one in place. Changing a feed's vault sends its new

@@ -438,6 +438,54 @@ def _get_scrape_url(link):
     return second_choice
 
 
+# pages the scraper found paywalled (page_is_paywalled), by address, for
+# _set_media to mark the post with; emptied as they're used
+_PAYWALLED = {}
+_MAX_PAYWALLED = 1000
+
+
+def page_is_paywalled(soup):
+    """Whether an article page says it's behind a paywall: schema.org's
+    "isAccessibleForFree": false in its JSON-LD (what news sites give
+    search engines), or Open Graph's article:content_tier "locked"."""
+    tier = (soup.find("meta", property="article:content_tier") or
+            soup.find("meta", attrs={"name": "article:content_tier"}))
+    if tier and (tier.get("content") or "").strip().lower() == "locked":
+        return True
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or "")
+        except ValueError:
+            continue
+        if _not_free(data):
+            return True
+    return False
+
+
+def _not_free(data, depth=0):
+    if depth > 6:
+        return False
+    if isinstance(data, list):
+        return any(_not_free(d, depth + 1) for d in data)
+    if isinstance(data, dict):
+        value = data.get("isAccessibleForFree")
+        if value is False or str(value).strip().lower() == "false":
+            return True
+        return any(_not_free(v, depth + 1) for v in data.values()
+                   if isinstance(v, (dict, list)))
+    return False
+
+
+def _note_paywall(url, soup):
+    try:
+        paywalled = page_is_paywalled(soup)
+    except Exception:
+        return
+    if len(_PAYWALLED) >= _MAX_PAYWALLED:
+        _PAYWALLED.clear()
+    _PAYWALLED[url] = paywalled
+
+
 def _set_media(link, force=False, **kwargs):
     vault = link.vault_slow
     
@@ -465,6 +513,13 @@ def _set_media(link, force=False, **kwargs):
     youtube_scraper = feature.is_enabled("youtube_scraper", vault=vault.name)
     media = _scrape_media(scrape_url, force=force,
                           use_youtube_scraper=youtube_scraper, **kwargs)
+
+    # (a (paywall) tag on the post, and a free copy of the story may replace
+    # it: r2.lib.feeds)
+    if _PAYWALLED.pop(scrape_url, False) and not link.is_self and not getattr(
+            link, "paywall", False):
+        link.paywall = True
+        link._commit()
 
     if media and not link.promoted:
         # While we want to add preview images to self posts for the new apps,
@@ -733,6 +788,7 @@ class _ThumbnailOnlyScraper(Scraper):
 
         if content_type and "html" in content_type and content:
             soup = BeautifulSoup(content, 'html.parser')
+            _note_paywall(self.url, soup)
         else:
             return None, None
 

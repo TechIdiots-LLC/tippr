@@ -121,6 +121,10 @@
       <%call expr="flair()" />
     %endif
     ${self.ai_label()}
+    ## the source paywalls it (r2.lib.feeds, r2.lib.media)
+    %if getattr(thing, "paywall", False):
+      &#32;<span class="paywall-tag" title="${_('the article is behind a paywall')}">(${_("paywall")})</span>
+    %endif
     ${self.approval_checkmark()}
     &#32;
 
