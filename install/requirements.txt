@@ -33,7 +33,7 @@ gevent==26.9.0
 gevent-websocket==0.10.1
 googleapis-common-protos==1.76.0
 greenlet==3.5.6
-grpcio==1.85.4
+grpcio==1.86.0
 gunicorn==27.0.1
 httpagentparser==1.9.9
 idna==3.21
