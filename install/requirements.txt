@@ -20,7 +20,7 @@ cffi==2.1.1
 chardet==7.7.0
 charset-normalizer==3.5.3
 click==8.5.1
-coverage==7.17.5
+coverage==7.18.0
 cramjam==2.14.0
 cryptography==50.0.2
 Cython==3.3.2
