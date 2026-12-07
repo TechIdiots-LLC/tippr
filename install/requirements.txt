@@ -22,7 +22,7 @@ charset-normalizer==3.5.3
 click==8.5.1
 coverage==7.18.0
 cramjam==2.14.0
-cryptography==50.0.2
+cryptography==51.0.1
 Cython==3.3.2
 Deprecated==3.0.1
 emoji==2.16.0
