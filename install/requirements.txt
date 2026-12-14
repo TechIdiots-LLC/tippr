@@ -92,7 +92,7 @@ pytz==2026.6
 PyYAML==6.0.4
 raven==6.10.0
 redis==8.2.0
-regex==2026.11.25
+regex==2026.12.10
 repoze-lru==0.8
 requests==2.34.2
 Routes==2.5.1
