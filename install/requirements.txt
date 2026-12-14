@@ -81,7 +81,7 @@ pycparser==3.12
 pycryptodome==4.7.0
 Pygments==2.21.0
 pylibmc==1.8.0
-pyOpenSSL==26.4.0
+pyOpenSSL==26.5.1
 pyparsing==3.3.3
 pyrate-limiter==4.6.0
 pytest==9.2.0
