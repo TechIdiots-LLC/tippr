@@ -14,6 +14,7 @@
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
 - **Sponsored posts show in listings again.** Since the vault rename, listings asked for a sponsored post with a parameter the server no longer read (`srnames`, now `vaultnames`), so none was ever shown.
+- **Explore learns from "dismiss" and clicks again.** The same rename left the Explore page sending `srnames` to /api/recommend/feedback, which reads `vaultnames`, so dismissing a recommended vault or clicking one was ignored and recommendations never learned from either.
 
 ## 0.39.0
 ### ✨ Features and improvements

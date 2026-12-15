@@ -147,7 +147,7 @@ r.recommend.ExploreItem = Backbone.View.extend({
             type: 'POST',
             url: '/api/recommend/feedback',
             data: { type: 'dis',
-                    srnames: vault_name,
+                    vaultnames: vault_name,
                     src: src,
                     page: 'explore' }
         })
@@ -163,7 +163,7 @@ r.recommend.ExploreItem = Backbone.View.extend({
             type: 'POST',
             url: '/api/recommend/feedback',
             data: { type: 'clk',
-                    srnames: vault_name,
+                    vaultnames: vault_name,
                     src: src,
                     page: 'explore' }
         })
