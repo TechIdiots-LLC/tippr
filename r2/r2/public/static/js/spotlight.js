@@ -166,7 +166,8 @@
         url: '/api/request_promo',
         timeout: 1000,
         data: {
-          srnames: this.srnames,
+          // (POST_request_promo's parameter)
+          vaultnames: this.srnames,
           r: r.config.post_site,
           loid: this.loid,
           is_refresh: options.refresh,

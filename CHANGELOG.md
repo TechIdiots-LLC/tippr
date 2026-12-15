@@ -11,6 +11,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **Sponsored posts show in listings again.** Since the vault rename, listings asked for a sponsored post with a parameter the server no longer read (`srnames`, now `vaultnames`), so none was ever shown.
 
 ## 0.39.0
 ### ✨ Features and improvements
