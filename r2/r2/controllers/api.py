@@ -1929,6 +1929,8 @@ class ApiController(TipprController):
             if not is_author:
                 g.log.info("%s set the AI label of %s to %s",
                            c.user.name, link._fullname, label)
+                ModAction.create(vault, c.user, 'setailabel', target=link,
+                                 details=label)
 
         form.set_text(".status", _("saved"))
         jquery.refresh()

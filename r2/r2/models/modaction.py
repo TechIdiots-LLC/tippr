@@ -66,7 +66,7 @@ class ModAction(tdb_cassandra.UuidThing):
                'ignorereports', 'unignorereports', 'setpermissions',
                'setsuggestedsort', 'sticky', 'unsticky', 'setcontestmode',
                'unsetcontestmode', 'lock', 'unlock', 'muteuser', 'unmuteuser',
-               'createrule', 'editrule', 'deleterule')
+               'createrule', 'editrule', 'deleterule', 'setailabel')
 
     _menu = {'banuser': _('ban user'),
              'unbanuser': _('unban user'),
@@ -107,6 +107,7 @@ class ModAction(tdb_cassandra.UuidThing):
              'createrule': _('create rule'),
              'editrule': _('edit rule'),
              'deleterule': _('delete rule'),
+             'setailabel': _('set AI label'),
             }
 
     _text = {'banuser': _('banned'),
@@ -148,6 +149,7 @@ class ModAction(tdb_cassandra.UuidThing):
              'createrule': _('created rule'),
              'editrule': _('edited rule'),
              'deleterule': _('deleted rule'),
+             'setailabel': _('set the AI label of'),
             }
 
     _details_text = {# approve comment/link
