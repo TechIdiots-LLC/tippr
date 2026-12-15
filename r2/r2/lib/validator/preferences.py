@@ -27,7 +27,7 @@ from pylons import app_globals as g
 from pylons import tmpl_context as c
 
 from r2.config import feature
-from r2.lib import ai_content
+from r2.lib import ai_content, default_sort
 from r2.lib.errors import errors
 from r2.lib.menus import CommentSortMenu
 from r2.lib import listing_filters
@@ -87,6 +87,8 @@ PREFS_VALIDATORS = dict(
     pref_default_comment_sort=VOneOf('default_comment_sort',
                                      CommentSortMenu.visible_options()),
     pref_ignore_suggested_sort=VBoolean("ignore_suggested_sort"),
+    pref_default_listing_sort=VOneOf("default_listing_sort",
+                                     ("",) + default_sort.SORTS, default=""),
     pref_show_stylesheets=VBoolean('show_stylesheets'),
     pref_show_flair=VBoolean('show_flair'),
     pref_show_link_flair=VBoolean('show_link_flair'),

@@ -154,6 +154,9 @@ class Account(Thing):
                      pref_collapse_left_bar=False,
                      pref_public_server_seconds=False,
                      pref_ignore_suggested_sort=False,
+                     # what listings' own addresses show (r2.lib.default_sort);
+                     # "": the vault's or the site's
+                     pref_default_listing_sort="",
                      pref_beta=False,
                      pref_legacy_search=False,
                      mobile_compress = False,

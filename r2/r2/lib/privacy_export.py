@@ -139,6 +139,7 @@ class UserDataExporter:
                 'pref_min_comment_score', 'pref_num_comments', 'pref_numsites',
                 'pref_compress', 'pref_domain_details', 'pref_newwindow',
                 'pref_media', 'pref_media_preview', 'pref_default_comment_sort',
+                'pref_default_listing_sort',
                 'pref_highlight_new_comments', 'pref_live_comments',
                 'pref_analytics_consent',
                 'pref_show_trending', 'pref_show_multis',

@@ -267,6 +267,9 @@ class Vault(Thing, Printable, BaseSite):
         # members can only upvote here (the down arrows are hidden and
         # /api/vote refuses dir=-1); votes cast before stay
         downvotes_disabled=False,
+        # what the vault's own address shows (r2.lib.default_sort):
+        # hot, new, rising or top; None for the site's default
+        default_listing_sort=None,
         collapse_deleted_comments=False,
         # new comments appear on open threads (r2.lib.live_comments), when
         # the site has them on
