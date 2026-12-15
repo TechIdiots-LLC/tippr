@@ -795,6 +795,12 @@ ul.flat-vert {text-align: left;}
     overflow: hidden;
 }
 
+// the vault turned downvotes off: no down arrow, but a downvote cast
+// before (downmod) still shows, to take back (voting.js)
+.midcol.no-downvotes .arrow.down {
+    visibility: hidden;
+}
+
 body > .content .link.compressed .midcol {
     width: 15px;
     margin-right: 5px;

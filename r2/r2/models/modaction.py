@@ -175,6 +175,7 @@ class ModAction(tdb_cassandra.UuidThing):
                      'public_traffic': _('toggle public traffic stats page'),
                      'collapse_deleted_comments': _('toggle collapse deleted/removed comments'),
                      'live_comments': _('toggle live comments'),
+                     'downvotes_disabled': _('toggle downvotes off'),
                      'exclude_banned_modqueue': _('toggle exclude banned users\' posts from modqueue'),
                      'domain': _('domain'),
                      'show_cname_sidebar': _('toggle show sidebar from cname'),

@@ -217,7 +217,8 @@
 </%def>
 
 <%def name="midcol(display=True, cls = '')">
-    <div class="midcol ${cls}"
+    ## no-downvotes: the vault turned them off (voting.js, tippr.less)
+    <div class="midcol ${cls} ${'no-downvotes' if getattr(thing, 'downvotes_off', False) else ''}"
        ${not display and "style='display:none'" or ''}>
     ${self.arrow(thing, 1, thing.likes)}
     %if thing.pref_compress:

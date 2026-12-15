@@ -512,6 +512,7 @@ class FrontController(TipprController):
             default=sort,
             css_class='suggested' if suggested_sort_active else '',
             suggested_sort=suggested_sort,
+            no_downvotes=vault.downvotes_disabled,
         )
 
         link_settings = LinkCommentsSettings(

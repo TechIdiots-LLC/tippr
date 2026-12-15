@@ -264,6 +264,9 @@ class Vault(Thing, Printable, BaseSite):
         archive_age=g.ARCHIVE_AGE,
         gilding_server_seconds=0,
         contest_mode_upvotes_only=False,
+        # members can only upvote here (the down arrows are hidden and
+        # /api/vote refuses dir=-1); votes cast before stay
+        downvotes_disabled=False,
         collapse_deleted_comments=False,
         # new comments appear on open threads (r2.lib.live_comments), when
         # the site has them on

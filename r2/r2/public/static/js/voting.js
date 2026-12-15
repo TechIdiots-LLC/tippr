@@ -62,6 +62,11 @@
       var $thing = $el.thing();
       var id = $thing.thing_id();
       var dir = $el.hasClass(UP_CLS) ? 1 : $el.hasClass(DOWN_CLS) ? -1 : 0;
+
+      // the vault turned downvotes off (taking one back, dir 0, still works)
+      if (dir === -1 && $el.closest('.midcol').hasClass('no-downvotes')) {
+        return;
+      }
       var isTrusted;
 
       if (!e || !e.originalEvent) {

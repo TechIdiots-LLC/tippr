@@ -616,6 +616,9 @@ class CommentSortMenu(SortMenu):
 
     def __init__(self, *args, **kwargs):
         self.suggested_sort = kwargs.pop('suggested_sort', None)
+        # in a vault without downvotes nothing is controversial
+        if kwargs.pop('no_downvotes', False):
+            self.hidden_options = self.hidden_options + ['controversial']
         super().__init__(*args, **kwargs)
 
     @classmethod
