@@ -490,10 +490,11 @@ on every site. /about/rules, the moderators' rules page and a vault's own
 report reasons are behind the feature flag `feature_Vault_rules`
 (`r2/r2/controllers/front.py:1025`, `r2/r2/lib/pages/pages.py:563,3477,3510`),
 which nothing in the installer or `example.ini` set, so it read as off.
-The sidebar has no rules of its own (it's the moderators' sidebar text),
+The sidebar had no rules of its own (only the moderators' sidebar text),
 and on phones the sidebar is in the drawer
 (`r2/r2/public/static/css/responsive.less:345-351`), so the submit form
-is the one place a poster reliably sees them.
+was the one place a poster would reliably see them; the sidebar now lists
+them too (see [5. Progress](#5-progress)).
 
 **Approach.**
 
@@ -696,11 +697,13 @@ Built on branch `mod-and-submit-tweaks` from master, one commit each:
 | #11 | `b251a8247` | **AI label in the mod log.** A moderator or admin changing a post's AI label is a `setailabel` mod action ("set AI label"), with the new label. |
 | #10 | `f6e80a082` | **Rules on the submit page.** The vault's rules for posts under its submit text, updated when another vault is chosen; `/api/submit_text` returns them as `rules` (`r2.models.rules.submit_rules`). |
 | #10 | `bc08c1274` | **Vault rules on by default.** `feature_Vault_rules = on` in `example.ini`'s live config, so /about/rules, the moderators' rules page, a vault's own report reasons and the submit page's rules work on every install. A site using `liveconfig_source = zookeeper` sets it there instead. |
+| #10 | `6566f4719` | **Rules in the sidebar.** The vault's rules by name under its sidebar text, with a link to /about/rules; on phones that's the side menu. Part of `VaultInfoBar`'s cache key, so edits show (`r2.models.rules.sidebar_rules`). |
 | #12 | `c940d3e56` | **Sponsored posts served again.** spotlight.js sends `vaultnames`, the parameter `POST_request_promo` reads. |
 
 **Tested:** the unit tests at each commit (917 before, 926 after; new
 tests in `r2/r2/tests/unit/models/mute_test.py` and `rules_test.py`); the
-changed templates and `tippr.less` compile. **Not tested:** any of it in a
+changed templates and `tippr.less` compile (927 tests after the sidebar
+list). **Not tested:** any of it in a
 browser or on a running site, including whether sponsored posts now
 appear (that needs a live campaign).
 
