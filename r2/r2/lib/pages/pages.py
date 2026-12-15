@@ -1196,6 +1196,10 @@ class VaultInfoBar(CachedTemplate):
         # hackity hack. do i need to add all the others props?
         self.vault = list(wrap_links(site))[0]
         self.description_usertext = UserText(self.vault, self.vault.description)
+        # its rules by name, under the sidebar text (in the cache key, so
+        # an edited rule shows)
+        from r2.models.rules import sidebar_rules
+        self.sidebar_rules = sidebar_rules(site)
 
         # we want to cache on the number of subscribers
         self.subscribers = self.vault._ups

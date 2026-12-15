@@ -253,8 +253,8 @@ class VaultRules(tdb_cassandra.View):
         return sorted(result, key=lambda t: t["priority"])
 
 
-def submit_rules(vault):
-    """The vault's rules for posts, to show on the submit form:
+def shown_rules(vault, kind=None):
+    """The vault's rules to show (kind "link": those for posts):
     [{"short_name", "description_html"}]; none when the vault has no rules
     or the site hasn't turned them on (feature Vault_rules, as
     /about/rules)."""
@@ -268,4 +268,15 @@ def submit_rules(vault):
     return [{"short_name": rule["short_name"],
              "description_html": safemarkdown(rule.get("description") or "")
                                  or ""}
-            for rule in VaultRules.get_rules(vault, kind="link")]
+            for rule in VaultRules.get_rules(vault, kind=kind)]
+
+
+def submit_rules(vault):
+    """The rules on the submit form: those for posts."""
+    return shown_rules(vault, kind="link")
+
+
+def sidebar_rules(vault):
+    """The rules listed in the vault's sidebar, by name: all of them."""
+    return [{"short_name": rule["short_name"]}
+            for rule in shown_rules(vault)]

@@ -91,3 +91,10 @@ class TestSubmitRules(TipprTestCase):
         self.assertEqual(rules.submit_rules(All), [])
         self.assertEqual(rules.submit_rules(Frontpage), [])
         self.get_rules.assert_not_called()
+
+    def test_the_sidebar_lists_every_rule_by_name(self):
+        self.assertEqual(rules.sidebar_rules(self.vault),
+                         [{"short_name": "No memes"}, {"short_name": "Be kind"}])
+        self.get_rules.assert_called_once_with(self.vault, kind=None)
+        self.enabled.return_value = False
+        self.assertEqual(rules.sidebar_rules(self.vault), [])

@@ -111,6 +111,20 @@
     ${thing.description_usertext}
   %endif
 
+  ## the vault's rules by name (r2.models.rules.sidebar_rules); in full on
+  ## /about/rules
+  %if thing.sidebar_rules:
+    <div class="sidebar-rules">
+      <h2>${_("rules")}</h2>
+      <ol>
+        %for rule in thing.sidebar_rules:
+          <li>${rule["short_name"]}</li>
+        %endfor
+      </ol>
+      <a href="/v/${thing.vault.name}/about/rules">${_("the rules in full")}</a>
+    </div>
+  %endif
+
   <div class="bottom">
     %if thing.vault.author:
       ${_wsf("created by %(user)s", user=unsafe(thing.creator_text))}
