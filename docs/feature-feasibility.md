@@ -746,7 +746,8 @@ round of settings-page work.
 
 ## 5. Progress
 
-Built on branch `mod-and-submit-tweaks` from master, one commit each:
+Everything below, and this report, is on one branch for one pull request,
+`mod-and-submit-tweaks` from master, one commit each:
 
 | Item | Commit | What |
 |---|---|---|
@@ -758,6 +759,7 @@ Built on branch `mod-and-submit-tweaks` from master, one commit each:
 | #10 | `6566f4719` | **Rules in the sidebar.** The vault's rules by name under its sidebar text, with a link to /about/rules; on phones that's the side menu. Part of `VaultInfoBar`'s cache key, so edits show (`r2.models.rules.sidebar_rules`). |
 | #12 | `c940d3e56` | **Sponsored posts served again.** spotlight.js sends `vaultnames`, the parameter `POST_request_promo` reads. |
 | #11 | `58a2ac9ef` | **Muting again changes the length.** Muting someone already muted, with a length, cancels the old scheduled unmute and sets the new one ("changed to …" in the mod log, "mute changed" on the form); it did nothing before. |
+| #11 | `67460f5f8` | **A changed mute gets a short message**: "Your mute from v/x has changed", with the new end date or that it no longer ends on its own, instead of the whole first-mute message again. |
 | — | `7456c9fed` | **Explore's feedback recorded again.** The same rename left `recommender.js` sending `srnames` to /api/recommend/feedback (which reads `vaultnames`), so "dismiss" and clicks on /explore were dropped. A search of the JS and templates found no other old `sr*` request fields. |
 
 **Tested:** the unit tests at each commit (917 before, 928 now; new
@@ -780,15 +782,15 @@ Also on the `feature-feasibility` branch: #10's language model version
 changes (#11), the gold question for ads (#12), and the dry run and model
 versions of Post Check (#10).
 
-### #2 and #6 (branch `vault-downvotes-and-sort`)
+### #2 and #6 (first built on `vault-downvotes-and-sort`, now on the same branch)
 
 | Item | Commit | What |
 |---|---|---|
-| #2 | `e9405930f` | **Downvotes off per vault.** A "no downvotes" setting (`downvotes_disabled`): the down arrows are hidden (`.midcol.no-downvotes`, with voting.js dropping the click, keyboard navigation's too), and /api/vote refuses `dir=-1` there with 403. A downvote cast before still shows and can be taken back. The upvote percentage and the controversial sort (tab and comment sort) are left out there. Logged as `editsettings`; in about.json. |
-| #6 | `311830938` | **Default sort for posts.** Hot, new, rising or top for a listing's own address (`r2/r2/lib/default_sort.py`): the vault's choice first unless the member ignores suggested sorts, then the member's ("sort posts by" in preferences), then the site's (`default_listing_sort`, /admin/config), then hot. A 302 to that sort's address for pages only; `/.json` and `/.rss` stay hot. The hot tab links to `/hot` when hot isn't the default. Logged-out visitors get the vault's or site's choice, so the page cache is unaffected. |
+| #2 | `fb11a87e8` | **Downvotes off per vault.** A "no downvotes" setting (`downvotes_disabled`): the down arrows are hidden (`.midcol.no-downvotes`, with voting.js dropping the click, keyboard navigation's too), and /api/vote refuses `dir=-1` there with 403. A downvote cast before still shows and can be taken back. The upvote percentage and the controversial sort (tab and comment sort) are left out there. Logged as `editsettings`; in about.json. |
+| #6 | `6a6fc92c0`, `08ecee7fe` | **Default sort for posts.** Hot, new or top (rising left out: it's often empty in a small vault) for a listing's own address (`r2/r2/lib/default_sort.py`): the vault's choice first unless the member ignores suggested sorts, then the member's ("sort posts by" in preferences), then the site's (`default_listing_sort`, /admin/config), then hot. A 302 to that sort's address for pages only; `/.json` and `/.rss` stay hot. The hot tab links to `/hot` when hot isn't the default. Logged-out visitors get the vault's or site's choice, so the page cache is unaffected. |
 
-**Tested:** unit tests (924, 7 new in `default_sort_test.py` and
-`menus_test.py`); the changed templates and `tippr.less` compile. **Not
+**Tested:** unit tests (937 on the combined branch; new in
+`default_sort_test.py` and `menus_test.py`); the changed templates and `tippr.less` compile. **Not
 tested** in a browser. To try on a test instance: turn "no downvotes" on
 for a vault and check posts, comments, the comment sort menu, keyboard
 `z` and an API downvote (403); choose a default sort as a vault, as a
