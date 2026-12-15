@@ -144,6 +144,7 @@ class UserDataExporter:
                 'pref_show_trending', 'pref_show_multis',
                 'pref_infinite_scroll', 'pref_keyboard_nav', 'pref_nightmode',
                 'pref_hide_child_comments', 'pref_show_images', 'pref_auto_expand_images',
+                'pref_auto_expand_nsfw_images',
                 'pref_filter_keywords', 'pref_filter_domains', 'pref_filter_vaults',
                 'pref_filter_users', 'pref_hide_feed_bots', 'pref_user_tagger', 'pref_user_info_hover',
                 'pref_parent_hover', 'pref_new_comment_count', 'pref_visited_posts',

@@ -112,6 +112,7 @@ PREFS_VALIDATORS = dict(
     pref_hide_child_comments=VBoolean("hide_child_comments"),
     pref_show_images=VBoolean("show_images"),
     pref_auto_expand_images=VBoolean("auto_expand_images"),
+    pref_auto_expand_nsfw_images=VBoolean("auto_expand_nsfw_images"),
     pref_user_tagger=VBoolean("user_tagger"),
     pref_user_info_hover=VBoolean("user_info_hover"),
     pref_parent_hover=VBoolean("parent_hover"),

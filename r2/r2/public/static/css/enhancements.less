@@ -120,7 +120,24 @@
     }
 }
 
-.entry > .inline-image {
+// beside an image link in post, comment or message text
+.inline-image-button.inline-image-button-text {
+    float: none;
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    margin: 0 0 0 4px;
+    font-size: 12px;
+    line-height: 16px;
+    vertical-align: middle;
+}
+
+.md .inline-image {
+    display: block;
+}
+
+.entry > .inline-image,
+.md .inline-image {
     clear: left;
     margin: 6px 0 8px;
 

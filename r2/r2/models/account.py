@@ -133,6 +133,7 @@ class Account(Thing):
                      pref_hide_child_comments=False,
                      pref_show_images=False,
                      pref_auto_expand_images=False,
+                     pref_auto_expand_nsfw_images=False,
                      pref_user_tagger=False,
                      pref_user_info_hover=False,
                      pref_parent_hover=False,

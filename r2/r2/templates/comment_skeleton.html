@@ -63,6 +63,10 @@
   %if getattr(what, 'can_ban', False):
     data-can-ban="true"
   %endif
+
+  %if getattr(what, 'thread_nsfw', False):
+    data-nsfw="true"
+  %endif
 </%def>
 
 <%def name="entry()">
