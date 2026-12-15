@@ -320,6 +320,10 @@ def js_config(extra_config=None):
         "hide_child_comments": logged and bool(c.user.pref_hide_child_comments),
         "show_images": logged and bool(c.user.pref_show_images),
         "auto_expand_images": logged and bool(c.user.pref_auto_expand_images),
+        # 18+ members who haven't hidden NSFW images (pref_no_profanity)
+        "auto_expand_nsfw_images": (logged and bool(c.over18) and
+                                    not c.user.pref_no_profanity and
+                                    bool(c.user.pref_auto_expand_nsfw_images)),
         "user_tagger": logged and bool(c.user.pref_user_tagger),
         "user_info_hover": logged and bool(c.user.pref_user_info_hover),
         "parent_hover": logged and bool(c.user.pref_parent_hover),

@@ -349,13 +349,18 @@ action = add_vault(action, vault_path=False)
         ${checkbox(_("show images"), "show_images")}
         &#32;
         <span class="details">
-          ${_("(a button on posts that link to an image to show it in the listing, and a \"show images\" link to show them all)")}
+          ${_("(a button by links to an image, on posts and in post, comment and message text, to show it in the page, and a \"show images\" link at the top to show them all)")}
         </span>
       </p>
       <p>
         ${checkbox(_("expand images automatically"), "auto_expand_images")}
         &#32;
-        <span class="details">${_("(except NSFW and spoiler posts)")}</span>
+        <span class="details">${_("(except NSFW ones, ones in spoilers and ones in messages)")}</span>
+      </p>
+      <p>
+        ${checkbox(_("expand NSFW images automatically too"), "auto_expand_nsfw_images", disabled=not c.user.pref_over_18 or c.user.pref_no_profanity, disabled_text=_("(requires over 18, with NSFW images not hidden)"))}
+        &#32;
+        <span class="details">${_("(with the option above; also what \"show images\" shows)")}</span>
       </p>
       <p>
         ${checkbox(_("user tags"), "user_tagger")}

@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **Show images works in comments too.** With "show images" on in preferences, a link to an image in a post's text, a comment or a message gets a small button that shows the picture under it, and the "show images" link at the top of a listing or comment page opens them all. Nothing loads until asked unless "expand images automatically" is on; it still skips NSFW posts and comments under them, images in >!spoilers!< and images in messages. A new "expand NSFW images automatically too" option (over 18, with NSFW images not hidden) adds the NSFW ones. In markdown, ![words](address) is still a link, not a picture in the page.
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._

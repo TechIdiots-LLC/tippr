@@ -1743,6 +1743,9 @@ class Comment(Thing, Printable):
 
             if not hasattr(item, 'vault'):
                 item.vault = item.vault_slow
+            # under an 18+ post or in an 18+ vault (show images skips these)
+            item.thread_nsfw = bool(getattr(item.link, "over_18", False) or
+                                    item.vault.over_18)
 
         cls.update_nofollow(user, wrapped)
 

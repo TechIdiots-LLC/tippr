@@ -448,18 +448,16 @@ r.enhancements.images = {
     return null
   },
 
-  init: function(auto) {
+  init: function(auto, autoNsfw) {
     this.auto = auto
+    this.autoNsfw = auto && autoNsfw
     this.allExpanded = auto
     this.addButtons()
-    var $menu = $('.tabmenu').first()
-    if ($menu.length && $('#siteTable .inline-image-button').length) {
-      this.$all = $('<a href="#"></a>')
-        .text(auto ? r._('hide images') : r._('show images'))
-        .on('click', _.bind(this.toggleAll, this))
-      $('<li class="show-images"></li>').append(this.$all).appendTo($menu)
-    }
     $(document).on('new_things_inserted', _.bind(this.addButtons, this))
+    // a self post's text arrives when its expando opens
+    $(document).on('expando:show', _.bind(function() {
+      _.defer(_.bind(this.addButtons, this))
+    }, this))
   },
 
   addButtons: function() {
@@ -475,42 +473,103 @@ r.enhancements.images = {
       if (!src || $thing.children('.entry').find('.expando-button').length) {
         return
       }
-      var $button = $('<button type="button" class="inline-image-button collapsed"></button>')
-        .attr('aria-label', r._('show image'))
-        .on('click', function(e) {
-          e.preventDefault()
-          self.toggle($thing)
-        })
-      $thing.children('.entry').find('.tagline').first().before($button)
-      if (self.allExpanded && self.autoOk($thing)) {
-        self.toggle($thing, true)
-      }
+      var $entry = $thing.children('.entry')
+      self.addButton({
+        src: src,
+        href: $thing.data('url'),
+        $thing: $thing,
+        place: function($box) { $entry.append($box) },
+      }, function($button) {
+        $entry.find('.tagline').first().before($button)
+      })
     })
+    // image links in post, comment and message text
+    $('.thing .usertext-body .md a[href]').each(function() {
+      var $a = $(this)
+      // (and not the link around a picture already shown)
+      if ($a.data('inline-image') !== undefined || $a.closest('.inline-image').length) {
+        return
+      }
+      var src = self.imageUrl($a.attr('href'))
+      $a.data('inline-image', src || '')
+      if (!src) {
+        return
+      }
+      var $button
+      self.addButton({
+        src: src,
+        href: $a.attr('href'),
+        $thing: $a.closest('.thing'),
+        spoiler: $a.closest('.md-spoiler-text').length > 0,
+        text: true,
+        place: function($box) { $button.after($box) },
+      }, function($b) {
+        $button = $b
+        $a.after($b)
+      })
+    })
+    this.addAllLink()
   },
 
-  autoOk: function($thing) {
-    return !$thing.hasClass('over18') && !$thing.hasClass('spoiler')
+  addButton: function(item, insert) {
+    var $thing = item.$thing
+    item.nsfw = $thing.hasClass('over18') || $thing.data('nsfw') === true
+    // a picture in a message would tell its sender when it was read
+    item.message = $thing.hasClass('message')
+    var $button = $('<button type="button" class="inline-image-button collapsed"></button>')
+      .attr('aria-label', r._('show image'))
+      .data('inline-image-item', item)
+      .on('click', _.bind(function(e) {
+        e.preventDefault()
+        this.toggle($button)
+      }, this))
+    if (item.text) {
+      $button.addClass('inline-image-button-text')
+    }
+    insert($button)
+    if (this.allExpanded && this.showOk(item) && !item.message) {
+      this.toggle($button, true)
+    }
   },
 
-  toggle: function($thing, show) {
-    var $entry = $thing.children('.entry')
-    var $button = $entry.find('.inline-image-button').first()
-    var $box = $entry.children('.inline-image')
+  // the "show images" link at the top, once there's something to show
+  addAllLink: function() {
+    if (this.$all || !$('.inline-image-button').length) {
+      return
+    }
+    var $menu = $('.tabmenu').first()
+    if (!$menu.length) {
+      return
+    }
+    this.$all = $('<a href="#"></a>')
+      .text(this.allExpanded ? r._('hide images') : r._('show images'))
+      .on('click', _.bind(this.toggleAll, this))
+    $('<li class="show-images"></li>').append(this.$all).appendTo($menu)
+  },
+
+  showOk: function(item) {
+    return !item.spoiler && (!item.nsfw || this.autoNsfw)
+  },
+
+  toggle: function($button, show) {
+    var item = $button.data('inline-image-item')
+    var $box = item.$box
     if (show === undefined) {
-      show = !$box.length || $box.is(':hidden')
+      show = !$button.hasClass('expanded')
     }
     if (show) {
-      if (!$box.length) {
-        var src = $thing.data('inline-image')
-        $box = $('<div class="inline-image"></div>').append(
-          $('<a></a>').attr({href: $thing.data('url'), target: '_blank', rel: 'noopener noreferrer'})
+      if (!$box) {
+        // a span, as text links sit inside a paragraph
+        $box = item.$box = $(item.text ? '<span class="inline-image"></span>'
+                                       : '<div class="inline-image"></div>').append(
+          $('<a></a>').attr({href: item.href, target: '_blank', rel: 'noopener noreferrer'})
             .append($('<img alt="">').attr({
-              src: src, loading: 'lazy', referrerpolicy: 'no-referrer',
+              src: item.src, loading: 'lazy', referrerpolicy: 'no-referrer',
             })))
-        $entry.append($box)
+        item.place($box)
       }
       $box.show()
-    } else {
+    } else if ($box) {
       $box.hide()
     }
     $button.toggleClass('expanded', show).toggleClass('collapsed', !show)
@@ -522,11 +581,10 @@ r.enhancements.images = {
     this.allExpanded = !this.allExpanded
     this.$all.text(this.allExpanded ? r._('hide images') : r._('show images'))
     var self = this
-    $('#siteTable .thing.link').each(function() {
-      var $thing = $(this)
-      if ($thing.children('.entry').find('.inline-image-button').length &&
-          (!self.allExpanded || self.autoOk($thing))) {
-        self.toggle($thing, self.allExpanded)
+    $('.inline-image-button').each(function() {
+      var $button = $(this)
+      if (!self.allExpanded || self.showOk($button.data('inline-image-item'))) {
+        self.toggle($button, self.allExpanded)
       }
     })
   },
@@ -1229,7 +1287,8 @@ $(function() {
     r.enhancements.parentHover.init()
   }
   if (r.config.show_images || r.config.auto_expand_images) {
-    r.enhancements.images.init(r.config.auto_expand_images)
+    r.enhancements.images.init(r.config.auto_expand_images,
+                               r.config.auto_expand_nsfw_images)
   }
   if (r.config.infinite_scroll) {
     r.enhancements.infiniteScroll.init()
