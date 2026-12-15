@@ -53,6 +53,17 @@ class TestMuteDurations(TipprTestCase):
         self.assertEqual(delay, datetime.timedelta(days=7))
         self.assertEqual(result, {"someone": self.when})
 
+    def test_changing_a_mute_cancels_its_old_end(self):
+        # (POST_friend and POST_mute_message_author unschedule, then mute
+        # again with the new length)
+        MutedAccountsByVault.unschedule(self.vault, self.user)
+        self.trylater.unschedule.assert_called_once_with(
+            "vmute:pics", "someone", "vmute")
+        self.trylater.unschedule.reset_mock()
+        MutedAccountsByVault.unmute(self.vault, self.user)
+        self.trylater.unschedule.assert_called_once_with(
+            "vmute:pics", "someone", "vmute")
+
     def test_a_permanent_mute_has_no_end(self):
         result = MutedAccountsByVault.mute(self.vault, self.user, self.muter,
                                            days=None)

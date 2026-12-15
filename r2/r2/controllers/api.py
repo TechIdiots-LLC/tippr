@@ -1479,11 +1479,16 @@ class ApiController(TipprController):
             elif new:
                 # New ban without a duration is permanent
                 log_details = "permanent"
-        elif new and type == 'muted':
+        elif type == 'muted' and (new or mute_duration):
             days = MutedAccountsByVault.days(mute_duration)
+            if not new:
+                # muted already: this length replaces the one it had
+                MutedAccountsByVault.unschedule(container, friend)
             tempinfo = MutedAccountsByVault.mute(container, friend, c.user,
                                                  days=days)
             log_details = "%d days" % days if days else "permanent"
+            if not new:
+                log_details = "changed to " + log_details
 
         # Log this action
         if (new or log_details) and type in self._vault_friend_types:
@@ -1532,6 +1537,8 @@ class ApiController(TipprController):
             table = jquery("." + type + "-table").show().find("table")
             table.insert_table_rows(user_row, index=index)
             table.find(".notfound").hide()
+        elif type == "muted" and log_details:
+            form.set_text(".status:first", _("mute changed"))
 
         if type == "banned":
             # If the ban is new or has had the duration changed,
@@ -2317,7 +2324,8 @@ class ApiController(TipprController):
         '''For muting user via modmail.
 
         `mute_duration` is `3`, `7` or `28` days, or `permanent` (until
-        unmuted); 3 days if not given.
+        unmuted); 3 days if not given. For a user muted already, it
+        replaces the mute's length (without it, nothing changes).
 
         '''
         if not message:
@@ -2349,15 +2357,21 @@ class ApiController(TipprController):
             target=user, vault=vault)
 
         added = vault.add_muted(user)
-        # Don't mute the user and create another modaction if already muted
-        if added:
+        # muted already: only a given length changes anything (it replaces
+        # the old one)
+        if added or mute_duration:
             days = MutedAccountsByVault.days(mute_duration)
+            if not added:
+                MutedAccountsByVault.unschedule(vault, user)
             MutedAccountsByVault.mute(vault, user, c.user, message, days=days)
             permalink = message.make_permalink(force_domain=True)
+            details = "%d days" % days if days else "permanent"
+            if not added:
+                details = "changed to " + details
             ModAction.create(vault, c.user, 'muteuser',
-                target=user, details="%d days" % days if days else "permanent",
-                description=permalink)
-            vault.add_rel_note('muted', user, permalink)
+                target=user, details=details, description=permalink)
+            if added:
+                vault.add_rel_note('muted', user, permalink)
 
     @require_oauth2_scope("modcontributors")
     @noresponse(

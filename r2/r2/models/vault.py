@@ -3103,14 +3103,19 @@ class MutedAccountsByVault:
         }
 
     @classmethod
-    def unmute(cls, vault, user, automatic=False):
-        from r2.models import ModAction
-
+    def unschedule(cls, vault, user):
+        """Cancel the mute's scheduled end (none for a permanent one)."""
         TryLaterBySubject.unschedule(
             cls.cancel_rowkey(vault),
             cls.cancel_colkey(user),
             cls.schedule_rowkey(),
         )
+
+    @classmethod
+    def unmute(cls, vault, user, automatic=False):
+        from r2.models import ModAction
+
+        cls.unschedule(vault, user)
 
         if automatic:
             unmuter = Account.system_user()
