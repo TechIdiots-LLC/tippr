@@ -38,11 +38,11 @@ interface. "subreddit" is "vault" (`/v/`).
 | # | Feature | Already exists? | Effort | Risk | Schema/data migration? | Recommendation |
 |---|---|---|---|---|---|---|
 | 1 | Username changes | No | XL (L for the small version) | High | Yes: a former-names store, search reindex, name-keyed data | **Not planned** (decision); instead, key everything by account id (M) |
-| 2 | Per-vault "no downvotes" | Partly: an unused `contest_mode_upvotes_only` flag | M | Med | No | Do now |
+| 2 | Per-vault "no downvotes" | Partly: an unused `contest_mode_upvotes_only` flag | M | Med | No | **Done** ("off" only, as decided) |
 | 3 | Content filtering | Mostly, for posts | M | Low | No | Do now (comments and mute) |
 | 4 | Private profile history | No (only votes can be private) | M | Med | No | Do now (simple version) |
 | 5 | Random vault | Yes, fully | none | Low | No | Done already |
-| 6 | Default sorts | For comments yes; for post listings no | M | Low | No | Do now |
+| 6 | Default sorts | For comments yes; for post listings no | M | Low | No | **Done** |
 | 7 | Comment threading UX | Mostly | S | Low | No | Do now (gaps only) |
 | 8 | Link previews in comments | The safe fetcher and title extractor exist | L | High | New Cassandra view (created on first use) | Later |
 | 9 | Vault discovery filters | Partly: the vault index has the fields; no topics | M (L with topics) | Low | Topics: new vault attribute and backfill | Later (no-topics version now) |
@@ -55,11 +55,15 @@ interface. "subreddit" is "vault" (`/v/`).
 
 ### 1. Username changes
 
-**Decision (2026-12-15): renames won't be offered.** What's worth doing
-instead, while the site has few members, is moving everything that keys
-on a username to the account's id, sized for a site the size of reddit.
-That plan is under [Keying by account id](#keying-by-account-id) below;
-the rest of this section is the original research.
+**Decision (2026-12-15): members can't rename themselves.** What's worth
+doing instead, while the site has few members, is moving everything that
+keys on a username to the account's id, sized for a site the size of
+reddit. That plan is under [Keying by account id](#keying-by-account-id)
+below. Later, an admin-only rename may be added for the odd exception or
+request: the small version under **Approach**, with the old name
+redirecting and never reused. It comes after the id work, which removes
+most of what a rename would have to rewrite. The rest of this section is
+the original research.
 
 **Current state.** There is no rename path: no function or endpoint
 changes `Account.name`. The name is the account's identity in several
@@ -251,6 +255,9 @@ report the setting so clients hide the arrow.
 the site (/admin/config) be able to cap it, e.g. forbid `off` in default
 vaults?
 
+**Done**, as `off` only (decided: with `hidden`, scores would read wrong
+and API clients could keep downvoting). See [5. Progress](#5-progress).
+
 ### 3. User-level content filtering
 
 **Current state.** Most of this exists for posts:
@@ -409,6 +416,12 @@ choice. Vault `about.json` gets `default_link_sort`.
 
 **Open questions.** Is "best" for posts wanted? It would be a new sort
 (confidence on posts), a new precomputed listing and job: L effort.
+
+**Done**, with one change from the approach above: anything but hot is a
+redirect from the bare address to that sort's own (`/v/name/` →
+`/v/name/new/`), not a listing rendered in place. Rendered in place, the
+hot tab would stay highlighted and pagination links would mix sorts. See
+[5. Progress](#5-progress).
 
 ### 7. Improved comment threading UX
 
@@ -704,8 +717,8 @@ through a profile endpoint, not prefs (they're public, not preferences).
 
 **Medium:**
 
-6. #2 downvotes per vault (`off` mode first).
-7. #6 default listing sort (vault, site, member).
+6. ~~#2 downvotes per vault (`off` mode).~~ Done.
+7. ~~#6 default listing sort (vault, site, member).~~ Done.
 8. #3 comment filtering and mute, and **store filtered users by account
    id**, which #1 needs.
 9. #13 profile links.
@@ -766,3 +779,18 @@ Also on the `feature-feasibility` branch: #10's language model version
 **Still open from these items:** the sweep for other unlogged moderator
 changes (#11), the gold question for ads (#12), and the dry run and model
 versions of Post Check (#10).
+
+### #2 and #6 (branch `vault-downvotes-and-sort`)
+
+| Item | Commit | What |
+|---|---|---|
+| #2 | `e9405930f` | **Downvotes off per vault.** A "no downvotes" setting (`downvotes_disabled`): the down arrows are hidden (`.midcol.no-downvotes`, with voting.js dropping the click, keyboard navigation's too), and /api/vote refuses `dir=-1` there with 403. A downvote cast before still shows and can be taken back. The upvote percentage and the controversial sort (tab and comment sort) are left out there. Logged as `editsettings`; in about.json. |
+| #6 | `311830938` | **Default sort for posts.** Hot, new, rising or top for a listing's own address (`r2/r2/lib/default_sort.py`): the vault's choice first unless the member ignores suggested sorts, then the member's ("sort posts by" in preferences), then the site's (`default_listing_sort`, /admin/config), then hot. A 302 to that sort's address for pages only; `/.json` and `/.rss` stay hot. The hot tab links to `/hot` when hot isn't the default. Logged-out visitors get the vault's or site's choice, so the page cache is unaffected. |
+
+**Tested:** unit tests (924, 7 new in `default_sort_test.py` and
+`menus_test.py`); the changed templates and `tippr.less` compile. **Not
+tested** in a browser. To try on a test instance: turn "no downvotes" on
+for a vault and check posts, comments, the comment sort menu, keyboard
+`z` and an API downvote (403); choose a default sort as a vault, as a
+member and on /admin/config, and check the front page, a vault, a multi
+and the hot tab.
