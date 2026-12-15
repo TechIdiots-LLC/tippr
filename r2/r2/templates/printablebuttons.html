@@ -23,7 +23,7 @@
 ## TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 
-<%namespace file="utils.html" import="plain_link, pretty_button, data, error_field" />
+<%namespace file="utils.html" import="plain_link, pretty_button, data, error_field, mute_duration_select" />
 
 <%!
    from r2.config import feature
@@ -654,6 +654,8 @@
                     event_action="unmute_user")}
               %else:
                 ${ynbutton(_("mute user"), _("muted"), "mute_message_author",
+                    question=unsafe(_("mute for") + " " +
+                                    capture(mute_duration_select) + "?"),
                     event_action="mute_user")}
               %endif
             </li>

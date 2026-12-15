@@ -1,0 +1,71 @@
+# The contents of this file are subject to the Common Public Attribution
+# License Version 1.0 (the "License"); you may not use this file except in
+# compliance with the License. You may obtain a copy of the License at
+# https://github.com/TechIdiots-LLC/tippr/blob/master/LICENSE.
+#
+# Software distributed under the License is distributed on an "AS IS" basis,
+# WITHOUT WARRANTY OF ANY KIND, either express or implied. See the License for
+# the specific language governing rights and limitations under the License.
+#
+# The Original Code is Tippr.
+#
+# The Initial Developer of the Original Code is TechIdiots LLC.
+# Copyright (c) 2026 TechIdiots LLC. All Rights Reserved.
+###############################################################################
+"""How long moderators mute for (MutedAccountsByVault)."""
+
+import datetime
+from unittest.mock import MagicMock, patch
+
+from r2.models.vault import MutedAccountsByVault
+from r2.tests import TipprTestCase
+
+
+class TestMuteDurations(TipprTestCase):
+    def setUp(self):
+        self.vault = MagicMock(_id36="v1")
+        self.vault.name = "pics"
+        self.user = MagicMock(_id36="u1")
+        self.user.name = "someone"
+        self.user.has_interacted_with.return_value = False
+        self.muter = MagicMock(_id36="m1")
+        p = patch("r2.models.vault.TryLaterBySubject")
+        self.trylater = p.start()
+        self.addCleanup(p.stop)
+        self.when = datetime.datetime(2026, 12, 20)
+        self.trylater.schedule.return_value = {self.when: "data"}
+
+    def test_days(self):
+        self.assertEqual(MutedAccountsByVault.days("7"), 7)
+        self.assertEqual(MutedAccountsByVault.days("28"), 28)
+        self.assertIsNone(MutedAccountsByVault.days("permanent"))
+        # not given: 3 days, as every mute was before
+        self.assertEqual(MutedAccountsByVault.days(None), 3)
+        for duration in MutedAccountsByVault.DURATIONS:
+            MutedAccountsByVault.days(duration)
+
+    def test_a_timed_mute_is_scheduled_to_end(self):
+        result = MutedAccountsByVault.mute(self.vault, self.user, self.muter,
+                                           days=7)
+        delay = self.trylater.schedule.call_args[0][3]
+        self.assertEqual(delay, datetime.timedelta(days=7))
+        self.assertEqual(result, {"someone": self.when})
+
+    def test_a_permanent_mute_has_no_end(self):
+        result = MutedAccountsByVault.mute(self.vault, self.user, self.muter,
+                                           days=None)
+        self.trylater.schedule.assert_not_called()
+        self.assertEqual(result, {})
+
+    @patch("r2.models.vault.request", MagicMock(ip="1.2.3.4"))
+    @patch("r2.lib.db.queries.new_message")
+    @patch("r2.models.Message._new")
+    def test_the_member_is_told_how_long(self, new, new_message):
+        new.return_value = (MagicMock(), MagicMock())
+        self.user.has_interacted_with.return_value = True
+        MutedAccountsByVault.mute(self.vault, self.user, self.muter, days=28)
+        self.assertIn("for 28 days", new.call_args[0][3])
+        MutedAccountsByVault.mute(self.vault, self.user, self.muter,
+                                  days=None)
+        self.assertIn("until they unmute you", new.call_args[0][3])
+

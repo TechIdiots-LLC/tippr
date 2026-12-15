@@ -4910,7 +4910,7 @@ class BannedTableItem(RelTableItem):
 
 class MutedTableItem(RelTableItem):
     type = 'muted'
-    cells = ('user', 'age', 'remove', 'note')
+    cells = ('user', 'age', 'remove', 'note', 'mutetime')
 
     @property
     def executed_message(self):

@@ -1269,11 +1269,12 @@ class ApiController(TipprController):
         duration=VInt('duration', min=1, max=999),
         ban_message=VMarkdownLength('ban_message', max_length=1000,
             empty_error=None),
+        mute_duration=VOneOf('mute_duration', MutedAccountsByVault.DURATIONS),
     )
     @api_doc(api_section.users, uses_site=True)
     def POST_friend(self, form, jquery, friend,
             container, type, type_and_permissions, note, ban_reason,
-            duration, ban_message):
+            duration, ban_message, mute_duration):
         """Create a relationship between a user and another user or vault
 
         OAuth2 use requires appropriate scope based
@@ -1288,6 +1289,9 @@ class ApiController(TipprController):
         * wikicontributor: `modcontributors` and `modwiki`
         * friend: Use [/api/v1/me/friends/{username}](#PUT_api_v1_me_friends_{username})
         * enemy: Use [/api/block](#POST_api_block)
+
+        `mute_duration` (muted) is `3`, `7` or `28` days, or `permanent`
+        (until unmuted); 3 days if not given.
 
         Complement to [POST_unfriend](#POST_api_unfriend)
 
@@ -1464,7 +1468,10 @@ class ApiController(TipprController):
                 # New ban without a duration is permanent
                 log_details = "permanent"
         elif new and type == 'muted':
-            MutedAccountsByVault.mute(container, friend, c.user)
+            days = MutedAccountsByVault.days(mute_duration)
+            tempinfo = MutedAccountsByVault.mute(container, friend, c.user,
+                                                 days=days)
+            log_details = "%d days" % days if days else "permanent"
 
         # Log this action
         if (new or log_details) and type in self._vault_friend_types:
@@ -1503,7 +1510,9 @@ class ApiController(TipprController):
         if new and row_cls:
             new._thing2 = friend
             user_row = row_cls(new)
-            if tempinfo:
+            if tempinfo and type == "muted":
+                MutedListing.populate_from_muted(user_row, tempinfo)
+            elif tempinfo:
                 BannedListing.populate_from_tempbans(user_row, tempinfo)
             form.set_text(".status:first", user_row.executed_message)
             rev_types = ["moderator", "moderator_invite", "friend"]
@@ -2285,10 +2294,16 @@ class ApiController(TipprController):
         VUser(),
         VModhash(),
         message=VByName('id'),
+        mute_duration=VOneOf('mute_duration', MutedAccountsByVault.DURATIONS),
     )
     @api_doc(api_section.moderation)
-    def POST_mute_message_author(self, message):
-        '''For muting user via modmail.'''
+    def POST_mute_message_author(self, message, mute_duration):
+        '''For muting user via modmail.
+
+        `mute_duration` is `3`, `7` or `28` days, or `permanent` (until
+        unmuted); 3 days if not given.
+
+        '''
         if not message:
             return
         vault = message.vault_slow
@@ -2320,10 +2335,12 @@ class ApiController(TipprController):
         added = vault.add_muted(user)
         # Don't mute the user and create another modaction if already muted
         if added:
-            MutedAccountsByVault.mute(vault, user, c.user, message)
+            days = MutedAccountsByVault.days(mute_duration)
+            MutedAccountsByVault.mute(vault, user, c.user, message, days=days)
             permalink = message.make_permalink(force_domain=True)
             ModAction.create(vault, c.user, 'muteuser',
-                target=user, description=permalink)
+                target=user, details="%d days" % days if days else "permanent",
+                description=permalink)
             vault.add_rel_note('muted', user, permalink)
 
     @require_oauth2_scope("modcontributors")

@@ -3014,10 +3014,22 @@ def on_vault_unban(data):
 
 
 class MutedAccountsByVault:
-    @classmethod
-    def mute(cls, vault, user, muter, parent_message=None):
-        NUM_HOURS = 72
+    # how long a moderator can mute for, in days; "permanent" lasts until
+    # they unmute (the mute_duration parameter of /api/friend and
+    # /api/mute_message_author, 3 days when it isn't given)
+    DURATIONS = ("3", "7", "28", "permanent")
+    DEFAULT_DURATION = "3"
 
+    @classmethod
+    def days(cls, duration):
+        """A DURATIONS value as days, or None for permanent."""
+        duration = duration or cls.DEFAULT_DURATION
+        return None if duration == "permanent" else int(duration)
+
+    @classmethod
+    def mute(cls, vault, user, muter, parent_message=None, days=3):
+        """Mute for days, or with days None until a moderator unmutes;
+        {name: when it ends}, empty for a permanent mute."""
         from r2.lib.db import queries
         from r2.models import Message
         info = {
@@ -3026,25 +3038,32 @@ class MutedAccountsByVault:
             'muter': muter._id36,
         }
 
-        result = TryLaterBySubject.schedule(
-            cls.cancel_rowkey(vault),
-            cls.cancel_colkey(user),
-            json.dumps(info),
-            datetime.timedelta(hours=NUM_HOURS),
-            trylater_rowkey=cls.schedule_rowkey(),
-        )
+        result = {}
+        if days:
+            result = TryLaterBySubject.schedule(
+                cls.cancel_rowkey(vault),
+                cls.cancel_colkey(user),
+                json.dumps(info),
+                datetime.timedelta(days=days),
+                trylater_rowkey=cls.schedule_rowkey(),
+            )
 
         #if the user has interacted with the vault before, message them
         if user.has_interacted_with(vault):
             subject = "You have been muted from v/%(vaultname)s"
             subject %= dict(vaultname=vault.name)
-            message = ("You have been [temporarily muted](%(muting_link)s) "
-                "from v/%(vaultname)s. You will not be able to message "
-                "the moderators of v/%(vaultname)s for %(num_hours)s hours.")
+            if days:
+                message = ("You have been [temporarily muted](%(muting_link)s) "
+                    "from v/%(vaultname)s. You will not be able to message "
+                    "the moderators of v/%(vaultname)s for %(days)s days.")
+            else:
+                message = ("You have been [muted](%(muting_link)s) "
+                    "from v/%(vaultname)s. You will not be able to message "
+                    "the moderators of v/%(vaultname)s until they unmute you.")
             message %= dict(
                 muting_link="/help/muting",
                 vaultname=vault.name,
-                num_hours=NUM_HOURS,
+                days=days,
             )
             if parent_message:
                 subject = parent_message.subject
@@ -3056,6 +3075,8 @@ class MutedAccountsByVault:
                 request.ip, parent=parent_message, vault=vault, from_vault=True)
             queries.new_message(item, inbox_rel, update_modmail=True)
 
+        if not result:
+            return {}
         return {user.name: list(result.keys())[0]}
 
     @classmethod
