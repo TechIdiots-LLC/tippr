@@ -84,6 +84,12 @@
             <label for="mute_duration">${_('how long?')}</label>
             ${mute_duration_select("mute_duration")}
         </div>
+    %elif add_type == "contributor":
+        <input type="text" name="name" id="name">
+        <div>
+            <label for="add_message">${_('note to include in the message (optional)')}</label>
+            <textarea name="add_message" id="add_message"></textarea>
+        </div>
     %else:
         <input type="text" name="name" id="name">
     %endif

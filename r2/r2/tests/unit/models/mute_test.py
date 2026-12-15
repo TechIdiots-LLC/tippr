@@ -12,11 +12,13 @@
 # The Initial Developer of the Original Code is TechIdiots LLC.
 # Copyright (c) 2026 TechIdiots LLC. All Rights Reserved.
 ###############################################################################
-"""How long moderators mute for (MutedAccountsByVault)."""
+"""How long moderators mute for (MutedAccountsByVault), and the note
+moderators can add when approving a submitter."""
 
 import datetime
 from unittest.mock import MagicMock, patch
 
+from r2.lib import system_messages
 from r2.models.vault import MutedAccountsByVault
 from r2.tests import TipprTestCase
 
@@ -69,3 +71,38 @@ class TestMuteDurations(TipprTestCase):
                                   days=None)
         self.assertIn("until they unmute you", new.call_args[0][3])
 
+
+class TestApprovedSubmitterNote(TipprTestCase):
+    def setUp(self):
+        for target in ("r2.lib.system_messages.queries",
+                       "r2.lib.system_messages.request"):
+            p = patch(target)
+            p.start()
+            self.addCleanup(p.stop)
+        p = patch("r2.lib.system_messages.Message")
+        self.message = p.start()
+        self.addCleanup(p.stop)
+        self.message._new.return_value = (MagicMock(), MagicMock())
+        self.mod = MagicMock()
+        self.mod.name = "amod"
+        self.user = MagicMock()
+        self.user.name = "someone"
+        self.vault = MagicMock(path="/v/pics/", title="Pictures")
+
+    def sent_text(self):
+        return self.message._new.call_args[0][3]
+
+    def test_without_a_note(self):
+        system_messages.notify_user_added("contributor", self.mod, self.user,
+                                          self.vault)
+        self.assertNotIn("Note from the moderators", self.sent_text())
+
+    def test_the_note_is_quoted(self):
+        system_messages.notify_user_added("contributor", self.mod, self.user,
+                                          self.vault,
+                                          message="Welcome!\nRead the wiki.")
+        text = self.sent_text()
+        self.assertIn("approved submitter", text)
+        self.assertIn("Note from the moderators:", text)
+        self.assertIn("> Welcome!", text)
+        self.assertIn("> Read the wiki.", text)

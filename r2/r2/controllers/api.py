@@ -1269,12 +1269,14 @@ class ApiController(TipprController):
         duration=VInt('duration', min=1, max=999),
         ban_message=VMarkdownLength('ban_message', max_length=1000,
             empty_error=None),
+        add_message=VMarkdownLength('add_message', max_length=1000,
+            empty_error=None),
         mute_duration=VOneOf('mute_duration', MutedAccountsByVault.DURATIONS),
     )
     @api_doc(api_section.users, uses_site=True)
     def POST_friend(self, form, jquery, friend,
             container, type, type_and_permissions, note, ban_reason,
-            duration, ban_message, mute_duration):
+            duration, ban_message, add_message, mute_duration):
         """Create a relationship between a user and another user or vault
 
         OAuth2 use requires appropriate scope based
@@ -1290,8 +1292,9 @@ class ApiController(TipprController):
         * friend: Use [/api/v1/me/friends/{username}](#PUT_api_v1_me_friends_{username})
         * enemy: Use [/api/block](#POST_api_block)
 
-        `mute_duration` (muted) is `3`, `7` or `28` days, or `permanent`
-        (until unmuted); 3 days if not given.
+        `add_message` (contributor) is added to the message telling the user
+        they're an approved submitter. `mute_duration` (muted) is `3`, `7`
+        or `28` days, or `permanent` (until unmuted); 3 days if not given.
 
         Complement to [POST_unfriend](#POST_api_unfriend)
 
@@ -1372,6 +1375,10 @@ class ApiController(TipprController):
             return
         elif form.has_errors(("note", "ban_reason"), errors.TOO_LONG):
             return
+
+        if type == "contributor":
+            if form.has_errors("add_message", errors.TOO_LONG):
+                return
 
         if type == "banned":
             if form.has_errors("ban_message", errors.TOO_LONG):
@@ -1529,7 +1536,9 @@ class ApiController(TipprController):
                 send_ban_message(container, c.user, friend,
                     ban_message, duration, new)
         elif new:
-            notify_user_added(type, c.user, friend, container)
+            notify_user_added(type, c.user, friend, container,
+                              message=add_message if type == "contributor"
+                              else None)
 
     @validatedForm(VGold(),
                    VModhash(),

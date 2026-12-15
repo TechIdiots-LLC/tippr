@@ -5,6 +5,7 @@
 - _...Add new stuff here..._
 - **Show images works in comments too.** With "show images" on in preferences, a link to an image in a post's text, a comment or a message gets a small button that shows the picture under it, and the "show images" link at the top of a listing or comment page opens them all. Nothing loads until asked unless "expand images automatically" is on; it still skips NSFW posts and comments under them, images in >!spoilers!< and images in messages. A new "expand NSFW images automatically too" option (over 18, with NSFW images not hidden) adds the NSFW ones. In markdown, ![words](address) is still a link, not a picture in the page.
 - **Moderators choose how long a mute lasts.** Muting from the muted users page or from moderator mail asks for 3, 7 or 28 days, or until unmuted (it was always 3 days). The member is told which, the mod log says so, and the muted list shows the time left. In the API: `mute_duration` on /api/friend and /api/mute_message_author (3 days if not given).
+- **A note when approving a submitter.** The approved submitters form has an optional note, quoted in the message the member gets (`add_message` on /api/friend).
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
