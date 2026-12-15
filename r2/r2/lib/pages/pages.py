@@ -3724,6 +3724,11 @@ class NewLink(Templated):
 
         self.resubmit = resubmit
         self.default_vault = default_vault
+        # its rules, under its submit text (ui.js VaultSubmitText keeps
+        # both up to date when another vault is chosen)
+        from r2.models.rules import submit_rules
+        self.default_vault_rules = (submit_rules(default_vault)
+                                    if default_vault else [])
         self.extra_Vaults = extra_Vaults
         # posting asks for the two-factor code, if the member chose that
         from r2.lib import two_factor

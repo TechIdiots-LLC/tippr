@@ -251,3 +251,21 @@ class VaultRules(tdb_cassandra.View):
                 result.append(payload)
 
         return sorted(result, key=lambda t: t["priority"])
+
+
+def submit_rules(vault):
+    """The vault's rules for posts, to show on the submit form:
+    [{"short_name", "description_html"}]; none when the vault has no rules
+    or the site hasn't turned them on (feature Vault_rules, as
+    /about/rules)."""
+    from r2.config import feature
+    from r2.lib.filters import safemarkdown
+    from r2.models.vault import Vault
+    if not isinstance(vault, Vault):
+        return []
+    if not feature.is_enabled("Vault_rules", vault=vault.name):
+        return []
+    return [{"short_name": rule["short_name"],
+             "description_html": safemarkdown(rule.get("description") or "")
+                                 or ""}
+            for rule in VaultRules.get_rules(vault, kind="link")]

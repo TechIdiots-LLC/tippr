@@ -134,7 +134,7 @@ from r2.models import wiki
 from r2.models.ip import set_account_ip
 from r2.models.link import comments_changed
 from r2.models.recommend import FEEDBACK_ACTIONS, AccountVaultFeedback
-from r2.models.rules import VaultRules
+from r2.models.rules import VaultRules, submit_rules
 from r2.models.vote import Vote
 
 
@@ -686,7 +686,9 @@ class ApiController(TipprController):
         """Get the submission text for the vault.
 
         This text is set by the vault moderators and intended to be
-        displayed on the submission form.
+        displayed on the submission form. `rules` are the vault's rules
+        that apply to posts (`short_name`, `description_html`), when the
+        site has vault rules on.
 
         See also: [/api/site_admin](#POST_api_site_admin).
 
@@ -694,11 +696,14 @@ class ApiController(TipprController):
         if c.site.over_18 and not c.over18:
             submit_text = None
             submit_text_html = None
+            rules = []
         else:
             submit_text = c.site.submit_text
             submit_text_html = safemarkdown(c.site.submit_text)
+            rules = submit_rules(c.site)
         return {'submit_text': submit_text,
-                'submit_text_html': submit_text_html}
+                'submit_text_html': submit_text_html,
+                'rules': rules}
 
     @require_oauth2_scope("submit")
     @validatedForm(

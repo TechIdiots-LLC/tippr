@@ -135,6 +135,18 @@ ${thing.formtabs_menu}
                 ${unsafe(safemarkdown(thing.default_vault.submit_text))}
             %endif
         </span>
+        ## the vault's rules for posts (r2.models.rules.submit_rules)
+        <div class="submit-rules" ${'' if thing.default_vault_rules else 'style="display:none"'}>
+            <h2>${_('rules')}</h2>
+            <ol>
+            %for rule in thing.default_vault_rules:
+                <li>
+                    <strong class="rule-name">${rule["short_name"]}</strong>
+                    <div class="md-container">${unsafe(rule["description_html"])}</div>
+                </li>
+            %endfor
+            </ol>
+        </div>
     </div>
 </div>
 
