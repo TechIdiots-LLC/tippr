@@ -699,13 +699,21 @@ Built on branch `mod-and-submit-tweaks` from master, one commit each:
 | #10 | `bc08c1274` | **Vault rules on by default.** `feature_Vault_rules = on` in `example.ini`'s live config, so /about/rules, the moderators' rules page, a vault's own report reasons and the submit page's rules work on every install. A site using `liveconfig_source = zookeeper` sets it there instead. |
 | #10 | `6566f4719` | **Rules in the sidebar.** The vault's rules by name under its sidebar text, with a link to /about/rules; on phones that's the side menu. Part of `VaultInfoBar`'s cache key, so edits show (`r2.models.rules.sidebar_rules`). |
 | #12 | `c940d3e56` | **Sponsored posts served again.** spotlight.js sends `vaultnames`, the parameter `POST_request_promo` reads. |
+| #11 | `58a2ac9ef` | **Muting again changes the length.** Muting someone already muted, with a length, cancels the old scheduled unmute and sets the new one ("changed to …" in the mod log, "mute changed" on the form); it did nothing before. |
+| — | `7456c9fed` | **Explore's feedback recorded again.** The same rename left `recommender.js` sending `srnames` to /api/recommend/feedback (which reads `vaultnames`), so "dismiss" and clicks on /explore were dropped. A search of the JS and templates found no other old `sr*` request fields. |
 
-**Tested:** the unit tests at each commit (917 before, 926 after; new
+**Tested:** the unit tests at each commit (917 before, 928 now; new
 tests in `r2/r2/tests/unit/models/mute_test.py` and `rules_test.py`); the
-changed templates and `tippr.less` compile (927 tests after the sidebar
-list). **Not tested:** any of it in a
-browser or on a running site, including whether sponsored posts now
-appear (that needs a live campaign).
+changed templates and `tippr.less` compile. **Not tested:** any of it in
+a browser or on a running site. Before merging, on a test instance:
+
+- the mute dropdown on /about/muted and in modmail, and muting again to
+  change the length;
+- the rules on the submit page changing with the chosen vault, and the
+  sidebar list;
+- a sponsored post showing in a listing (needs a live test campaign; none
+  has been served since January, so this matters most);
+- dismissing a vault on /explore.
 
 Also on the `feature-feasibility` branch: #10's language model version
 (above), added at the maintainer's suggestion.
