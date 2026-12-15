@@ -3,7 +3,8 @@
 Research for 13 features members of reddit ask for, checked against tippr
 0.39.0 (master at `4cc42220d`, 2026-12-15). No code was changed. Paths are
 from the repository root; line numbers are as of that commit. **Inferred**
-marks anything not confirmed in code.
+marks anything not confirmed in code. What has been built since is in
+[5. Progress](#5-progress).
 
 ## 1. Architecture summary
 
@@ -45,9 +46,9 @@ interface. "subreddit" is "vault" (`/v/`).
 | 7 | Comment threading UX | Mostly | S | Low | No | Do now (gaps only) |
 | 8 | Link previews in comments | The safe fetcher and title extractor exist | L | High | New Cassandra view (created on first use) | Later |
 | 9 | Vault discovery filters | Partly: the vault index has the fields; no topics | M (L with topics) | Low | Topics: new vault attribute and backfill | Later (no-topics version now) |
-| 10 | Pre-submit rule check | AutoModerator runs; no dry run; an LLM task already judges posts against rules after posting | M | Med | No | Later (opt-in rules, or the LLM check) |
-| 11 | Moderator improvements | Partly | S | Low | No | Do now |
-| 12 | Ad/sponsored post opt-out | Ads exist; opt-out is gold only | S | Low (revenue question) | No | Decide; per-post hide now |
+| 10 | Pre-submit rule check | AutoModerator runs; no dry run; an LLM task already judges posts against rules after posting | M | Med | No | Small version **done**; rest later (the LLM check first) |
+| 11 | Moderator improvements | Partly | S | Low | No | **Done** |
+| 12 | Ad/sponsored post opt-out | Ads exist; opt-out is gold only | S | Low (revenue question) | No | Per-post hide already worked; a bug that stopped sponsored posts **fixed**; the gold question open |
 | 13 | Profile links | No | S-M | Med | No | Do now |
 
 ## 3. The features
@@ -484,10 +485,21 @@ matches, `perform_actions` (`:1442`) does the rest; `Ruleset.apply_to_item`
 (`r2/r2/templates/newlink.html:131-135`) but not its rules
 (`r2/r2/models/rules.py`, up to 10 per vault).
 
+Found while building the small version: vault rules as a whole were off
+on every site. /about/rules, the moderators' rules page and a vault's own
+report reasons are behind the feature flag `feature_Vault_rules`
+(`r2/r2/controllers/front.py:1025`, `r2/r2/lib/pages/pages.py:563,3477,3510`),
+which nothing in the installer or `example.ini` set, so it read as off.
+The sidebar has no rules of its own (it's the moderators' sidebar text),
+and on phones the sidebar is in the drawer
+(`r2/r2/public/static/css/responsive.less:345-351`), so the submit form
+is the one place a poster reliably sees them.
+
 **Approach.**
 
 - **Small version first (S):** show the vault's rules on the submit page
-  under the vault picker.
+  under the vault picker. **Done**, with vault rules turned on by default
+  (see [5. Progress](#5-progress)).
 - **Dry run (M):** a `POST /api/check_post` that builds an unsaved Link
   from the form, runs each rule's `check_item` only, and returns which
   rules would act. Things to work around: `PerformedRulesByThing` and
@@ -563,6 +575,9 @@ vault, or only those whose moderators opt in?
 
 **API.** New optional parameters on `/api/friend` and the mute endpoint.
 
+**Done**, all three (see [5. Progress](#5-progress)). The sweep for other
+unlogged moderator changes is still to do.
+
 ### 12. Ad and sponsored post controls
 
 **Current state.** Ads are used in two forms:
@@ -580,9 +595,18 @@ change it, and it only counts with gold
 
 **Approach.**
 
-- **Hide one sponsored post (S):** let anyone hide a promoted post the way
-  they hide others (the hidden list, `link.py:369`). Not verified whether
-  the hide button is offered on promoted posts today.
+- **Hide one sponsored post (S): already works.** Logged-in members get
+  the plain "hide" button on sponsored posts too
+  (`r2/r2/templates/printablebuttons.html:379-421`; only the "posts by …"
+  filter menu is left out for them, `r2/r2/lib/pages/things.py:152-165`),
+  and a hidden sponsored post isn't served again: `POST_request_promo`
+  (`api.py:7179-7205`) builds with `promote.promo_keep_fn`
+  (`r2/r2/lib/promote.py:104-107`), which skips hidden ones.
+- **Found while checking: no sponsored post had been served in listings
+  since January.** The srname → vaultname rename (`4e7b3d40a`) renamed
+  `POST_request_promo`'s parameter to `vaultnames` but not the `srnames`
+  that `r2/r2/public/static/js/spotlight.js:169` sends, so every request
+  had no vaults and got nothing. **Fixed** (see [5. Progress](#5-progress)).
 - **Full opt-out for everyone** is a revenue decision, not a technical
   one: `pref_hide_ads` already does it, so it's removing the gold check.
 - A middle ground: "no sponsored posts in comment pages" or a cap per
@@ -625,11 +649,12 @@ through a profile endpoint, not prefs (they're public, not preferences).
 
 **Quick wins (S, independent):**
 
-1. #11 moderator improvements: approved-user message, mute durations, AI
-   label in the mod log.
+1. ~~#11 moderator improvements: approved-user message, mute durations, AI
+   label in the mod log.~~ Done.
 2. #7 gaps: decide on free "highlight new comments"; collapse-by-depth.
-3. #10 small version: the vault's rules on the submit page.
-4. #12 hide a single sponsored post; decide the gold question.
+3. ~~#10 small version: the vault's rules on the submit page.~~ Done.
+4. ~~#12 hide a single sponsored post~~ (already worked; the sponsored
+   post bug is fixed); decide the gold question.
 5. #5 is done; the randnsfw link elsewhere is optional.
 
 **Medium:**
@@ -659,3 +684,29 @@ filtering depends on #9's topics. #10 builds on AutoModerator and, for its model
 #13's verification build on `safe_fetch`. #2 and #6 both add vault
 settings to `POST_site_admin` and the vault form, so they can share one
 round of settings-page work.
+
+## 5. Progress
+
+Built on branch `mod-and-submit-tweaks` from master, one commit each:
+
+| Item | Commit | What |
+|---|---|---|
+| #11 | `209478298` | **Mute length.** The mute form (/about/muted) and modmail's "mute user" ask for 3, 7 or 28 days, or until unmuted (`MutedAccountsByVault.DURATIONS`). A permanent mute schedules no unmute. The member's message, the mod log details and a new "time left" column on the muted list say which. `mute_duration` on `/api/friend` and `/api/mute_message_author`, 3 days when not given (the old behaviour). `docs/help/muting.md` updated. |
+| #11 | `67e78fcd5` | **Note when approving a submitter.** An optional note on the approved submitters form, quoted under the approval message as a ban note is (`add_message` on `/api/friend`). |
+| #11 | `b251a8247` | **AI label in the mod log.** A moderator or admin changing a post's AI label is a `setailabel` mod action ("set AI label"), with the new label. |
+| #10 | `f6e80a082` | **Rules on the submit page.** The vault's rules for posts under its submit text, updated when another vault is chosen; `/api/submit_text` returns them as `rules` (`r2.models.rules.submit_rules`). |
+| #10 | `bc08c1274` | **Vault rules on by default.** `feature_Vault_rules = on` in `example.ini`'s live config, so /about/rules, the moderators' rules page, a vault's own report reasons and the submit page's rules work on every install. A site using `liveconfig_source = zookeeper` sets it there instead. |
+| #12 | `c940d3e56` | **Sponsored posts served again.** spotlight.js sends `vaultnames`, the parameter `POST_request_promo` reads. |
+
+**Tested:** the unit tests at each commit (917 before, 926 after; new
+tests in `r2/r2/tests/unit/models/mute_test.py` and `rules_test.py`); the
+changed templates and `tippr.less` compile. **Not tested:** any of it in a
+browser or on a running site, including whether sponsored posts now
+appear (that needs a live campaign).
+
+Also on the `feature-feasibility` branch: #10's language model version
+(above), added at the maintainer's suggestion.
+
+**Still open from these items:** the sweep for other unlogged moderator
+changes (#11), the gold question for ads (#12), and the dry run and model
+versions of Post Check (#10).
