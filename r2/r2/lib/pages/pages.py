@@ -46,7 +46,7 @@ from pylons.i18n import N_, _, ungettext
 
 from r2.config import feature
 from r2.config.extensions import is_api
-from r2.lib import hooks, inventory, media, promote
+from r2.lib import default_sort, hooks, inventory, media, promote
 from r2.lib.cache import MemcachedError, make_key_id
 from r2.lib.captcha import get_iden
 from r2.lib.db import queries, tdb_cassandra
@@ -972,7 +972,14 @@ class Tippr(Templated):
                             NamedButton('gilded'),
                             ]
         else:
-            main_buttons = [NamedButton('hot', dest='', aliases=['/hot']),
+            # the listing's own address shows its default sort
+            # (r2.lib.default_sort); hot then needs an address of its own
+            user = c.user if c.user_is_loggedin else None
+            if default_sort.for_listing(c.site, user) == default_sort.DEFAULT:
+                hot = NamedButton('hot', dest='', aliases=['/hot'])
+            else:
+                hot = NamedButton('hot')
+            main_buttons = [hot,
                             NamedButton('new'),
                             NamedButton('rising'),
                             ]

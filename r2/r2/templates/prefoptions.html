@@ -107,6 +107,23 @@
   </select>
 </%def>
 
+## what a listing's own address shows (r2.lib.default_sort)
+<%def name="listing_sort_options()">
+  <%
+     from r2.lib import default_sort
+     from r2.lib.menus import menu
+  %>
+  <select name="default_listing_sort">
+    <option value="" ${'selected="selected"' if not c.user.pref_default_listing_sort else ""}>
+      ${_("the site's default (%(sort)s)") % dict(sort=getattr(menu, default_sort.site_default()))}
+    </option>
+    %for sort in default_sort.SORTS:
+    <option ${'selected="selected"' if sort == c.user.pref_default_listing_sort else ""}
+            value="${sort}">${getattr(menu, sort)}</option>
+    %endfor
+  </select>
+</%def>
+
 <%def name="comment_sort_options()">
   <% menu = CommentSortMenu() %>
   <select name="default_comment_sort">
@@ -318,6 +335,10 @@ action = add_vault(action, vault_path=False)
       <p>
         ${_wsf("display %(num)s links at once", num=unsafe(capture(link_options)))}
       </p>
+      <p>
+        ${_wsf("sort posts by %(sort)s", sort=unsafe(capture(listing_sort_options)))}
+        &#32;<span class="details">${_("(on the front page, and in vaults whose moderators haven't chosen; or everywhere, with \"ignore suggested sorts\")")}</span>
+      </p>
       <%
          input = unsafe(capture(num_input, c.user.pref_min_link_score,
          'min_link_score'))
@@ -444,7 +465,7 @@ action = add_vault(action, vault_path=False)
     </p>
     <p>
     ${checkbox(_(u"ignore suggested sorts"), "ignore_suggested_sort")}
-    &#32;<span class="details">${_("(suggested sorts may be set by community moderators for specific threads or vaults, like Q&As)")}</span>
+    &#32;<span class="details">${_("(suggested sorts may be set by community moderators for specific threads or vaults, like Q&As, and for a vault's posts)")}</span>
     </p>
     <p>
     ${checkbox(_(u"show a dagger (†) on comments voted controversial"), "highlight_controversial")}

@@ -113,6 +113,12 @@ COMMON = [
     ("live_comments_new_vault_default", N_(
         "Whether a new vault starts with live comments on (its moderators "
         "can change it). Vaults that already exist keep their setting.")),
+    ("default_listing_sort", N_(
+        "What a listing's own address (the front page, /v/name/) shows: "
+        "hot, new, rising or top. A vault's moderators can choose their "
+        "vault's (in its settings), and each member their own (in their "
+        "preferences); the vault's choice comes first unless the member "
+        "ignores suggested sorts.")),
     ("live_comments_new_user_default", N_(
         "Whether a new account starts with live comments on (the member "
         "can change it in their preferences); also what logged-out "
