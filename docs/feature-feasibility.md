@@ -37,7 +37,7 @@ interface. "subreddit" is "vault" (`/v/`).
 
 | # | Feature | Already exists? | Effort | Risk | Schema/data migration? | Recommendation |
 |---|---|---|---|---|---|---|
-| 1 | Username changes | No | XL (L for the small version) | High | Yes: a former-names store, search reindex, name-keyed data | Later (small version: an admin-only rename) |
+| 1 | Username changes | No | XL (L for the small version) | High | Yes: a former-names store, search reindex, name-keyed data | **Not planned** (decision); instead, key everything by account id (M) |
 | 2 | Per-vault "no downvotes" | Partly: an unused `contest_mode_upvotes_only` flag | M | Med | No | Do now |
 | 3 | Content filtering | Mostly, for posts | M | Low | No | Do now (comments and mute) |
 | 4 | Private profile history | No (only votes can be private) | M | Med | No | Do now (simple version) |
@@ -54,6 +54,12 @@ interface. "subreddit" is "vault" (`/v/`).
 ## 3. The features
 
 ### 1. Username changes
+
+**Decision (2026-12-15): renames won't be offered.** What's worth doing
+instead, while the site has few members, is moving everything that keys
+on a username to the account's id, sized for a site the size of reddit.
+That plan is under [Keying by account id](#keying-by-account-id) below;
+the rest of this section is the original research.
 
 **Current state.** There is no rename path: no function or endpoint
 changes `Account.name`. The name is the account's identity in several
@@ -146,6 +152,44 @@ endpoint should be admin-only at first.
 
 **Open questions.** Self-serve at all, or admin-only? Do old names ever
 free up? Should `/u/old` mentions notify the renamed member?
+
+#### Keying by account id
+
+**The id is already big enough.** Every thing's id, accounts' included,
+is a 64-bit `BIGINT` primary key (`thing_id`, `r2/r2/lib/db/tdb_sql.py:236-238`;
+data and relation tables `:259-275`), up to 9.2 × 10^18, far beyond
+reddit's account count (inferred: reddit's own account ids are 8–9
+base-36 characters, under 36^9 ≈ 10^14). Its text form is the id36
+(`account._id36`) or the fullname (`t2_` + id36, up to 15 characters).
+Keep ids as those strings everywhere outside Python and SQL: a 64-bit
+number doesn't fit a JavaScript number exactly past 2^53.
+
+**What keys on a name today, to move:**
+
+| Where | Now | Move to |
+|---|---|---|
+| Staff lists (admins, sponsors, employees) | `employees = name:permission` in live config (`r2/example.ini:840`), matched by lowercased name (`PermissionFilteredEmployeeList`, `r2/r2/lib/app_globals.py:145-161`) | Accept `t2_…:permission` too; /admin/config writes fullnames; a renamed or freed name then can't carry staff rights |
+| The members' "users" listing filter | `pref_filter_users`, lowercased names (`listing_filters.py:121,146-149`) | Account ids; read old entries by name and rewrite them as ids the next time the preference is saved (lazy, no batch job) |
+| User tags | keyed by lowercased name (`user_tags.py:50-60`) | Keyed by id, the same lazy way; the page still gets names to match (`for_page`) |
+| Admin notes about an account | row `user:<name>` (`admin_notes.py:71-72`, `account.py:1186-1194`) | `user:<fullname>`; read both while old rows remain |
+| Scheduled unbans and unmutes | Cassandra columns named by user name (`VaultTempBan.cancel_colkey`, `vault.py:2961-2962`; `MutedAccountsByVault.cancel_colkey`, `:3083-3084`) | By id36; pending schedules (at most 999 days of bans, 28 of mutes) keep their old column, so read both until they've run out |
+| Search filters on authors | the feed bots by `author` (`opensearch.py:488`) | `author_fullname`, already indexed (`:96`, used at `:538`) |
+| AutoModerator's account | found by name (`automoderator.py:86-99`) | Fine as is: a system account the installer makes; names are never reused (`validator.py:1791-1795`) |
+
+Names stay what people type and see (`/u/name`, `/user/name`, mentions);
+only stored references move. Since names are never reused, nothing is
+broken today; this removes the "a name in a list means that account"
+assumption before it can bite, and while the data to convert is small.
+
+**Other limits to check at reddit's size.** The short link route
+`/<id36>` only accepts 1–6 characters (`r2/r2/config/routing.py:576-577`),
+which stops working past 36^6 ≈ 2.2 billion posts; reddit is past that
+(its post ids are 7 characters). Widen it to 13. A search for other
+fixed-width id assumptions (regexes, 32-bit packing) found nothing else;
+`fullname_regex` takes any length (`validator.py:992-1001`).
+
+**Effort.** M: each row above is small, but staff lists and schedules
+need the read-both period. No schema change.
 
 ### 2. Per-vault option to disable or hide downvotes
 
@@ -675,8 +719,9 @@ through a profile endpoint, not prefs (they're public, not preferences).
     AutoModerator changes and reveals nothing private), then the dry run
     of opt-in AutoModerator rules.
 14. #8 link previews in comments.
-15. #1 username changes, admin-only first; after the id migration in step
-    8, and with old names reserved forever.
+15. ~~#1 username changes~~ (not planned). Instead, key stored
+    references by account id (#1's table), together with step 8, and
+    widen the short link route.
 
 **Dependencies.** #1 depends on #3's id migration (and touches user
 tags the same way). #3 and #12 share `Link.keep_item`. #3's topic
