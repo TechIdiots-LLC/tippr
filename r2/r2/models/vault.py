@@ -3027,9 +3027,11 @@ class MutedAccountsByVault:
         return None if duration == "permanent" else int(duration)
 
     @classmethod
-    def mute(cls, vault, user, muter, parent_message=None, days=3):
-        """Mute for days, or with days None until a moderator unmutes;
-        {name: when it ends}, empty for a permanent mute."""
+    def mute(cls, vault, user, muter, parent_message=None, days=3,
+             changed=False):
+        """Mute for days, or with days None until a moderator unmutes
+        (changed: a mute already there, given a new length); {name: when
+        it ends}, empty for a permanent mute."""
         from r2.lib.db import queries
         from r2.models import Message
         info = {
@@ -3052,7 +3054,20 @@ class MutedAccountsByVault:
         if user.has_interacted_with(vault):
             subject = "You have been muted from v/%(vaultname)s"
             subject %= dict(vaultname=vault.name)
-            if days:
+            if changed:
+                subject = "Your mute from v/%(vaultname)s has changed"
+                subject %= dict(vaultname=vault.name)
+                if days:
+                    ends = datetime.datetime.now(g.tz) + datetime.timedelta(
+                        days=days)
+                    message = ("Your [mute](%(muting_link)s) from "
+                        "v/%(vaultname)s now ends on %(ends)s.")
+                else:
+                    message = ("Your [mute](%(muting_link)s) from "
+                        "v/%(vaultname)s no longer ends on its own: you "
+                        "won't be able to message the moderators of "
+                        "v/%(vaultname)s until they unmute you.")
+            elif days:
                 message = ("You have been [temporarily muted](%(muting_link)s) "
                     "from v/%(vaultname)s. You will not be able to message "
                     "the moderators of v/%(vaultname)s for %(days)s days.")
@@ -3064,6 +3079,8 @@ class MutedAccountsByVault:
                 muting_link="/help/muting",
                 vaultname=vault.name,
                 days=days,
+                ends=(ends.strftime("%B %d, %Y") if changed and days
+                      else ""),
             )
             if parent_message:
                 subject = parent_message.subject

@@ -82,6 +82,22 @@ class TestMuteDurations(TipprTestCase):
                                   days=None)
         self.assertIn("until they unmute you", new.call_args[0][3])
 
+    @patch("r2.models.vault.request", MagicMock(ip="1.2.3.4"))
+    @patch("r2.lib.db.queries.new_message")
+    @patch("r2.models.Message._new")
+    def test_a_changed_mute_says_when_it_ends_now(self, new, new_message):
+        new.return_value = (MagicMock(), MagicMock())
+        self.user.has_interacted_with.return_value = True
+        MutedAccountsByVault.mute(self.vault, self.user, self.muter, days=7,
+                                  changed=True)
+        subject, text = new.call_args[0][2], new.call_args[0][3]
+        self.assertEqual(subject, "Your mute from v/pics has changed")
+        self.assertIn("now ends on ", text)
+        self.assertNotIn("You have been", text)
+        MutedAccountsByVault.mute(self.vault, self.user, self.muter,
+                                  days=None, changed=True)
+        self.assertIn("no longer ends on its own", new.call_args[0][3])
+
 
 class TestApprovedSubmitterNote(TipprTestCase):
     def setUp(self):

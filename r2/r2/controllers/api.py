@@ -1485,7 +1485,7 @@ class ApiController(TipprController):
                 # muted already: this length replaces the one it had
                 MutedAccountsByVault.unschedule(container, friend)
             tempinfo = MutedAccountsByVault.mute(container, friend, c.user,
-                                                 days=days)
+                                                 days=days, changed=not new)
             log_details = "%d days" % days if days else "permanent"
             if not new:
                 log_details = "changed to " + log_details
@@ -2363,7 +2363,8 @@ class ApiController(TipprController):
             days = MutedAccountsByVault.days(mute_duration)
             if not added:
                 MutedAccountsByVault.unschedule(vault, user)
-            MutedAccountsByVault.mute(vault, user, c.user, message, days=days)
+            MutedAccountsByVault.mute(vault, user, c.user, message, days=days,
+                                      changed=not added)
             permalink = message.make_permalink(force_domain=True)
             details = "%d days" % days if days else "permanent"
             if not added:
