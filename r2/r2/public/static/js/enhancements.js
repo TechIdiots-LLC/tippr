@@ -555,7 +555,7 @@ r.enhancements.images = {
     var item = $button.data('inline-image-item')
     var $box = item.$box
     if (show === undefined) {
-      show = !$box || $box.is(':hidden')
+      show = !$button.hasClass('expanded')
     }
     if (show) {
       if (!$box) {
