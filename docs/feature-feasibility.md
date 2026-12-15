@@ -45,7 +45,7 @@ interface. "subreddit" is "vault" (`/v/`).
 | 7 | Comment threading UX | Mostly | S | Low | No | Do now (gaps only) |
 | 8 | Link previews in comments | The safe fetcher and title extractor exist | L | High | New Cassandra view (created on first use) | Later |
 | 9 | Vault discovery filters | Partly: the vault index has the fields; no topics | M (L with topics) | Low | Topics: new vault attribute and backfill | Later (no-topics version now) |
-| 10 | Pre-submit rule check | AutoModerator runs; no dry run | M | Med | No | Later (opt-in rules only) |
+| 10 | Pre-submit rule check | AutoModerator runs; no dry run; an LLM task already judges posts against rules after posting | M | Med | No | Later (opt-in rules, or the LLM check) |
 | 11 | Moderator improvements | Partly | S | Low | No | Do now |
 | 12 | Ad/sponsored post opt-out | Ads exist; opt-out is gold only | S | Low (revenue question) | No | Decide; per-post hide now |
 | 13 | Profile links | No | S-M | Med | No | Do now |
@@ -494,6 +494,25 @@ matches, `perform_actions` (`:1442`) does the rest; `Ruleset.apply_to_item`
   other lookups need a real fullname; rules that need media data
   (`needs_media_data`, `:803,1337`) would need a fetch, so skip them.
   Account checks (karma, age) work as they are.
+- **Checked by the site's language model (M):** a new /admin/llm task,
+  "post check", off until an admin gives it a server (`llm.enabled`,
+  `r2/r2/lib/llm.py:309-310`). A "check my post" button on the submit
+  form sends the draft's title, text or link and the vault's title,
+  description and rules to `llm.ask` (`llm.py:419`), and shows which rule
+  the model thinks it may break, and why. The `vault_fit` task already
+  asks this question after posting, with the same inputs
+  (`r2/r2/lib/vault_fit.py:77-107`, its prompt and schema at `:124-141`);
+  the "reports" task has a "breaks a rule" answer (`llm.py:93`). Advice
+  only: it never blocks posting, and a failed or slow call shows nothing.
+  It reads the rules written for people, not AutoModerator's config, so
+  it reveals nothing moderators kept private, which avoids the problem
+  below. It also catches what keyword rules can't ("this is a question;
+  this vault is for news"). Costs: one call per click, seconds of wait on
+  the submit form, a rate limit per member, and the model can be wrong
+  either way, so the wording must say "may". A draft's text is sent to
+  the site's own model server, which /admin/llm already does for posts
+  after they're made. A vault setting could turn it off, for moderators
+  who don't want it.
 
 **Security.** A dry run tells a spammer exactly which words or domains
 get removed, then lets them rewrite until it passes. So only report rules
@@ -508,7 +527,9 @@ time unless that's cached (memcached, keyed on the page's last edit).
 **API.** The endpoint is usable by clients as is.
 
 **Open questions.** Opt-in marking per rule, or a vault-wide "explain
-removals before posting"?
+removals before posting"? LLM check: on the button only, or also
+automatically when the member presses submit (one more wait)? For every
+vault, or only those whose moderators opt in?
 
 ### 11. Moderator improvements
 
@@ -624,14 +645,17 @@ through a profile endpoint, not prefs (they're public, not preferences).
 **Large, later:**
 
 12. #9 topics, which also unlock topic filtering in #3.
-13. #10 dry-run Post Check with opt-in rules.
+13. #10 Post Check: the language model version first (it needs no
+    AutoModerator changes and reveals nothing private), then the dry run
+    of opt-in AutoModerator rules.
 14. #8 link previews in comments.
 15. #1 username changes, admin-only first; after the id migration in step
     8, and with old names reserved forever.
 
 **Dependencies.** #1 depends on #3's id migration (and touches user
 tags the same way). #3 and #12 share `Link.keep_item`. #3's topic
-filtering depends on #9's topics. #10 builds on AutoModerator; #8 and
+filtering depends on #9's topics. #10 builds on AutoModerator and, for its model version, on /admin/llm;
+#8 and
 #13's verification build on `safe_fetch`. #2 and #6 both add vault
 settings to `POST_site_admin` and the vault form, so they can share one
 round of settings-page work.
