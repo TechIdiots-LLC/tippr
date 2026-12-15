@@ -975,9 +975,11 @@ class Tippr(Templated):
             main_buttons = [NamedButton('hot', dest='', aliases=['/hot']),
                             NamedButton('new'),
                             NamedButton('rising'),
-                            NamedButton('controversial'),
-                            NamedButton('top'),
                             ]
+            # no downvotes, so nothing is controversial
+            if not getattr(c.site, "downvotes_disabled", False):
+                main_buttons.append(NamedButton('controversial'))
+            main_buttons.append(NamedButton('top'))
 
             if c.site.allow_gilding:
                 main_buttons.append(NamedButton('gilded',

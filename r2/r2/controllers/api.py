@@ -2769,7 +2769,9 @@ class ApiController(TipprController):
 
         `dir` indicates the direction of the vote. Voting `1` is an upvote,
         `-1` is a downvote, and `0` is equivalent to "un-voting" by clicking
-        again on a highlighted arrow.
+        again on a highlighted arrow. A vault can turn downvotes off
+        (`downvotes_disabled` in its about.json): there `-1` is refused
+        with 403, and `0` still takes back a downvote cast before.
 
         **Note: votes must be cast by humans.** That is, API clients proxying a
         human's action one-for-one are OK, but bots deciding how to vote on
@@ -2797,6 +2799,10 @@ class ApiController(TipprController):
         if thing.archived_slow:
             return abort(400,
                 "This thing is archived and may no longer be voted on")
+
+        # the vault turned downvotes off (taking one back is still fine)
+        if direction == -1 and thing.vault_slow.downvotes_disabled:
+            return abort(403, "Downvotes are turned off in this vault")
 
         # Don't allow users in timeout to vote
         VNotInTimeout().run(target=thing)
@@ -3209,6 +3215,7 @@ class ApiController(TipprController):
                    suggested_comment_sort=VOneOf('suggested_comment_sort',
                                                  CommentSortMenu._options,
                                                  default=None),
+                   downvotes_disabled=VBoolean('downvotes_disabled'),
                    # related_Vaults = VVaultList('related_Vaults', limit=20),
                    # key_color = VColor('key_color'),
                    )
@@ -3272,6 +3279,7 @@ class ApiController(TipprController):
             'collapse_deleted_comments',
             'comment_score_hide_mins',
             'description',
+            'downvotes_disabled',
             'domain',
             'exclude_banned_modqueue',
             'header_title',

@@ -394,6 +394,18 @@ try participating in other communities on tippr for a little while first before 
             ${_("collapse deleted and removed comments")}
           </label>
         </li>
+        <li>
+          <input class="nomargin" type="checkbox"
+                 name="downvotes_disabled" id="downvotes_disabled"
+                 %if thing.site and thing.site.downvotes_disabled:
+                   checked="checked"
+                 %endif
+          >
+          <label for="downvotes_disabled">
+            ${_("no downvotes: members can only upvote posts and comments here")}
+          </label>
+          &#32;<span class="gray">${_("(downvotes cast before stay; there's no controversial sort)")}</span>
+        </li>
         %if g.live_config.get("live_comments"):
           <li>
             <input class="nomargin" type="checkbox"
