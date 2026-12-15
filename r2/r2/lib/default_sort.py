@@ -12,8 +12,9 @@
 # The Initial Developer of the Original Code is TechIdiots LLC.
 # Copyright (c) 2026 TechIdiots LLC. All Rights Reserved.
 ###############################################################################
-"""What a listing's own address (/, /v/name/, a multi) shows: hot, new,
-rising or top.
+"""What a listing's own address (/, /v/name/, a multi) shows: hot, new or
+top. Not rising: it only has posts getting votes right now, so a small
+vault would often open on an empty page.
 
 In order: the vault's choice (Vault.default_listing_sort), unless the
 member ignores suggested sorts, as they can for comment sorts; the
@@ -25,7 +26,7 @@ address to that sort's own (HotController), for pages only: /.json and
 
 from pylons import app_globals as g
 
-SORTS = ("hot", "new", "rising", "top")
+SORTS = ("hot", "new", "top")
 DEFAULT = "hot"
 
 

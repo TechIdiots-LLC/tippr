@@ -51,16 +51,16 @@ class TestDefaultSort(TipprTestCase):
         self.vault.default_listing_sort = "top"
         self.assertEqual(default_sort.for_listing(self.vault), "top")
         self.assertEqual(default_sort.for_listing(self.vault,
-                                                  member("rising")), "top")
+                                                  member("new")), "top")
         # not on the front page
-        self.assertEqual(default_sort.for_listing(Frontpage, member("rising")),
-                         "rising")
+        self.assertEqual(default_sort.for_listing(Frontpage, member("new")),
+                         "new")
 
     def test_members_who_ignore_suggested_sorts_keep_their_own(self):
         self.vault.default_listing_sort = "top"
         self.assertEqual(
-            default_sort.for_listing(self.vault, member("rising", True)),
-            "rising")
+            default_sort.for_listing(self.vault, member("new", True)),
+            "new")
         self.assertEqual(default_sort.for_listing(self.vault,
                                                   member("", True)), "hot")
 
@@ -68,6 +68,13 @@ class TestDefaultSort(TipprTestCase):
         self.live["default_listing_sort"] = "new"
         self.assertEqual(default_sort.for_listing(self.vault, member("top")),
                          "top")
+
+    def test_rising_isnt_a_choice(self):
+        # (often empty in a small vault)
+        self.assertNotIn("rising", default_sort.SORTS)
+        self.live["default_listing_sort"] = "rising"
+        self.assertEqual(default_sort.for_listing(Frontpage, member("rising")),
+                         "hot")
 
     def test_redirect_path(self):
         self.assertEqual(default_sort.redirect_path("/", "new"), "/new/")

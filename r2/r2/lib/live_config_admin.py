@@ -115,7 +115,7 @@ COMMON = [
         "can change it). Vaults that already exist keep their setting.")),
     ("default_listing_sort", N_(
         "What a listing's own address (the front page, /v/name/) shows: "
-        "hot, new, rising or top. A vault's moderators can choose their "
+        "hot, new or top. A vault's moderators can choose their "
         "vault's (in its settings), and each member their own (in their "
         "preferences); the vault's choice comes first unless the member "
         "ignores suggested sorts.")),
