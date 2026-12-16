@@ -51,6 +51,7 @@ from r2.lib import (
     ai_content,
     amqp,
     antispam,
+    default_sort,
     emailer,
     hooks,
     listing_filters,
@@ -134,7 +135,7 @@ from r2.models import wiki
 from r2.models.ip import set_account_ip
 from r2.models.link import comments_changed
 from r2.models.recommend import FEEDBACK_ACTIONS, AccountVaultFeedback
-from r2.models.rules import VaultRules
+from r2.models.rules import VaultRules, submit_rules
 from r2.models.vote import Vote
 
 
@@ -686,7 +687,9 @@ class ApiController(TipprController):
         """Get the submission text for the vault.
 
         This text is set by the vault moderators and intended to be
-        displayed on the submission form.
+        displayed on the submission form. `rules` are the vault's rules
+        that apply to posts (`short_name`, `description_html`), when the
+        site has vault rules on.
 
         See also: [/api/site_admin](#POST_api_site_admin).
 
@@ -694,11 +697,14 @@ class ApiController(TipprController):
         if c.site.over_18 and not c.over18:
             submit_text = None
             submit_text_html = None
+            rules = []
         else:
             submit_text = c.site.submit_text
             submit_text_html = safemarkdown(c.site.submit_text)
+            rules = submit_rules(c.site)
         return {'submit_text': submit_text,
-                'submit_text_html': submit_text_html}
+                'submit_text_html': submit_text_html,
+                'rules': rules}
 
     @require_oauth2_scope("submit")
     @validatedForm(
@@ -1269,11 +1275,14 @@ class ApiController(TipprController):
         duration=VInt('duration', min=1, max=999),
         ban_message=VMarkdownLength('ban_message', max_length=1000,
             empty_error=None),
+        add_message=VMarkdownLength('add_message', max_length=1000,
+            empty_error=None),
+        mute_duration=VOneOf('mute_duration', MutedAccountsByVault.DURATIONS),
     )
     @api_doc(api_section.users, uses_site=True)
     def POST_friend(self, form, jquery, friend,
             container, type, type_and_permissions, note, ban_reason,
-            duration, ban_message):
+            duration, ban_message, add_message, mute_duration):
         """Create a relationship between a user and another user or vault
 
         OAuth2 use requires appropriate scope based
@@ -1288,6 +1297,10 @@ class ApiController(TipprController):
         * wikicontributor: `modcontributors` and `modwiki`
         * friend: Use [/api/v1/me/friends/{username}](#PUT_api_v1_me_friends_{username})
         * enemy: Use [/api/block](#POST_api_block)
+
+        `add_message` (contributor) is added to the message telling the user
+        they're an approved submitter. `mute_duration` (muted) is `3`, `7`
+        or `28` days, or `permanent` (until unmuted); 3 days if not given.
 
         Complement to [POST_unfriend](#POST_api_unfriend)
 
@@ -1368,6 +1381,10 @@ class ApiController(TipprController):
             return
         elif form.has_errors(("note", "ban_reason"), errors.TOO_LONG):
             return
+
+        if type == "contributor":
+            if form.has_errors("add_message", errors.TOO_LONG):
+                return
 
         if type == "banned":
             if form.has_errors("ban_message", errors.TOO_LONG):
@@ -1463,8 +1480,16 @@ class ApiController(TipprController):
             elif new:
                 # New ban without a duration is permanent
                 log_details = "permanent"
-        elif new and type == 'muted':
-            MutedAccountsByVault.mute(container, friend, c.user)
+        elif type == 'muted' and (new or mute_duration):
+            days = MutedAccountsByVault.days(mute_duration)
+            if not new:
+                # muted already: this length replaces the one it had
+                MutedAccountsByVault.unschedule(container, friend)
+            tempinfo = MutedAccountsByVault.mute(container, friend, c.user,
+                                                 days=days, changed=not new)
+            log_details = "%d days" % days if days else "permanent"
+            if not new:
+                log_details = "changed to " + log_details
 
         # Log this action
         if (new or log_details) and type in self._vault_friend_types:
@@ -1503,7 +1528,9 @@ class ApiController(TipprController):
         if new and row_cls:
             new._thing2 = friend
             user_row = row_cls(new)
-            if tempinfo:
+            if tempinfo and type == "muted":
+                MutedListing.populate_from_muted(user_row, tempinfo)
+            elif tempinfo:
                 BannedListing.populate_from_tempbans(user_row, tempinfo)
             form.set_text(".status:first", user_row.executed_message)
             rev_types = ["moderator", "moderator_invite", "friend"]
@@ -1511,6 +1538,8 @@ class ApiController(TipprController):
             table = jquery("." + type + "-table").show().find("table")
             table.insert_table_rows(user_row, index=index)
             table.find(".notfound").hide()
+        elif type == "muted" and log_details:
+            form.set_text(".status:first", _("mute changed"))
 
         if type == "banned":
             # If the ban is new or has had the duration changed,
@@ -1520,7 +1549,9 @@ class ApiController(TipprController):
                 send_ban_message(container, c.user, friend,
                     ban_message, duration, new)
         elif new:
-            notify_user_added(type, c.user, friend, container)
+            notify_user_added(type, c.user, friend, container,
+                              message=add_message if type == "contributor"
+                              else None)
 
     @validatedForm(VGold(),
                    VModhash(),
@@ -1911,6 +1942,8 @@ class ApiController(TipprController):
             if not is_author:
                 g.log.info("%s set the AI label of %s to %s",
                            c.user.name, link._fullname, label)
+                ModAction.create(vault, c.user, 'setailabel', target=link,
+                                 details=label)
 
         form.set_text(".status", _("saved"))
         jquery.refresh()
@@ -2285,10 +2318,17 @@ class ApiController(TipprController):
         VUser(),
         VModhash(),
         message=VByName('id'),
+        mute_duration=VOneOf('mute_duration', MutedAccountsByVault.DURATIONS),
     )
     @api_doc(api_section.moderation)
-    def POST_mute_message_author(self, message):
-        '''For muting user via modmail.'''
+    def POST_mute_message_author(self, message, mute_duration):
+        '''For muting user via modmail.
+
+        `mute_duration` is `3`, `7` or `28` days, or `permanent` (until
+        unmuted); 3 days if not given. For a user muted already, it
+        replaces the mute's length (without it, nothing changes).
+
+        '''
         if not message:
             return
         vault = message.vault_slow
@@ -2318,13 +2358,22 @@ class ApiController(TipprController):
             target=user, vault=vault)
 
         added = vault.add_muted(user)
-        # Don't mute the user and create another modaction if already muted
-        if added:
-            MutedAccountsByVault.mute(vault, user, c.user, message)
+        # muted already: only a given length changes anything (it replaces
+        # the old one)
+        if added or mute_duration:
+            days = MutedAccountsByVault.days(mute_duration)
+            if not added:
+                MutedAccountsByVault.unschedule(vault, user)
+            MutedAccountsByVault.mute(vault, user, c.user, message, days=days,
+                                      changed=not added)
             permalink = message.make_permalink(force_domain=True)
+            details = "%d days" % days if days else "permanent"
+            if not added:
+                details = "changed to " + details
             ModAction.create(vault, c.user, 'muteuser',
-                target=user, description=permalink)
-            vault.add_rel_note('muted', user, permalink)
+                target=user, details=details, description=permalink)
+            if added:
+                vault.add_rel_note('muted', user, permalink)
 
     @require_oauth2_scope("modcontributors")
     @noresponse(
@@ -2721,7 +2770,9 @@ class ApiController(TipprController):
 
         `dir` indicates the direction of the vote. Voting `1` is an upvote,
         `-1` is a downvote, and `0` is equivalent to "un-voting" by clicking
-        again on a highlighted arrow.
+        again on a highlighted arrow. A vault can turn downvotes off
+        (`downvotes_disabled` in its about.json): there `-1` is refused
+        with 403, and `0` still takes back a downvote cast before.
 
         **Note: votes must be cast by humans.** That is, API clients proxying a
         human's action one-for-one are OK, but bots deciding how to vote on
@@ -2749,6 +2800,10 @@ class ApiController(TipprController):
         if thing.archived_slow:
             return abort(400,
                 "This thing is archived and may no longer be voted on")
+
+        # the vault turned downvotes off (taking one back is still fine)
+        if direction == -1 and thing.vault_slow.downvotes_disabled:
+            return abort(403, "Downvotes are turned off in this vault")
 
         # Don't allow users in timeout to vote
         VNotInTimeout().run(target=thing)
@@ -3161,6 +3216,10 @@ class ApiController(TipprController):
                    suggested_comment_sort=VOneOf('suggested_comment_sort',
                                                  CommentSortMenu._options,
                                                  default=None),
+                   downvotes_disabled=VBoolean('downvotes_disabled'),
+                   default_listing_sort=VOneOf('default_listing_sort',
+                                               default_sort.SORTS,
+                                               default=None),
                    # related_Vaults = VVaultList('related_Vaults', limit=20),
                    # key_color = VColor('key_color'),
                    )
@@ -3223,7 +3282,9 @@ class ApiController(TipprController):
             'allow_top',
             'collapse_deleted_comments',
             'comment_score_hide_mins',
+            'default_listing_sort',
             'description',
+            'downvotes_disabled',
             'domain',
             'exclude_banned_modqueue',
             'header_title',

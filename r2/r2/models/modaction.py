@@ -66,7 +66,7 @@ class ModAction(tdb_cassandra.UuidThing):
                'ignorereports', 'unignorereports', 'setpermissions',
                'setsuggestedsort', 'sticky', 'unsticky', 'setcontestmode',
                'unsetcontestmode', 'lock', 'unlock', 'muteuser', 'unmuteuser',
-               'createrule', 'editrule', 'deleterule')
+               'createrule', 'editrule', 'deleterule', 'setailabel')
 
     _menu = {'banuser': _('ban user'),
              'unbanuser': _('unban user'),
@@ -107,6 +107,7 @@ class ModAction(tdb_cassandra.UuidThing):
              'createrule': _('create rule'),
              'editrule': _('edit rule'),
              'deleterule': _('delete rule'),
+             'setailabel': _('set AI label'),
             }
 
     _text = {'banuser': _('banned'),
@@ -148,6 +149,7 @@ class ModAction(tdb_cassandra.UuidThing):
              'createrule': _('created rule'),
              'editrule': _('edited rule'),
              'deleterule': _('deleted rule'),
+             'setailabel': _('set the AI label of'),
             }
 
     _details_text = {# approve comment/link
@@ -175,6 +177,8 @@ class ModAction(tdb_cassandra.UuidThing):
                      'public_traffic': _('toggle public traffic stats page'),
                      'collapse_deleted_comments': _('toggle collapse deleted/removed comments'),
                      'live_comments': _('toggle live comments'),
+                     'downvotes_disabled': _('toggle downvotes off'),
+                     'default_listing_sort': _('default sort for posts'),
                      'exclude_banned_modqueue': _('toggle exclude banned users\' posts from modqueue'),
                      'domain': _('domain'),
                      'show_cname_sidebar': _('toggle show sidebar from cname'),

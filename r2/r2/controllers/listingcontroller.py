@@ -34,7 +34,7 @@ from pylons import app_globals as g
 from pylons.i18n import _
 
 from r2.config.extensions import is_api
-from r2.lib import hooks, index_rules, organic, trending
+from r2.lib import default_sort, hooks, index_rules, organic, trending
 from r2.lib.csrf import csrf_exempt
 from r2.lib.db import queries
 from r2.lib.db.thing import Query
@@ -600,9 +600,28 @@ class HotController(ListingWithPromos):
     def title(self):
         return c.site.title
 
+    def default_sort_redirect(self):
+        """Where the listing's own address goes when its default sort
+        isn't hot (r2.lib.default_sort); None to show hot here."""
+        if c.render_style != "html" or c.extension:
+            return None
+        # /hot itself stays hot (but a multi can be named "hot")
+        path = request.path.rstrip("/")
+        if (path.endswith("/hot") and
+                path != getattr(c.site, "path", "").rstrip("/")):
+            return None
+        user = c.user if c.user_is_loggedin else None
+        sort = default_sort.for_listing(c.site, user)
+        if sort == default_sort.DEFAULT:
+            return None
+        return default_sort.redirect_path(request.fullpath, sort)
+
     @require_oauth2_scope("read")
     @listing_api_doc(uri='/hot', uses_site=True)
     def GET_listing(self, **env):
+        where = self.default_sort_redirect()
+        if where:
+            return self.redirect(where)
         self.infotext = request.GET.get('deactivated') and strings.user_deactivated
         return ListingController.GET_listing(self, **env)
 

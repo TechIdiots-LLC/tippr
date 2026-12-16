@@ -795,6 +795,12 @@ ul.flat-vert {text-align: left;}
     overflow: hidden;
 }
 
+// the vault turned downvotes off: no down arrow, but a downvote cast
+// before (downmod) still shows, to take back (voting.js)
+.midcol.no-downvotes .arrow.down {
+    visibility: hidden;
+}
+
 body > .content .link.compressed .midcol {
     width: 15px;
     margin-right: 5px;
@@ -7524,6 +7530,27 @@ dd { margin-left: 20px;  }
     margin-right: 5px;
 }
 
+// the vault's rules by name, under the sidebar text
+.titlebox .sidebar-rules {
+    margin: 8px 0;
+    font-size: small;
+
+    h2 {
+        font-size: 13px;
+        font-weight: bold;
+        margin-bottom: 3px;
+    }
+
+    ol {
+        margin: 0 0 4px 2em;
+        list-style: decimal;
+    }
+
+    li {
+        margin: 2px 0;
+    }
+}
+
 .titlebox .bottom {
     border-top: 1px solid gray;
     padding-top: 2px;
@@ -8980,6 +9007,7 @@ form#banned textarea {
 .modactions.editflair,
 .modactions.distinguish,
 .modactions.marknsfw,
+.modactions.setailabel,
 .modactions.wikirevise,
 .modactions.wikipermlevel,
 .modactions.wikibanned,
@@ -9051,6 +9079,9 @@ form#banned textarea {
     background-image: url(../modactions_editsettings.png); /* SPRITE */
 }
 .modactions.editflair {
+    background-image: url(../modactions_editflair.png); /* SPRITE */
+}
+.modactions.setailabel {
     background-image: url(../modactions_editflair.png); /* SPRITE */
 }
 .modactions.distinguish {
@@ -10367,6 +10398,24 @@ body.with-listing-chooser {
     display: none;
     max-height: 250px;
     overflow: auto;
+
+    // the vault's rules, under its submit text
+    .submit-rules {
+        margin-top: 8px;
+
+        h2 {
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        li {
+            margin: 4px 0;
+        }
+
+        .md-container p {
+            margin: 2px 0 0;
+        }
+    }
 
     ol, ul {
         margin: 0;

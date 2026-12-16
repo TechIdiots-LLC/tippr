@@ -55,3 +55,46 @@ class TestSitewideRules(TipprTestCase):
         self.assertEqual(rules.reason_label("no memes"), "no memes")
         self.assertEqual(rules.reason_label("vote manipulation"),
                          "vote manipulation")
+
+
+class TestSubmitRules(TipprTestCase):
+    """The rules shown on the submit form (submit_rules)."""
+
+    def setUp(self):
+        from r2.models.vault import Vault
+        self.vault = Vault(name="pics")
+        p = patch("r2.config.feature.is_enabled", return_value=True)
+        self.enabled = p.start()
+        self.addCleanup(p.stop)
+        p = patch.object(rules.VaultRules, "get_rules", return_value=[
+            {"short_name": "No memes", "description": "Not *here*.",
+             "priority": 0},
+            {"short_name": "Be kind", "priority": 1},
+        ])
+        self.get_rules = p.start()
+        self.addCleanup(p.stop)
+
+    def test_the_vaults_post_rules(self):
+        shown = rules.submit_rules(self.vault)
+        self.get_rules.assert_called_once_with(self.vault, kind="link")
+        self.assertEqual([r["short_name"] for r in shown],
+                         ["No memes", "Be kind"])
+        self.assertIn("<em>here</em>", shown[0]["description_html"])
+        self.assertEqual(shown[1]["description_html"], "")
+
+    def test_none_when_the_site_has_rules_off(self):
+        self.enabled.return_value = False
+        self.assertEqual(rules.submit_rules(self.vault), [])
+
+    def test_none_for_the_front_page_and_other_lists(self):
+        from r2.models.vault import All, Frontpage
+        self.assertEqual(rules.submit_rules(All), [])
+        self.assertEqual(rules.submit_rules(Frontpage), [])
+        self.get_rules.assert_not_called()
+
+    def test_the_sidebar_lists_every_rule_by_name(self):
+        self.assertEqual(rules.sidebar_rules(self.vault),
+                         [{"short_name": "No memes"}, {"short_name": "Be kind"}])
+        self.get_rules.assert_called_once_with(self.vault, kind=None)
+        self.enabled.return_value = False
+        self.assertEqual(rules.sidebar_rules(self.vault), [])

@@ -46,7 +46,7 @@ from pylons.i18n import N_, _, ungettext
 
 from r2.config import feature
 from r2.config.extensions import is_api
-from r2.lib import hooks, inventory, media, promote
+from r2.lib import default_sort, hooks, inventory, media, promote
 from r2.lib.cache import MemcachedError, make_key_id
 from r2.lib.captcha import get_iden
 from r2.lib.db import queries, tdb_cassandra
@@ -972,12 +972,21 @@ class Tippr(Templated):
                             NamedButton('gilded'),
                             ]
         else:
-            main_buttons = [NamedButton('hot', dest='', aliases=['/hot']),
+            # the listing's own address shows its default sort
+            # (r2.lib.default_sort); hot then needs an address of its own
+            user = c.user if c.user_is_loggedin else None
+            if default_sort.for_listing(c.site, user) == default_sort.DEFAULT:
+                hot = NamedButton('hot', dest='', aliases=['/hot'])
+            else:
+                hot = NamedButton('hot')
+            main_buttons = [hot,
                             NamedButton('new'),
                             NamedButton('rising'),
-                            NamedButton('controversial'),
-                            NamedButton('top'),
                             ]
+            # no downvotes, so nothing is controversial
+            if not getattr(c.site, "downvotes_disabled", False):
+                main_buttons.append(NamedButton('controversial'))
+            main_buttons.append(NamedButton('top'))
 
             if c.site.allow_gilding:
                 main_buttons.append(NamedButton('gilded',
@@ -1196,6 +1205,10 @@ class VaultInfoBar(CachedTemplate):
         # hackity hack. do i need to add all the others props?
         self.vault = list(wrap_links(site))[0]
         self.description_usertext = UserText(self.vault, self.vault.description)
+        # its rules by name, under the sidebar text (in the cache key, so
+        # an edited rule shows)
+        from r2.models.rules import sidebar_rules
+        self.sidebar_rules = sidebar_rules(site)
 
         # we want to cache on the number of subscribers
         self.subscribers = self.vault._ups
@@ -3724,6 +3737,11 @@ class NewLink(Templated):
 
         self.resubmit = resubmit
         self.default_vault = default_vault
+        # its rules, under its submit text (ui.js VaultSubmitText keeps
+        # both up to date when another vault is chosen)
+        from r2.models.rules import submit_rules
+        self.default_vault_rules = (submit_rules(default_vault)
+                                    if default_vault else [])
         self.extra_Vaults = extra_Vaults
         # posting asks for the two-factor code, if the member chose that
         from r2.lib import two_factor
@@ -4910,7 +4928,7 @@ class BannedTableItem(RelTableItem):
 
 class MutedTableItem(RelTableItem):
     type = 'muted'
-    cells = ('user', 'age', 'remove', 'note')
+    cells = ('user', 'age', 'remove', 'note', 'mutetime')
 
     @property
     def executed_message(self):

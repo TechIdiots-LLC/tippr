@@ -115,7 +115,9 @@ user_added_messages = {
 }
 
 
-def notify_user_added(rel_type, author, user, target):
+def notify_user_added(rel_type, author, user, target, message=None):
+    """Tell user they were added (message: the moderator's note, quoted
+    under the PM)."""
     msgs = user_added_messages.get(rel_type)
     if not msgs:
         return
@@ -138,6 +140,9 @@ def notify_user_added(rel_type, author, user, target):
     if should_send_pm:
         subject = msgs["pm"]["subject"] % d
         msg = msgs["pm"]["msg"] % d
+        if message:
+            msg += "\n\n" + "Note from the moderators:"
+            msg += "\n\n" + blockquote_text(message)
 
         if rel_type in ("moderator_invite", "contributor"):
             # send the message from the vault

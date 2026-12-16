@@ -808,3 +808,14 @@ ${unsafe(txt)}
     <img src="${make_url_protocol_relative(thing.thumbnail)}" ${size_str} alt="">
   %endif
 </%def>
+
+## how long a mute lasts (r2.models.vault.MutedAccountsByVault.DURATIONS):
+## the mute form on /about/muted and modmail's "mute user"
+<%def name="mute_duration_select(id=None)">
+  <select name="mute_duration" ${('id="%s"' % id) if id else ''}>
+    <option value="3" selected="selected">${_('3 days')}</option>
+    <option value="7">${_('7 days')}</option>
+    <option value="28">${_('28 days')}</option>
+    <option value="permanent">${_('until unmuted')}</option>
+  </select>
+</%def>

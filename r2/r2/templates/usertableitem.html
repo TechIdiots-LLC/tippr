@@ -104,5 +104,17 @@
         hidden_data = dict(type=thing.type,
                            name=thing.user.name,
                            container=thing.container_name))}
+  %elif cell_type == "mutetime":
+    ## (r2.models.listing.MutedListing.populate_from_muted; a permanent
+    ## mute has no end scheduled)
+    %if hasattr(thing, "muted"):
+      %if thing.muted >= 86400:
+        ${_('%(time)s days left') % dict(time=thing.muted // 86400)}
+      %else:
+        ${_('less than a day left')}
+      %endif
+    %else:
+      ${_('until unmuted')}
+    %endif
   %endif
 </%def>

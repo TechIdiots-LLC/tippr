@@ -426,6 +426,8 @@ class Globals:
         ConfigValue.str: [
             'listing_chooser_gold_multi',
             'listing_chooser_explore_vault',
+            # what a listing's own address shows (r2.lib.default_sort)
+            'default_listing_sort',
         ],
         ConfigValue.messages: [
             'welcomebar_messages',

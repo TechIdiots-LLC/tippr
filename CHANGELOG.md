@@ -4,9 +4,19 @@
 ### ✨ Features and improvements
 - _...Add new stuff here..._
 - **Show images works in comments too.** With "show images" on in preferences, a link to an image in a post's text, a comment or a message gets a small button that shows the picture under it, and the "show images" link at the top of a listing or comment page opens them all. Nothing loads until asked unless "expand images automatically" is on; it still skips NSFW posts and comments under them, images in >!spoilers!< and images in messages. A new "expand NSFW images automatically too" option (over 18, with NSFW images not hidden) adds the NSFW ones. In markdown, ![words](address) is still a link, not a picture in the page.
+- **Moderators choose how long a mute lasts.** Muting from the muted users page or from moderator mail asks for 3, 7 or 28 days, or until unmuted (it was always 3 days); muting someone again changes the length. The member is told which, the mod log says so, and the muted list shows the time left. In the API: `mute_duration` on /api/friend and /api/mute_message_author (3 days if not given).
+- **A note when approving a submitter.** The approved submitters form has an optional note, quoted in the message the member gets (`add_message` on /api/friend).
+- **AI label changes are in the mod log.** A moderator or admin changing a post's AI label is logged as "set AI label", with the new label; it was only in the server's log.
+- **The vault's rules on the submit page.** Under the vault's submit text, the rules that apply to posts, kept up to date when another vault is chosen (and in /api/submit_text as `rules`). Shown where the site has vault rules on (`feature_Vault_rules`), as /about/rules is.
+- **Vault rules are on.** The rules moderators write for their vault (/about/rules and the "rules" page under moderation tools, the vault's own reasons on the report form, and now the submit form) were behind a feature flag nothing set, so no site had them. `feature_Vault_rules` is now on in the ini's live config; a vault without rules shows none, and "off" hides them everywhere.
+- **A vault's rules in its sidebar.** Under the sidebar text, its rules by name, with a link to them in full on /about/rules; on phones, in the side menu. Nothing shows for a vault without rules.
+- **Vaults can turn downvotes off.** A "no downvotes" setting hides the down arrows on the vault's posts and comments and the upvote percentage, and leaves out the controversial sort there; /api/vote refuses downvotes in it (taking one back still works). Downvotes cast before stay. In the vault's about.json as `downvotes_disabled`.
+- **A default sort for posts.** What the front page and a vault's own address show: hot, new or top (not rising, often empty in a small vault), chosen by the site (/admin/config, `default_listing_sort`), a vault's moderators (its settings) and each member (preferences, "sort posts by"). The vault's choice comes first, unless the member ignores suggested sorts. Anything but hot is a redirect to that sort's address; /.json and /.rss stay hot.
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **Sponsored posts show in listings again.** Since the vault rename, listings asked for a sponsored post with a parameter the server no longer read (`srnames`, now `vaultnames`), so none was ever shown.
+- **Explore learns from "dismiss" and clicks again.** The same rename left the Explore page sending `srnames` to /api/recommend/feedback, which reads `vaultnames`, so dismissing a recommended vault or clicking one was ignored and recommendations never learned from either.
 
 ## 0.39.0
 ### ✨ Features and improvements

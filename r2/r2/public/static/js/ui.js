@@ -1138,7 +1138,8 @@ r.ui.VaultSubmitText = Backbone.View.extend({
         this.$input.on('vault-changed change input', _.bind(this.lookup, this))
         this.$vault = this.$el.find('.vault').first()
         this.$content = this.$el.find('.content').first()
-        if (this.$content.text().trim()) {
+        this.$rules = this.$el.find('.submit-rules').first()
+        if (this.$content.text().trim() || this.$rules.find('li').length) {
             this.$vault.text(r.config.post_site)
             this.show()
         }
@@ -1146,6 +1147,7 @@ r.ui.VaultSubmitText = Backbone.View.extend({
 
     _lookup: function() {
         this.$content.empty()
+        this.setrules([])
         var vault = this.$input.val()
         this.$vault.text(vault)
         this.$el.addClass('working')
@@ -1174,14 +1176,30 @@ r.ui.VaultSubmitText = Backbone.View.extend({
 
     settext: function(vault, data) {
         delete this.req
-        if (!data.submit_text || !data.submit_text.trim()) {
+        var hasText = data.submit_text && data.submit_text.trim()
+        var rules = data.rules || []
+        if (!hasText && !rules.length) {
             this.hide()
         } else {
             this.$vault.text(vault)
-            this.$content.html($.unsafe(data.submit_text_html))
+            this.$content.html(hasText ? $.unsafe(data.submit_text_html) : '')
+            this.setrules(rules)
             this.$el.removeClass('working')
             this.show()
         }
+    },
+
+    // the vault's rules for posts (GET /api/submit_text's rules)
+    setrules: function(rules) {
+        var $list = this.$rules.find('ol').empty()
+        _.each(rules, function(rule) {
+            $('<li></li>')
+                .append($('<strong class="rule-name"></strong>').text(rule.short_name))
+                .append($('<div class="md-container"></div>')
+                        .html($.unsafe(rule.description_html || '')))
+                .appendTo($list)
+        })
+        this.$rules.toggle(rules.length > 0)
     }
 })
 

@@ -716,6 +716,8 @@ class Link(Thing, Printable):
                     show_media_preview = True
 
             item.over_18 = item.over_18 or item.vault.over_18
+            # no down arrow (the vault turned downvotes off)
+            item.downvotes_off = bool(item.vault.downvotes_disabled)
             item.nsfw = item.over_18 and user.pref_label_nsfw
 
             item.quarantine = item.vault.quarantine
@@ -1746,6 +1748,8 @@ class Comment(Thing, Printable):
             # under an 18+ post or in an 18+ vault (show images skips these)
             item.thread_nsfw = bool(getattr(item.link, "over_18", False) or
                                     item.vault.over_18)
+            # no down arrow (the vault turned downvotes off)
+            item.downvotes_off = bool(item.vault.downvotes_disabled)
 
         cls.update_nofollow(user, wrapped)
 

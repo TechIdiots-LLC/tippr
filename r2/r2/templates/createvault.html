@@ -29,7 +29,7 @@
    from r2.lib.menus import menu
    from r2.lib.pages import UserText
    from r2.lib.strings import strings
-   from r2.lib import ai_content
+   from r2.lib import ai_content, default_sort
 %>
 <%namespace file="utils.html" import="_md, error_field, language_tool, plain_link"/>
 <%namespace file="utils.html" import="image_upload"/>
@@ -394,6 +394,18 @@ try participating in other communities on tippr for a little while first before 
             ${_("collapse deleted and removed comments")}
           </label>
         </li>
+        <li>
+          <input class="nomargin" type="checkbox"
+                 name="downvotes_disabled" id="downvotes_disabled"
+                 %if thing.site and thing.site.downvotes_disabled:
+                   checked="checked"
+                 %endif
+          >
+          <label for="downvotes_disabled">
+            ${_("no downvotes: members can only upvote posts and comments here")}
+          </label>
+          &#32;<span class="gray">${_("(downvotes cast before stay; there's no controversial sort)")}</span>
+        </li>
         %if g.live_config.get("live_comments"):
           <li>
             <input class="nomargin" type="checkbox"
@@ -429,6 +441,16 @@ try participating in other communities on tippr for a little while first before 
            <option value="">${_('none (recommended for most vaults)')}</option>
            %for sort in thing.comment_sorts:
              <option ${'selected="selected"' if thing.site and sort == thing.site.suggested_comment_sort else ''} value="${sort}">${getattr(menu, sort, sort)}</option>
+           %endfor
+        </select>
+      </div>
+      ## what /v/name/ shows (r2.lib.default_sort)
+      <div class="usertext-edit">
+        <label for="default_listing_sort">${_('default sort for posts')}&#32;<span class="gray">${_("(what the vault's address shows; members who ignore suggested sorts keep their own)")}</span></label>
+        <select class="nomargin" name="default_listing_sort" id="default_listing_sort">
+           <option value="">${_("the site's default (%(sort)s)") % dict(sort=getattr(menu, default_sort.site_default()))}</option>
+           %for sort in default_sort.SORTS:
+             <option ${'selected="selected"' if thing.site and sort == thing.site.default_listing_sort else ''} value="${sort}">${getattr(menu, sort, sort)}</option>
            %endfor
         </select>
       </div>
