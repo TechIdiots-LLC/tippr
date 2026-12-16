@@ -27,12 +27,7 @@
     from r2.lib.template_helpers import static
 %>
 <%namespace file="utils.html" import="error_field" />
-  <%
-    additional_cls = ""
-    if not feature.is_enabled("Vault_rules", vault=c.site.name):
-        additional_cls = "report-action-form"
-  %>
-  <form id="report-action-form" class="action-form ${additional_cls} rounded" data-form-action="report">
+  <form id="report-action-form" class="action-form report-action-form rounded" data-form-action="report">
     <input type="hidden" name="thing_id" value="${thing.thing_fullname}">
     <span class="reason-prompt">
       ${_("why are you reporting this?")}
