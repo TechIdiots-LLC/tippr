@@ -6154,6 +6154,7 @@ class ApiController(TipprController):
         server_id=VLength("server_id", max_length=20, empty_error=None),
         name=VLength("name", max_length=60, empty_error=None),
         url=VLength("url", max_length=500, empty_error=None),
+        backup_url=VLength("backup_url", max_length=500, empty_error=None),
         key=VLength("key", max_length=500, empty_error=None),
         model=VLength("model", max_length=200, empty_error=None),
         think=VLength("think", max_length=10, empty_error=None),
@@ -6161,8 +6162,9 @@ class ApiController(TipprController):
         timeout=VInt("timeout", min=5, max=600),
         images=VBoolean("images"),
     )
-    def POST_llm_server(self, form, jquery, do, server_id, name, url, key,
-                        model, think, context, timeout, images):
+    def POST_llm_server(self, form, jquery, do, server_id, name, url,
+                        backup_url, key, model, think, context, timeout,
+                        images):
         """Add, change, test or delete a model server (/admin/llm,
         r2.lib.llm)."""
         from r2.lib import llm
@@ -6172,6 +6174,10 @@ class ApiController(TipprController):
             url = (url or "").strip().rstrip("/")
             if not re.match(r"^https?://[^\s/]+", url):
                 form.set_text(".status", _("give the server's http(s) address"))
+                return
+            backup_url = (backup_url or "").strip().rstrip("/")
+            if backup_url and not re.match(r"^https?://[^\s/]+", backup_url):
+                form.set_text(".status", _("give the backup's http(s) address, or leave it blank"))
                 return
             if not (model or "").strip():
                 form.set_text(".status", _("give the model's name, as the server lists it"))
@@ -6184,6 +6190,7 @@ class ApiController(TipprController):
                 form.set_text(".status", _("the context and timeout need numbers in range"))
                 return
             values = dict(name=(name or "").strip(), url=url,
+                          backup_url=backup_url,
                           key=(key or "").strip(), model=model.strip(),
                           think=think or "", context=context or 0,
                           timeout=timeout or llm.DEFAULT_TIMEOUT,

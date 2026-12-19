@@ -2,6 +2,7 @@
 
 ## master
 ### ✨ Features and improvements
+- **/admin/llm: a backup address for each model server.** It's asked, with the same model and key, when the main address can't be reached, doesn't answer in time or fails with a server error, so the language-model tasks keep working while one model server is down. After the main address fails, the backup goes first for two minutes. Calls the backup answered show "(backup)" after the server's name in the log, and **test** checks both addresses
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes

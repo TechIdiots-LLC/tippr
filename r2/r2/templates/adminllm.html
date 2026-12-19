@@ -54,6 +54,10 @@
         <td><input type="url" name="url" size="50" required
                    value="${server['url'] if server else ''}" placeholder="http://10.0.0.66:11434">
           <br><small>${_("Ollama's address, or Open WebUI's with /ollama on the end (then give an Open WebUI API key below). tippr calls its /api/chat.")}</small></td></tr>
+      <tr><th>${_("backup address")}</th>
+        <td><input type="url" name="backup_url" size="50"
+                   value="${server['backup_url'] if server else ''}" placeholder="${_('none')}">
+          <br><small>${_("Asked instead when the address above can't be reached, doesn't answer in time or fails, with the same model and key: another Ollama, or a second llm-router. After the main address fails, the backup goes first for two minutes. Calls it answered show (backup) after the server's name.")}</small></td></tr>
       <tr><th>${_("API key")}</th>
         <td><input type="password" name="key" size="40" autocomplete="new-password"
                    placeholder="${_('saved; leave blank to keep') if server and server['key_set'] else _('none')}">
@@ -105,6 +109,9 @@
           %endif
         </td>
         <td><small>${s['url']}</small>
+          %if s['backup_url']:
+            <br><small>${_("backup: %(url)s") % dict(url=s['backup_url'])}</small>
+          %endif
           %if s['key_set']:
             <br><small>${_("with an API key")}</small>
           %endif
