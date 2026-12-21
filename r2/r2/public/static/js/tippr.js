@@ -125,7 +125,7 @@ $(document).on('post-form-sent', '#promotion-history', function() {
 // <a data-click="name" data-click-args="[...]"> (template_helpers.js_click)
 // runs name(this, ...args), in place of an inline onclick (which a Content
 // Security Policy blocks); false from it cancels the click, as "return
-// name(this)" did, and a javascript: link is never followed. Only these
+// name(this)" did. Only these
 // names: an argument {"fn": name} is that function, {"fn": name, "args":
 // [...]} what it returns when called with them, and null is undefined
 // (change_state's "keep" goes by whether it's defined).
@@ -171,16 +171,22 @@ function click_argument(arg) {
 $(document).on('click', '[data-click]', function(e) {
     var name = this.getAttribute('data-click');
     var fn = click_function(name);
-    var href = this.getAttribute('href') || '';
-    if (/^\s*javascript:/i.test(href)) {
-        e.preventDefault();
-    }
     if (!fn) {
         r.sendError('data-click: no function', name);
         return;
     }
     var args = JSON.parse(this.getAttribute('data-click-args') || '[]');
     if (fn.apply(this, [this].concat(args.map(click_argument))) === false) {
+        e.preventDefault();
+    }
+});
+
+// the pages' javascript: links are all void (the click is a script's to
+// handle): never follow one, as a Content Security Policy refuses it.
+// Last on the way up, so the scripts' own handlers see the click first.
+document.addEventListener('click', function(e) {
+    var link = e.target.closest && e.target.closest('a[href]');
+    if (link && /^\s*javascript:/i.test(link.getAttribute('href'))) {
         e.preventDefault();
     }
 });
