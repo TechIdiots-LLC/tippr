@@ -55,10 +55,6 @@ python3-cassandra
 
 tzdata
 
-geoip-bin
-geoip-database
-python3-geoip
-
 nodejs
 npm
 gettext
@@ -74,7 +70,6 @@ build-essential
 libssl-dev
 libmemcached-dev
 libsnappy-dev
-libgeoip-dev
 thrift-compiler
 
 memcached

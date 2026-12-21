@@ -139,8 +139,12 @@ tippr.target`) cover them all.
 - `tippr-paster.service`: the web app (gunicorn on 127.0.0.1:8001).
 - `tippr-websockets.service`, `tippr-activity.service`: live updates and
   activity counts.
-- `gunicorn-geoip.service`: geoip. (Clicks on sponsored posts go through
-  the web app's `/click`.)
+- `gunicorn-geoip.service`: geoip, visitors' countries from a local copy of
+  ip-location-db's country database (public domain, nothing to credit) in
+  `/var/lib/tippr/geoip/country.mmdb`, which `tippr-job-update_geoip.timer`
+  refreshes (`scripts/update_geoip.py`; `TIPPR_GEOIP_SOURCE` in
+  `/etc/default/tippr` fetches another MMDB country database instead).
+  (Clicks on sponsored posts go through the web app's `/click`.)
 - `tippr-consumers.service` starts the `tippr-consumer-<queue>@<n>.service`
   queue processors. The number per queue comes from the files in
   `$TIPPR_HOME/consumer-count.d`; apply a change with

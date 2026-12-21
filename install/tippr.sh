@@ -2037,9 +2037,19 @@ CONFIG = {
 GEOIP
 fi
 
+# its country database (ip-location-db's, public domain; scripts/update_geoip.py,
+# then tippr-job-update_geoip.timer daily): without one the service answers
+# with no countries, so a failed fetch doesn't stop the install
+install -d -m 0755 -o $TIPPR_USER /var/lib/tippr/geoip
+sudo -u $TIPPR_USER $TIPPR_VENV/bin/python $TIPPR_SRC/tippr/scripts/update_geoip.py \
+    /var/lib/tippr/geoip/country.mmdb ||
+    echo "WARNING: couldn't fetch the GeoIP country database; the daily job will try again"
+
 # Create a per-app systemd service for the geoip server
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     systemctl enable --now gunicorn-geoip.service || true
+    # (a service from before 0.42.0 has the old database open)
+    systemctl restart gunicorn-geoip.service || true
 fi
 
 ###############################################################################
@@ -2197,15 +2207,18 @@ TIPPR_TIMERS=(
     tippr-job-llm.timer
     # this server's state for /admin/servers, every minute (on every server)
     tippr-job-server_status.timer
+    # refreshes the GeoIP service's country database (scripts/update_geoip.py)
+    tippr-job-update_geoip.timer
     # the smoke check every 5 minutes, alerting when it changes (on every
     # server; TIPPR_ALERT_*)
     tippr-monitor.timer
 )
 # A frontend runs the queue processors and scheduled jobs on its backend:
 # only the timers every server has (its state for /admin/servers, its
-# alerts, and updates from there, below).
+# alerts, its own GeoIP service's database, and updates from there, below).
 if [ "$TIPPR_ROLE" = "frontend" ]; then
-    EVERY_SERVER=(tippr-job-server_status.timer tippr-monitor.timer)
+    EVERY_SERVER=(tippr-job-server_status.timer tippr-monitor.timer
+                  tippr-job-update_geoip.timer)
     FRONTEND_OFF=(tippr-consumers.service tippr-backup.path)
     for timer in "${TIPPR_TIMERS[@]}"; do
         [[ " ${EVERY_SERVER[*]} " == *" $timer "* ]] || FRONTEND_OFF+=("$timer")

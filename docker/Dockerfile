@@ -65,7 +65,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential python3.12 python3.12-dev python3.12-venv \
         git ca-certificates curl gettext make \
-        libpq-dev libmemcached-dev zlib1g-dev libgeoip-dev libsnappy-dev \
+        libpq-dev libmemcached-dev zlib1g-dev libsnappy-dev \
         libxml2-dev libxslt1-dev libjpeg-dev libffi-dev libssl-dev \
         nodejs npm optipng jpegoptim thrift-compiler libpcre3-dev tzdata \
     && rm -rf /var/lib/apt/lists/*
@@ -127,8 +127,8 @@ FROM ${UBUNTU}
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3.12 libpython3.12 ca-certificates curl tini \
-        libpq5 libmemcached11t64 libgeoip1t64 libsnappy1v5 \
-        libxml2 libxslt1.1 libjpeg8 optipng jpegoptim geoip-database tzdata \
+        libpq5 libmemcached11t64 libsnappy1v5 \
+        libxml2 libxslt1.1 libjpeg8 optipng jpegoptim tzdata \
         postgresql-client-16 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 999 --user-group --home-dir /opt/tippr tippr

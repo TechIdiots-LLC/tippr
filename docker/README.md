@@ -45,7 +45,7 @@ Then set up the rest on the admin pages (`/adminon`, then `/admin/site`,
 | `consumers` | the queue consumers; `TIPPR_CONSUMERS` changes how many run per queue |
 | `jobs` | the scheduled jobs, on the same schedules as the installer's systemd timers |
 | `websockets`, `activity` | live updates and the "here now" counts |
-| `geoip` | country lookups for visitors' addresses (from Ubuntu's GeoIP database) |
+| `geoip` | country lookups for visitors' addresses (ip-location-db's public-domain database in `/config/geoip`, fetched at start and refreshed by `jobs`) |
 | `caddy` | HTTPS, media files, routing |
 | `postgres`, `cassandra`, `zookeeper`, `rabbitmq`, `memcached`, `opensearch`, `redis` | the data stores |
 

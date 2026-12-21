@@ -1,0 +1,11 @@
+[Unit]
+Description=Run tippr-job-update_geoip daily (it fetches when the copy is 6 days old)
+PartOf=tippr.target
+
+[Timer]
+OnCalendar=*-*-* 04:40:00
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=tippr.target
