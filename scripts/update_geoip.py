@@ -71,9 +71,10 @@ def check(path):
     return kind
 
 
-def update(path, source=SOURCE, force=False, now=None, fetch=download):
+def update(path, source=SOURCE, force=False, now=None, fetch=None):
     """What was done; raises RuntimeError when nothing could be fetched."""
     now = time.time() if now is None else now
+    fetch = fetch or download
     if (not force and os.path.isfile(path)
             and os.path.getmtime(path) > now - MAX_AGE_DAYS * 86400):
         return "up to date"
