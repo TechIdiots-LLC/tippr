@@ -142,6 +142,17 @@ var CLICK_FUNCTIONS = [
     'submit_selector', 'mark_parent_edited', 'unmark_parent_edited',
     'show_more_karmas', 'r.wiki.goCompare', 'toggleSrQuarantine', 'fetch_title',
     'set_suggested_sort', 'toggle_clear_suggested_sort',
+    'big_mod_action', 'big_mod_toggle', 'redirect_to', 'show_hide_fields',
+    'campaign_do', 'create_campaign', 'cancel_edit_campaign', 'edit_promotion',
+    'cancel_edit_promotion', 'r.sponsored.toggleFrequency',
+    'r.sponsored.on_frequency_cap_change', 'r.sponsored.priority_changed',
+    'r.sponsored.on_cost_basis_change', 'r.sponsored.on_bid_change',
+    'r.sponsored.on_budget_change', 'r.sponsored.on_impression_change',
+    'r.sponsored.collection_targeting', 'r.sponsored.Vault_targeting',
+    'r.sponsored.country_changed', 'r.sponsored.region_changed',
+    'r.sponsored.metro_changed', 'r.sponsored.toggleAuctionFields',
+    'r.sponsored.submit_reporting_form', 'r.sponsored.submit_inventory_form',
+    'live_config_reset',
     // what they're given to call
     'hide_thing', 'unread_thing', 'deleteRow', 'delete_img',
     'helpon', 'helpoff', 'r.wiki.helpon', 'r.wiki.helpoff',
@@ -176,7 +187,7 @@ function click_argument(arg) {
     return arg;
 }
 
-['click', 'change'].forEach(function(type) {
+['click', 'change', 'keyup'].forEach(function(type) {
     var attr = 'data-' + type;
     $(document).on(type, '[' + attr + ']', function(e) {
         var name = this.getAttribute(attr);
@@ -226,6 +237,7 @@ function submit_parent(elem) {
 
 function alert_text(elem, text) {
     alert(text);
+    return false;
 }
 
 function get_form_fields(form, fields, filter_func) {
@@ -1031,6 +1043,7 @@ function fetch_parent(elem, parent_permalink, parent_id) {
 }
 
 function big_mod_action(elem, dir) {
+   elem = $(elem);
    if ( ! elem.hasClass("pressed")) {
       elem.addClass("pressed");
 
@@ -1058,6 +1071,7 @@ function big_mod_action(elem, dir) {
 }
 
 function big_mod_toggle(el, press_action, unpress_action) {
+    el = $(el)
     el.toggleClass('pressed')
     $.request(el.is('.pressed') ? press_action : unpress_action, {
         id: el.thing_id()

@@ -56,20 +56,14 @@ ${unsafe(js.use('sponsored'))}
           ${pr.reporting_field(link_text=thing.link_text, owner=thing.owner_name)}
         </div>
         <footer class="buttons">
-          <button name="submit" onclick="r.sponsored.submit_reporting_form()">submit</button>
+          <button name="submit" data-click="r.sponsored.submit_reporting_form">submit</button>
         </footer>
       </div>
     </div>
   </div>
 </div>
-<script type="text/javascript">
-  r.sponsored.set_form_render_fnc(r.sponsored.fill_reporting_form);
-  $(function() {
-    init_startdate();
-    init_enddate();
-    r.sponsored.render();
-  });
-</script>
+## the page's setup (sponsored.js)
+<script type="application/json" id="sponsored-page">{"page": "report"}</script>
 
 %if thing.link_report:
 <h1>links</h1>

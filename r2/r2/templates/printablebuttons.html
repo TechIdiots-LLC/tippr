@@ -254,7 +254,7 @@
       label += " ({0})".format(thing.reported)
     event_action = "unignorereports" if thing.ignore_reports else "ignorereports"
   %>
-  ${pretty_button(label, "big_mod_toggle", "'ignore_reports', 'unignore_reports'",
+  ${pretty_button(label, "big_mod_toggle", ("ignore_reports", "unignore_reports"),
   "neutral" + (" pressed" if thing.ignore_reports else ""),
   event_action=event_action)}
 </%def>

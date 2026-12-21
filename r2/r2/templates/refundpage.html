@@ -90,7 +90,7 @@
     <input type="hidden" name="campaign" value="${to36(thing.campaign._id)}"/>
 
     <button name="save" class="btn" type="button"
-            onclick="return post_pseudo_form('#refund-form', 'refund_campaign')">
+            data-click="post_pseudo_form_of" data-click-args="[&quot;#refund-form&quot;, &quot;refund_campaign&quot;]">
       ${_("issue refund")}
     </button>
     <span class="status"></span>

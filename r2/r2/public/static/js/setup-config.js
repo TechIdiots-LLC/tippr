@@ -6,6 +6,11 @@
     r.setup(JSON.parse(el.textContent));
   }
 
+  // development: less.js (loaded next, less.html) compiles the stylesheets
+  if (r.config && r.config.uncompressedJS) {
+    window.less = {env: 'development'};
+  }
+
   // a site announcement this visitor closed stays hidden from the start
   // (page-setup.js handles the close button)
   try {

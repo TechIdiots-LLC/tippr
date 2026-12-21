@@ -514,6 +514,11 @@ _submodule["archived"] = Module("_archived.js",
     "archived.js",
 )
 
+# Google Analytics and Tag Manager, once allowed (utils.html googleanalytics)
+module["privacy-choice"] = Module("privacy-choice.js",
+    "privacy-choice.js",
+)
+
 # the page an upload's frame gets back (upload-answer.js)
 module["upload-frame"] = Module("upload-frame.js",
     "upload-answer.js",

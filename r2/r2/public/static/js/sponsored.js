@@ -2551,3 +2551,72 @@ function cancel_edit_campaign() {
       }
     }
 }(r.sponsored);
+
+// a campaign row's buttons (renderablecampaign.html, data-click): the
+// action on the row whose class is the campaign's fullname
+window.campaign_do = function(elem, action, fullname, arg) {
+    var $row = $('.' + fullname);
+    ({
+        free: free_campaign,
+        edit: edit_campaign,
+        del: del_campaign,
+        pause: toggle_pause_campaign,
+        terminate: terminate_campaign,
+    })[action]($row, arg);
+};
+
+// the campaign form's start and end dates (promotelinkbase.html datepicker):
+// what a change does, and the inputs' data-min-src, data-max-src and
+// data-min-offset
+var DATE_CHANGED = {
+    startdate: function(elem) {
+        check_enddate(elem, $("#enddate"));
+        r.sponsored.on_date_change();
+    },
+    enddate: function(elem) {
+        r.sponsored.on_date_change();
+    },
+};
+
+function init_datepicker(name) {
+    var $input = $('#' + name);
+    attach_calendar('#' + name, '#' + ($input.attr('data-min-src') || ''),
+                    '#' + ($input.attr('data-max-src') || ''), DATE_CHANGED[name],
+                    parseInt($input.attr('data-min-offset') || '0', 10));
+}
+
+window.init_startdate = function() { init_datepicker('startdate'); };
+window.init_enddate = function() { init_datepicker('enddate'); };
+
+// each sponsored page's setup, from its <script type="application/json"
+// id="sponsored-page"> (they were inline scripts)
+$(function() {
+    var el = document.getElementById('sponsored-page');
+    if (!el) {
+        return;
+    }
+    var page = JSON.parse(el.textContent);
+    var s = r.sponsored;
+
+    if (page.page == 'campaigns') {
+        s.init();
+        s.set_form_render_fnc(s.fill_campaign_editor);
+        s.setup(page.inventory, page.price_dict, page.is_empty,
+                page.user_is_sponsor, page.force_auction);
+        s.setup_geotargeting(page.regions, page.metros);
+        s.setup_collections(page.collections);
+    } else if (page.page == 'new') {
+        s.initUploads();
+    } else if (page.page == 'inventory') {
+        s.set_form_render_fnc(s.fill_inventory_form);
+        s.setup_geotargeting(page.regions, page.metros);
+        s.setup_collections(page.collections, page.collection_input);
+        init_startdate();
+        init_enddate();
+    } else if (page.page == 'report') {
+        s.set_form_render_fnc(s.fill_reporting_form);
+        init_startdate();
+        init_enddate();
+        s.render();
+    }
+});

@@ -19,7 +19,7 @@
     <p><a class="btn" href="${thing.link}">${thing.link_text}</a></p>
   %endif
   %if thing.refresh:
-    <p class="payment-status-check" data-refresh>
+    <p class="payment-status-check" data-reload-after="15">
       <a href="${request.path}">${_("check again")}</a>
     </p>
   %endif

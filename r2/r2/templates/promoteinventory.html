@@ -26,6 +26,7 @@
 <%!
    from r2.lib import js
    import json
+   from r2.lib.filters import scriptsafe_dumps
 %>
 
 <%namespace name="pr" file="promotelinkbase.html" />
@@ -45,7 +46,7 @@ ${unsafe(js.use('sponsored'))}
           ${pr.scheduling_field()}
         </div>
         <footer class="buttons">
-          <button name="submit" onclick="r.sponsored.submit_inventory_form()">submit</button>
+          <button name="submit" data-click="r.sponsored.submit_inventory_form">submit</button>
         </footer>
       </div>
     </div>
@@ -89,15 +90,7 @@ ${unsafe(js.use('sponsored'))}
   %endif
 </div>
 
-<script type="text/javascript">
-    r.sponsored.set_form_render_fnc(r.sponsored.fill_inventory_form);
-    r.sponsored.setup_geotargeting(${unsafe(json.dumps(thing.regions))},
-                                   ${unsafe(json.dumps(thing.metros))});
-    r.sponsored.setup_collections(${unsafe(json.dumps(thing.collections))},
-                                  ${unsafe(json.dumps(thing.collection_input))});
-
-    $(function() {
-      init_startdate();
-      init_enddate();
-    });
-</script>
+## the page's setup (sponsored.js)
+<script type="application/json" id="sponsored-page">${scriptsafe_dumps(dict(
+    page="inventory", regions=thing.regions, metros=thing.metros,
+    collections=thing.collections, collection_input=thing.collection_input))}</script>

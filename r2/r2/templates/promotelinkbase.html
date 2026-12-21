@@ -29,46 +29,36 @@
   from r2.lib.pages import UserText
   import json
   from babel.numbers import format_currency
+  from r2.lib.filters import scriptsafe_dumps
 %>
 
 <%namespace file="utils.html" 
             import="error_field, checkbox, image_upload" />
 <%namespace name="utils" file="utils.html"/>
 
+## the campaign editor's setup (sponsored.js)
 <%def name="javascript_setup()">
-<script type="text/javascript">
-  r.sponsored.init();
-  r.sponsored.set_form_render_fnc(r.sponsored.fill_campaign_editor);
-  r.sponsored.setup(${unsafe(json.dumps(thing.inventory))},
-                    ${unsafe(json.dumps(thing.price_dict))},
-                    ${json.dumps(not thing.campaigns)},
-                    ${json.dumps(c.user_is_sponsor)},
-                    ${json.dumps(thing.force_auction)});
-  r.sponsored.setup_geotargeting(${unsafe(json.dumps(thing.regions))},
-                                 ${unsafe(json.dumps(thing.metros))});
-  r.sponsored.setup_collections(${unsafe(json.dumps(thing.collections))});
-</script>
+<script type="application/json" id="sponsored-page">${scriptsafe_dumps(dict(
+    page="campaigns", inventory=thing.inventory, price_dict=thing.price_dict,
+    is_empty=not thing.campaigns, user_is_sponsor=c.user_is_sponsor,
+    force_auction=thing.force_auction, regions=thing.regions,
+    metros=thing.metros, collections=thing.collections))}</script>
 </%def>
 
 ## Create a datepicker for a form. min/maxDateSrc are the id of the
-## element containing the min/max date - the '#' is added automatically
-## here (as a workaround for babel message extraction not handling it
-## properly if passed in when the function is called
-<%def name="datepicker(name, value, minDateSrc = '', maxDateSrc ='', initfuncname = '', min_date_offset=0)">
+## element containing the min/max date. sponsored.js's init_startdate and
+## init_enddate attach it (and say what a change does)
+<%def name="datepicker(name, value, minDateSrc = '', maxDateSrc ='', min_date_offset=0)">
   <div class="date-input">
     <input name="${name}"
-           value="${value}" id="${name}" class="rounded styled-input" readonly="readonly" size="10" />
+           value="${value}" id="${name}" class="rounded styled-input" readonly="readonly" size="10"
+           data-min-src="${minDateSrc}" data-max-src="${maxDateSrc}"
+           data-min-offset="${min_date_offset}" />
     <div id="datepicker-${name}" class="datepicker"></div>
     ${error_field("BAD_DATE", name, "div")}
     ${error_field("START_DATE_CANNOT_CHANGE", name, "div")}
     ${error_field("DATE_TOO_EARLY", name, "div")}
     ${error_field("DATE_TOO_LATE", name, "div")}
-    <script type="text/javascript">
-      ${initfuncname} = function() {
-          attach_calendar("#${name}", "#${minDateSrc}", "#${maxDateSrc}",
-                          ${caller.body()}, ${min_date_offset})
-      };
-    </script>
   </div>
 </%def>
 
@@ -95,7 +85,7 @@
       <label class="form-group">
         <input id="url_link" class="nomargin" 
                type="radio" value="link" name="kind"
-               onclick="$('#text-field').hide(); $('#url-field').show()"
+               data-click="show_hide_fields" data-click-args="[&quot;#url-field&quot;, &quot;#text-field&quot;]"
                ${"checked='checked'" if is_link else ""}>
         <div class="label-group">
           <span class="label">${_("link")}</span>
@@ -105,7 +95,7 @@
       <label class="form-group">
         <input id="self_link" class="nomargin" 
                type="radio" value="self" name="kind"
-               onclick="$('#url-field').hide(); $('#text-field').show()"
+               data-click="show_hide_fields" data-click-args="[&quot;#text-field&quot;, &quot;#url-field&quot;]"
                ${"" if is_link else "checked='checked'"}>
         <div class="label-group">
           <span class="label">${_("text")}</span>
@@ -321,24 +311,16 @@
       <div class="form-group">
         <span class="label">${_("start")}</span>
         <div class="input-group">
-          <%self:datepicker name="startdate", value="${thing.default_start}"
-                            minDateSrc="date-min" maxDateSrc="date-start-max"
-                            initfuncname="init_startdate">
-            function(elem) {
-              check_enddate(elem, $("#enddate"));
-              r.sponsored.on_date_change();
-            }
-          </%self:datepicker>
+          ${self.datepicker("startdate", thing.default_start,
+                            minDateSrc="date-min", maxDateSrc="date-start-max")}
         </div>
       </div>
       <div class="form-group">
         <span class="label">${_("end")}</span>
         <div class="input-group">
-        <%self:datepicker name="enddate", value="${thing.default_end}"
-                            minDateSrc="startdate" maxDateSrc="date-end-max"
-                            initfuncname="init_enddate" min_date_offset="86400000">
-            function(elem) { r.sponsored.on_date_change(); }
-          </%self:datepicker>
+        ${self.datepicker("enddate", thing.default_end,
+                          minDateSrc="startdate", maxDateSrc="date-end-max",
+                          min_date_offset=86400000)}
         </div>
       </div>
       <div class="form-group">
@@ -544,7 +526,7 @@
       <label class="form-group">
         <input id="frequency_capped_false" class="nomargin"
                type="radio" value="false" name="frequency_capped"
-               onclick="r.sponsored.toggleFrequency()"
+               data-click="r.sponsored.toggleFrequency"
                %if default_checked == 'false':
                  checked="checked"
                %endif
@@ -556,7 +538,7 @@
       <label class="form-group">
         <input id="frequency_capped_true" class="nomargin"
                type="radio" value="true" name="frequency_capped"
-               onclick="r.sponsored.toggleFrequency()"
+               data-click="r.sponsored.toggleFrequency"
                %if default_checked == 'true':
                  checked="checked"
                %endif
@@ -578,7 +560,7 @@
             <input id="frequency_cap" name="frequency_cap" size="7" type="text"
                    class="rounded style-input"
                    style="width:auto"
-                   onkeyup="r.sponsored.on_frequency_cap_change()"
+                   data-keyup="r.sponsored.on_frequency_cap_change"
                    data-frequency_cap_min="${thing.frequency_cap_min}"/>
           </div>
         </div>
@@ -613,7 +595,7 @@
           <label class="form-group checkbox">
             <input id="${value}" class="nomargin" 
                    type="radio"  value="${value}" name="priority"
-                   onclick="r.sponsored.priority_changed()"
+                   data-click="r.sponsored.priority_changed"
                    ${"checked='checked'" if default else ""}
                    data-default="${json.dumps(default)}"
                    data-override="${json.dumps(override)}"
@@ -646,7 +628,7 @@
           <div class="cost-basis-select">
             <select class="cost-basis-select" id="cost_basis" name="cost_basis"
                     title="${_("price basis")}"
-                    onchange="r.sponsored.on_cost_basis_change()">
+                    data-change="r.sponsored.on_cost_basis_change">
               <option ${"selected='selected'" if selected else ""} value="cpc">
                 CPC
               </option>
@@ -666,8 +648,8 @@
           $<input id="bid_dollars" name="bid_dollars" size="7"
                   type="text" class="rounded styled-input"
                   style="width:auto"
-                  onchange="r.sponsored.on_bid_change()"
-                  onkeyup="r.sponsored.on_bid_change()"
+                  data-change="r.sponsored.on_bid_change"
+                  data-keyup="r.sponsored.on_bid_change"
                   value="${'%.2f' % (g.default_bid_pennies / 100.)}"
                   data-default_bid_dollars="${g.default_bid_pennies / 100.}"
                   data-min_bid_dollars="${thing.min_bid_dollars}"
@@ -691,8 +673,8 @@
           $<input id="total_budget_dollars" name="total_budget_dollars" size="7" type="text"
                   class="rounded styled-input"
                   style="width:auto"
-                  onchange="r.sponsored.on_budget_change()"
-                  onkeyup="r.sponsored.on_budget_change()"
+                  data-change="r.sponsored.on_budget_change"
+                  data-keyup="r.sponsored.on_budget_change"
                   value="${'%.2f' % thing.default_budget_dollars}"
                   data-default_budget_dollars="${thing.default_budget_dollars}"
                   data-min_budget_dollars="${thing.min_budget_dollars}"
@@ -706,7 +688,7 @@
         <span class="label">${_("impressions")}</span>
         <input id="impressions" name="impressions" size="10" type="text"
                class="rounded styled-input"
-               onchange="r.sponsored.on_impression_change()">
+               data-change="r.sponsored.on_impression_change">
       </div>
       <div class="form-group fixed-cpm-field">
         <span class="label">${_("price")}</span>
@@ -742,7 +724,7 @@
       <label class="form-group">
         <input id="collection_targeting" class="nomargin"
                type="radio" value="collection" name="targeting"
-               onclick="r.sponsored.collection_targeting()"
+               data-click="r.sponsored.collection_targeting"
                %if default_checked == 'collection':
                  checked="checked"
                %endif
@@ -756,7 +738,7 @@
       <label class="form-group">
         <input id="Vault_targeting" class="nomargin"
                type="radio" value="one" name="targeting"
-               onclick="r.sponsored.Vault_targeting()"
+               data-click="r.sponsored.Vault_targeting"
                %if default_checked == 'one':
                  checked="checked"
                %endif
@@ -814,7 +796,7 @@
       <div class="geotargeting-selects">
         <select class="geotarget-select" id="country" name="country"
                 title="${_("country")}"
-                onchange="r.sponsored.country_changed()">
+                data-change="r.sponsored.country_changed">
           %for code, name, selected in thing.countries:
           <option ${"selected='selected'" if selected else ""} value="${code}">
             ${name}
@@ -823,10 +805,10 @@
         </select>
         <select class="geotarget-select" id="region" name="region"
                 title="${_("region")}" style="display:none"
-                onchange="r.sponsored.region_changed()"></select>
+                data-change="r.sponsored.region_changed"></select>
         <select class="geotarget-select" id="metro" name="metro"
                 title="${_("metro")}" style="display:none"
-                onchange="r.sponsored.metro_changed()"></select>
+                data-change="r.sponsored.metro_changed"></select>
         ${error_field("INVALID_LOCATION", "location", "div")}
       </div>
     </div>
@@ -920,7 +902,7 @@
       <label class="form-group">
         <input id="is_auction_true" class="nomargin"
                type="radio" value="true" name="is_auction"
-               onclick="r.sponsored.toggleAuctionFields()"
+               data-click="r.sponsored.toggleAuctionFields"
                >
         <div class="label-group">
           <span class="label">${_('auction')}</span>
@@ -929,7 +911,7 @@
       <label class="form-group">
         <input id="is_auction_false" class="nomargin"
                type="radio" value="false" name="is_auction"
-               onclick="r.sponsored.toggleAuctionFields()"
+               data-click="r.sponsored.toggleAuctionFields"
                >
         <div class="label-group">
           <span class="label">${_('fixed CPM')}</span>

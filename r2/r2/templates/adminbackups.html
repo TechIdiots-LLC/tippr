@@ -82,8 +82,7 @@
     %endif
   %endif
   %if thing.busy:
-    <p><small>${_("This page reloads every 10 seconds while a request runs. Restores and offline exports stop the site for a while; reload once it's back.")}</small></p>
-    <script>setTimeout(function() { location.reload(); }, 10000);</script>
+    <p data-reload-after="10"><small>${_("This page reloads every 10 seconds while a request runs. Restores and offline exports stop the site for a while; reload once it's back.")}</small></p>
   %endif
 %endif
 

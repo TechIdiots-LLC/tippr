@@ -44,6 +44,19 @@
   window.unmark_parent_edited = function(elem) {
     $(elem).parent().removeClass('edited');
   };
+  window.redirect_to = function(elem, url) {
+    $.redirect(url);
+  };
+  window.show_hide_fields = function(elem, show, hide) {
+    $(hide).hide();
+    $(show).show();
+  };
+  // /admin/config's "use the ini's value"
+  window.live_config_reset = function(elem, key) {
+    var form = document.getElementById('live-config-reset');
+    form.elements.key.value = key;
+    return post_form(form, 'live_config');
+  };
   window.show_more_karmas = function(elem) {
     $('.more-karmas').show();
     $(elem).hide();
@@ -80,6 +93,11 @@
   $('[data-summarize]').each(function() {
     new r.ui.Summarize($(this), parseInt(this.getAttribute('data-summarize'), 10));
   });
+
+  // the traffic pages' charts, drawn from their tables (timeseries.js)
+  if (r.timeseries && $('table.timeseries').length) {
+    r.timeseries.init();
+  }
 
   // one AdSense request for each unit on the page (adsense.html)
   $('ins.adsbygoogle').each(function() {
@@ -131,9 +149,11 @@
       section.children('.details').show();
     }
 
-    // look again in a while: the purchase may have gone through (paymentstatus.html)
-    if ($('.payment-status-check[data-refresh]').length) {
-      setTimeout(function() { window.location.reload(); }, 15000);
+    // pages that look again in a while (paymentstatus.html, adminbackups.html)
+    var $reload = $('[data-reload-after]').first();
+    if ($reload.length) {
+      setTimeout(function() { window.location.reload(); },
+                 parseInt($reload.attr('data-reload-after'), 10) * 1000);
     }
   });
 }(r, jQuery);

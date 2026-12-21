@@ -27,9 +27,9 @@
   import json
   from r2.lib.strings import strings
   from babel.numbers import format_currency
+  from r2.lib.template_helpers import js_click
 %>
 
-<% jquery_row = "$('." + thing.campaign._fullname + "')" %>
 
 <tr class="campaign-row ${thing.campaign._fullname} ${'refund' if (not thing.free and thing.needs_refund) else ''}"
     data-startdate="${thing.campaign.start_date.strftime('%m/%d/%Y')}"
@@ -81,16 +81,16 @@
     %if not thing.campaign.is_house:
       %if not thing.paid:
         %if c.user_is_sponsor:
-          <button class="free" onclick="free_campaign(${jquery_row})">
+          <button class="free" ${js_click("campaign_do", "free", thing.campaign._fullname)}>
             ${_("free")}
           </button>
         %else:
-          <button class="pay" onclick="$.redirect('${thing.pay_url}')">
+          <button class="pay" ${js_click("redirect_to", thing.pay_url)}>
             ${_("pay")}
           </button>
         %endif
       %elif not thing.free and not (thing.is_complete or thing.is_live):
-        <button class="pay" onclick="$.redirect('${thing.pay_url}')">
+        <button class="pay" ${js_click("redirect_to", thing.pay_url)}>
           ${_("change")}
         </button>
       %endif
@@ -100,7 +100,7 @@
       %endif
 
       %if not thing.free and c.user_is_sponsor and thing.needs_refund:
-        <button class="refund" onclick="$.redirect('${thing.refund_url}')">
+        <button class="refund" ${js_click("redirect_to", thing.refund_url)}>
           ${_("refund")}
         </button>
       %endif
@@ -151,39 +151,39 @@
       <span class='info'>${_("edited live")}</span>
     %else:
       %if thing.editable:
-        <button class="edit" onclick="edit_campaign(${jquery_row})">
+        <button class="edit" ${js_click("campaign_do", "edit", thing.campaign._fullname)}>
           ${_("edit")}
         </button>
       %endif
 
       %if not thing.is_live:
-        <button class="delete" onclick="del_campaign(${jquery_row})">
+        <button class="delete" ${js_click("campaign_do", "del", thing.campaign._fullname)}>
           ${_("delete")}
         </button>
       %endif
 
       %if thing.is_live:
-        <button class="view" onclick="$.redirect('${thing.view_live_url}')">
+        <button class="view" ${js_click("redirect_to", thing.view_live_url)}>
           ${_("view")}
         </button>
       %endif
 
       %if thing.pause_ads_enabled and thing.is_live:
         %if thing.campaign.paused:
-          <button class="resume" onclick="toggle_pause_campaign(${jquery_row}, false)">
+          <button class="resume" ${js_click("campaign_do", "pause", thing.campaign._fullname, False)}>
             ${_("resume")}
           </button>
         %elif thing.needs_approval:
           <span class='info'>${_("awaiting approval")}</span>
         %else:
-          <button class="pause" onclick="toggle_pause_campaign(${jquery_row}, true)">
+          <button class="pause" ${js_click("campaign_do", "pause", thing.campaign._fullname, True)}>
             ${_("pause")}
           </button>
         %endif
       %endif
 
       %if thing.is_live and c.user_is_sponsor:
-        <button class="terminate" onclick="terminate_campaign(${jquery_row})">
+        <button class="terminate" ${js_click("campaign_do", "terminate", thing.campaign._fullname)}>
           ${_("terminate")}
         </button>
       %endif

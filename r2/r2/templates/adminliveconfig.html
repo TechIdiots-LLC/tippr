@@ -14,6 +14,9 @@
 ###############################################################################
 
 ## /admin/config: the live config (r2.lib.live_config_admin)
+<%!
+   from r2.lib.template_helpers import js_click
+%>
 
 <%def name="setting_row(s)">
   <tr id="setting-${s['key']}">
@@ -46,7 +49,7 @@
               %endif
             </small>
             <button class="btn" type="button"
-                    onclick="return live_config_reset('${s['key']}');">${_("use the ini's value")}</button>
+                    ${js_click("live_config_reset", s['key'])}>${_("use the ini's value")}</button>
           </div>
         %endif
       %else:
@@ -170,13 +173,6 @@ ${save_all_bar()}
     <input type="hidden" name="reset" value="1">
     <span class="status"></span>
   </form>
-  <script>
-    function live_config_reset(key) {
-      var form = document.getElementById('live-config-reset');
-      form.elements.key.value = key;
-      return post_form(form, 'live_config');
-    }
-  </script>
 %endif
 
 <h2>${_("changes")}</h2>
