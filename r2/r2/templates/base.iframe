@@ -50,7 +50,7 @@
           <footer class="tippr-embed-footer" role="contentinfo">
             <p>
                 ${text_with_links(
-                    _("from discussion %(link)s on %(Vault)s"),
+                    _("from discussion %(link)s on %(vault)s"),
                     link=dict(link_text=thing.link.title, path=thing.link.permalink),
                     vault=dict(link_text=("/v/%s" % c.site.name), path=c.site.path),
                 )}

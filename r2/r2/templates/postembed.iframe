@@ -42,9 +42,9 @@
                 </h1>
                 <p class="tippr-embed-post-meta">
                   %if thing.author:
-                    ${_("submitted %(when)s by %(author)s") % dict(when=thing.timesince, author=thing.author)}
+                    ${_("submitted %(when)s ago by %(author)s") % dict(when=thing.timesince, author=thing.author)}
                   %else:
-                    ${_("submitted %(when)s") % dict(when=thing.timesince)}
+                    ${_("submitted %(when)s ago") % dict(when=thing.timesince)}
                   %endif
                 </p>
                 %if thing.text:
