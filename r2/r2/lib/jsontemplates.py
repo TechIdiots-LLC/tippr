@@ -897,7 +897,6 @@ class PromotedLinkJsonTemplate(LinkJsonTemplate):
         data = LinkJsonTemplate.get_json(item)
         data.update({
             "promoted": item.promoted,
-            "imp_pixel": getattr(item, "imp_pixel", None),
             "href_url": item.href_url,
             "adserver_imp_pixel": getattr(item, "adserver_imp_pixel", None),
             "adserver_click_url": getattr(item, "adserver_click_url", None),

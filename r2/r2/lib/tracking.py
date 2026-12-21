@@ -24,7 +24,6 @@
 ###############################################################################
 
 import base64
-import hashlib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -177,18 +176,3 @@ def _get_encrypted_user_slug():
         cname,
     ]
     return encrypt("|".join(_force_utf8(s) for s in data))
-
-
-def get_pageview_pixel_url():
-    """Return a URL to use for tracking pageviews for the current request."""
-    return g.tracker_url + "?v=" + _get_encrypted_user_slug()
-
-
-def get_impression_pixel_url(codename):
-    """Return a URL to use for tracking impressions of the given advert."""
-    # TODO: use HMAC here
-    mac = codename + hashlib.sha1((codename + g.tracking_secret).encode('utf-8')).hexdigest()
-    v_param = "?v=%s&" % _get_encrypted_user_slug()
-    hash_and_id_params = urllib.parse.urlencode({"hash": mac,
-                                           "id": codename,})
-    return g.adframetracker_url + v_param + hash_and_id_params

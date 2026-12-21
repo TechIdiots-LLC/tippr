@@ -28,7 +28,6 @@ import datetime
 import hashlib
 import hmac
 import itertools
-import random
 import time
 import urllib.error
 import urllib.parse
@@ -246,19 +245,6 @@ def add_trackers(items, vault, adserver_click_urls=None):
         # (counted as shown and clicked by r2.lib.ad_traffic)
         item.tracking_name = tracking_name
 
-        # construct the impression pixel url
-        pixel_mac = hmac.new(
-            g.tracking_secret,
-            tracking_name.encode('utf-8') if isinstance(tracking_name, str) else tracking_name,
-            hashlib.sha1,
-        ).hexdigest()
-        pixel_query = {
-            "id": tracking_name,
-            "hash": pixel_mac,
-            "r": random.randint(0, 2147483647), # cachebuster
-        }
-        item.imp_pixel = update_query(g.adtracker_url, pixel_query)
-        
         if item.third_party_tracking:
             item.third_party_tracking_url = item.third_party_tracking
         if item.third_party_tracking_2:

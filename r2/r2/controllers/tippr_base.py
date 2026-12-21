@@ -73,7 +73,7 @@ from r2.lib.loid import LoId
 from r2.lib.require import RequirementException, require, require_split
 from r2.lib.strings import strings
 from r2.lib.template_helpers import JSPreload
-from r2.lib.tracking import decrypt, get_pageview_pixel_url
+from r2.lib.tracking import decrypt
 from r2.lib.translation import set_lang
 from r2.lib.utils import (
     SimpleSillyStub,
@@ -1577,10 +1577,6 @@ class TipprController(OAuth2ResourceController):
             if request_origin and request_origin != g.origin:
                 g.stats.simple_event('cors.api_request')
                 g.stats.count_string('origins', request_origin)
-
-        if g.tracker_url and request.method.upper() == "GET" and is_api():
-            tracking_url = make_url_https(get_pageview_pixel_url())
-            response.headers["X-tippr-Tracking"] = tracking_url
 
         # the traffic pages' numbers (r2.lib.traffic_counter)
         from r2.lib import traffic_counter

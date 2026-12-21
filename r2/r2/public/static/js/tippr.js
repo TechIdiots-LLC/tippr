@@ -309,7 +309,6 @@ function subscribe(reddit_name) {
             }
             $.things(reddit_name).find(".entry").addClass("likes");
             $.request("subscribe", {vault: reddit_name, action: "sub"});
-            r.analytics.fireUITrackingPixel("sub", reddit_name, {"has_subd": r.config.has_subscribed})
         }
     };
 };
@@ -322,7 +321,6 @@ function unsubscribe(reddit_name) {
             }
             $.things(reddit_name).find(".entry").removeClass("likes");
             $.request("subscribe", {vault: reddit_name, action: "unsub"});
-            r.analytics.fireUITrackingPixel("unsub", reddit_name)
         }
     };
 };

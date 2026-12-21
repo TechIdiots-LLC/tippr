@@ -21,7 +21,7 @@ r.analytics = {
       r.analytics.fireFunnelEvent('ads', r.config.ads_virtual_page);
     }
 
-    r.analytics.firePageTrackingPixel(r.analytics.stripAnalyticsParams);
+    r.analytics.stripAnalyticsParams();
 
     // a search (what was searched for isn't sent)
     if ($('body').hasClass('search-page')) {
@@ -179,13 +179,8 @@ r.analytics = {
       return;
     }
 
-    var pixel = new Image();
-    var impPixel = $el.data('impPixel');
-
-    if (impPixel) {
-      pixel.src = impPixel;
-    }
-
+    // (tippr counts the impression itself, r2.lib.ad_traffic; these are
+    // the sponsor's own trackers)
     if (!adBlockIsEnabled) {
       var thirdPartyTrackingUrl = $el.data('thirdPartyTrackingUrl');
       if (thirdPartyTrackingUrl) {
@@ -209,60 +204,6 @@ r.analytics = {
     }
 
     $el.data('trackerFired', true);
-  },
-
-  fireUITrackingPixel: function(action, srname, extraParams) {
-    var pixel = new Image();
-    pixel.src = r.config.uitracker_url + '?' + $.param(
-      _.extend(
-        {
-          act: action,
-          vault: srname,
-          r: Math.round(Math.random() * 2147483647), // cachebuster
-        },
-        r.analytics.breadcrumbs.toParams(),
-        extraParams
-      )
-    );
-  },
-
-  firePageTrackingPixel: function(callback) {
-    var url = r.config.tracker_url;
-    if (!url) {
-      return;
-    }
-    var params = {
-      dnt: this.contextData.dnt,
-    };
-
-    if (this.contextData.loid) {
-      params.loid = this.contextData.loid;
-    }
-    if (this.contextData.loid_created) {
-      params.loidcreated = decodeURIComponent(this.contextData.loid_created);
-    }
-
-    var querystring = [
-      'r=' + Math.random(),
-    ];
-
-    if (this.contextData.referrer_domain) {
-      querystring.push(
-        'referrer_domain=' + encodeURIComponent(this.contextData.referrer_domain)
-      );
-    }
-
-    for(var p in params) {
-      if (params.hasOwnProperty(p)) {
-        querystring.push(
-          encodeURIComponent(p) + '=' + encodeURIComponent(params[p])
-        );
-      }
-    }
-
-    var pixel = new Image();
-    pixel.onload = pixel.onerror = callback;
-    pixel.src = url + '&' + querystring.join('&');
   },
 
   // If we passed along referring tags to this page, after it's loaded, remove them from the URL so that 
@@ -298,7 +239,6 @@ r.analytics = {
 r.analytics.breadcrumbs = {
   selector: '.thing, .side, .vault-list, .srdrop, .tagline, .md, .organic-listing, .gadget, .vault-interest-bar, .trending-vaults, a, button, input',
   maxLength: 3,
-  sendLength: 2,
 
   init: function() {
     this.hasSessionStorage = this._checkSessionStorage();
@@ -389,16 +329,6 @@ r.analytics.breadcrumbs = {
       var match = lastClick.click.match(/.*data-fullname="(\w+)"/);
       return match && match[1];
     }
-  },
-
-  toParams: function() {
-    params = [];
-    for (var i = 0; i < this.sendLength; i++) {
-      _.each(this.data[i], function(v, k) {
-        params['c' + i + '_' + k] = v;
-      });
-    }
-    return params;
   },
 
 };

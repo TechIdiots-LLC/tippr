@@ -1800,7 +1800,6 @@ Target Groups:
 |--------------|--------|
 | `/websocket/*` | tippr-websockets |
 | `/media/*` | S3 via CloudFront |
-| `/pixel/*` | tippr-pixel (or Lambda@Edge) |
 | `/*` | tippr-app |
 
 ### CloudFront CDN

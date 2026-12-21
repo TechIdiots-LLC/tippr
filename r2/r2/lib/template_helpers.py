@@ -42,7 +42,7 @@ from pylons import tmpl_context as c
 from pylons.i18n import _, ungettext
 
 from r2.config import feature
-from r2.lib import hooks, js, site_images, tracking, user_tags
+from r2.lib import hooks, js, site_images, user_tags
 from r2.lib.cache_poisoning import make_poisoning_report_mac
 from r2.lib.static import static_mtime
 from r2.lib.utils import UrlParser, is_subdomain, timeago, timesince
@@ -292,12 +292,7 @@ def js_config(extra_config=None):
           "loading": _("loading...")
         },
         "is_fake": isinstance(c.site, FakeVault),
-        "tracker_url": "",  # overridden below if configured
-        "adtracker_url": g.adtracker_url,
         "clicktracker_url": g.clicktracker_url,
-        "uitracker_url": g.uitracker_url,
-        "eventtracker_url": g.eventtracker_url,
-        "anon_eventtracker_url": g.anon_eventtracker_url,
         "static_root": static(''),
         # images replaced on /admin/images (r.utils.staticURL)
         "static_overrides": site_images.js_overrides(),
@@ -356,8 +351,6 @@ def js_config(extra_config=None):
         "email_verified": logged and c.user.email and c.user.email_verified,
     }
 
-    if g.tracker_url:
-        config["tracker_url"] = tracking.get_pageview_pixel_url()
 
     if g.uncompressedJS:
         config["uncompressedJS"] = True

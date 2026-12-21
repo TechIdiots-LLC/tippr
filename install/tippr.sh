@@ -1569,7 +1569,7 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
 fi
 
 ###############################################################################
-# pixel and click server
+# app directories
 ###############################################################################
 mkdir -p /var/opt/tippr/
 chown $TIPPR_USER:$TIPPR_GROUP /var/opt/tippr/
@@ -1578,9 +1578,10 @@ chown $TIPPR_USER:$TIPPR_GROUP /var/opt/tippr/
 mkdir -p /var/opt/tippr/mako
 chown $TIPPR_USER:$TIPPR_GROUP /var/opt/tippr/mako
 
-mkdir -p /srv/www/pixel
-chown $TIPPR_USER:$TIPPR_GROUP /srv/www/pixel
-cp $TIPPR_SRC/tippr/r2/r2/public/static/pixel.png /srv/www/pixel
+# reddit's tracking pixels are gone (nothing read their log): their
+# directory, log and log format from earlier installs
+rm -rf /srv/www/pixel /var/log/nginx/traffic
+rm -f /etc/nginx/conf.d/tippr-log.conf
 
 if [ ! -d /etc/gunicorn.d ]; then
     mkdir -p /etc/gunicorn.d
@@ -1600,9 +1601,8 @@ rm -f /etc/gunicorn.d/click.conf /var/opt/tippr/click.sock
 # nginx
 ###############################################################################
 # nginx is the only web server in front of the app. It routes websocket
-# upgrades to the websockets service, serves media and the tracking pixel
-# from disk, passes /click to the click tracker and everything else to
-# gunicorn (which it shields from slow clients).
+# upgrades to the websockets service, serves media from disk and passes
+# everything else to gunicorn (which it shields from slow clients).
 #
 # Standalone (the default): HTTPS on 443; port 80 redirects to it and
 # answers Let's Encrypt's challenges.
@@ -1613,7 +1613,6 @@ rm -f /etc/gunicorn.d/click.conf /var/opt/tippr/click.sock
 
 mkdir -p /srv/www/media
 chown $TIPPR_USER:$TIPPR_GROUP /srv/www/media
-mkdir -p /var/log/nginx/traffic
 install -d -m 0755 /var/www/letsencrypt
 
 # Earlier installs had haproxy in front of nginx on port 80/8080, and
@@ -1627,13 +1626,6 @@ rm -f /etc/nginx/sites-enabled/default \
       /etc/nginx/sites-enabled/tippr-ssl /etc/nginx/sites-available/tippr-ssl \
       /etc/nginx/sites-enabled/tippr-acme /etc/nginx/sites-available/tippr-acme \
       /etc/nginx/conf.d/tippr-cloudflare.conf
-
-# The pixel log's format (http context)
-cat > /etc/nginx/conf.d/tippr-log.conf <<'LOGCONF'
-log_format directlog '$remote_addr - $remote_user [$time_local] '
-                   '"$request_method $request_uri $server_protocol" $status $body_bytes_sent '
-                   '"$http_referer" "$http_user_agent"';
-LOGCONF
 
 # Routing (http context): websocket upgrades go to the websockets service
 cat > /etc/nginx/conf.d/tippr-upstreams.conf <<'UPSTREAMS'
@@ -1808,15 +1800,6 @@ include snippets/tippr-static.conf;
 
 # /media/ (and /s3/, for uploads): snippets/tippr-media.conf, written below
 include snippets/tippr-media.conf;
-
-location /pixel/ {
-    access_log /var/log/nginx/traffic/traffic.log directlog;
-    rewrite ^/pixel/of_ /pixel.png break;
-    root /srv/www/pixel/;
-    add_header Last-Modified "";
-    add_header Pragma "no-cache";
-    expires -1;
-}
 
 location /.well-known/acme-challenge/ {
     root /var/www/letsencrypt;

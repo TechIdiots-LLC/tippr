@@ -709,14 +709,6 @@ module["less"] = Module('less.js',
     should_compile=False,
 )
 
-# This needs to be separate module because we need it to load on old / bad
-# browsers that choke on tippr.js
-module["https-tester"] = Module("https-tester.js",
-    "base.js",
-    "uuid.js",
-    "https-tester.js"
-)
-
 def src(*names, **kwargs):
     sources = []
 

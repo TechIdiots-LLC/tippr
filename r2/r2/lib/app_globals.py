@@ -402,7 +402,6 @@ class Globals:
             'spotlight_interest_nosub_p',
             'gold_revenue_goal',
             'invalid_key_sample_rate',
-            'https_cert_testing_probability',
         ],
         ConfigValue.tuple: [
             'fastlane_links',
