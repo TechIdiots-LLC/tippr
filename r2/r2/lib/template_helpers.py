@@ -344,7 +344,6 @@ def js_config(extra_config=None):
                             if logged and (c.user.pref_user_tagger or
                                            c.user.pref_user_info_hover)
                             else {}),
-        "mweb_blacklist_expressions": g.live_config['mweb_blacklist_expressions'],
         "gold": gold,
         "has_subscribed": logged and c.user.has_subscribed,
         "is_sponsor": logged and c.user_is_sponsor,

@@ -402,7 +402,6 @@ class Globals:
             'listing_chooser_sample_multis',
             'discovery_vaults',
             'proxy_gilding_accounts',
-            'mweb_blacklist_expressions',
             'global_loid_experiments',
             'precomputed_comment_sorts',
             'mailgun_domains',

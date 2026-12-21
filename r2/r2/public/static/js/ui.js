@@ -212,12 +212,6 @@ r.ui.mobileLayout = {
     },
 };
 
-r.ui.inMobileWebBlacklist = function() {
-  return _.any(r.config.mweb_blacklist_expressions, function(regex) {
-    return (new RegExp(regex)).test(window.location.pathname)
-  });
-}
-
 r.ui.isSmallScreen = function() {
  return window.matchMedia
           // 736px is the width of the iPhone 6+.
