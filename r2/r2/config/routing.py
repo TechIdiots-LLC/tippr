@@ -285,7 +285,6 @@ def make_map(config):
        action='unsubscribe_emails')
     mc('/stylesheet', controller='front', action='stylesheet')
 
-    mc('/share/close', controller='front', action='share_close')
 
     # sponsor endpoints
     mc('/sponsor/report', controller='sponsor', action='report')

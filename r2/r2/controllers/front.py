@@ -627,13 +627,6 @@ class FrontController(TipprController):
         else:
             self.abort404()
 
-    def GET_share_close(self):
-        """Render a page that closes itself.
-
-        Intended for use as a redirect target for facebook sharing.
-        """
-        return ShareClose().render()
-
     def _make_moderationlog(self, vaults, num, after, reverse, count, mod=None, action=None):
         query = Vault.get_modactions(vaults, mod=mod, action=action)
         builder = ModActionBuilder(

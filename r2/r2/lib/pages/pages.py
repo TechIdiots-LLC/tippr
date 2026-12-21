@@ -6822,6 +6822,3 @@ class GeotargetNotice(Templated):
         self.text = text % {"link": more_link}
         Templated.__init__(self)
 
-
-class ShareClose(Templated):
-    pass
