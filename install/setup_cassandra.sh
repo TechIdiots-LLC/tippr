@@ -115,27 +115,6 @@ PYEOF
     echo "Cassandra keyspace and tables created."
 
 else
-    ###########################################################################
-    # Ubuntu 14.04 - Use pycassa (Python 2)
-    ###########################################################################
-
-    # update the per-thread stack size. this used to be set to 256k in cassandra
-    # version 1.2.19, but we recently downgraded to 1.2.11 where it's set too low
-    sed -i -e 's/-Xss180k/-Xss256k/g' /etc/cassandra/cassandra-env.sh
-
-    python <<END
-import pycassa
-sys = pycassa.SystemManager("localhost:9160")
-
-if "tippr" not in sys.list_keyspaces():
-    print "creating keyspace 'tippr'"
-    sys.create_keyspace("tippr", "SimpleStrategy", {"replication_factor": "1"})
-    print "done"
-
-if "permacache" not in sys.get_keyspace_column_families("tippr"):
-    print "creating column family 'permacache'"
-    sys.create_column_family("tippr", "permacache")
-    print "done"
-END
-
+    echo "tippr installs on Ubuntu 24.04 (this is $DISTRIB_DESCRIPTION)." >&2
+    exit 1
 fi

@@ -94,9 +94,9 @@ if [ "$DISTRIB_ID" != "Ubuntu" ]; then
     exit 1
 fi
 
-# Support Ubuntu 24.04 (noble) with Python 3.12
-if [ "$DISTRIB_RELEASE" != "24.04" ] && [ "$DISTRIB_RELEASE" != "14.04" ]; then
-    echo "ERROR: Only Ubuntu 14.04 and 24.04 are supported."
+# Ubuntu 24.04 (noble), Python 3.12
+if [ "$DISTRIB_RELEASE" != "24.04" ]; then
+    echo "ERROR: Only Ubuntu 24.04 is supported."
     exit 1
 fi
 
