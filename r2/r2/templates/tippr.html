@@ -152,9 +152,7 @@
 <%def name="javascript_bottom()">
   <% from r2.lib import js %>
   ${unsafe(js.use('tippr'))}
-  %if getattr(thing, "feature_expando_nsfw_flow", False):
-    ${unsafe(js.use("expando-nsfw-flow"))}
-  %endif
+  ${unsafe(js.use("expando-nsfw-flow"))}
   ${unsafe(c.js_preload.use())}
   ${adsense_loader()}
   <% from r2.lib import antispam %>

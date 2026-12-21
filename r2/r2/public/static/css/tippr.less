@@ -5119,6 +5119,8 @@ ul.tabmenu.formtab {
 
         img.censored-preview {
             display: inline;
+            // imgix blurs it; with no image resizer it's the image itself
+            filter: blur(24px);
         }
     }
 }

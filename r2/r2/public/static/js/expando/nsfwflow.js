@@ -282,7 +282,7 @@
         if (!nsfwFlow.isOverlay) {
           expando.$expando.prepend(expando.cachedHTML);
         }
-        expando.fireExpandEvent();
+        expando.autoexpanded = false;
         expando.$el.off('expando:show', showNsfwFlow);
         expando.$el.off('expando:hide', hideNsfwFlow);
       }

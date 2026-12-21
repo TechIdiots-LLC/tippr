@@ -69,6 +69,9 @@
       this.cachedHTML = this.$expando.data('cachedhtml');
       this.loaded = !!this.cachedHTML;
       this.id = this.$el.thing_id();
+      // the NSFW media flow (expando/nsfwflow.js) goes by these
+      this.isNSFW = this.$el.hasClass('over18');
+      this.linkType = this.$el.hasClass('self') ? 'self' : 'link';
       this.autoexpanded = this.options.autoexpanded;
 
       if (this.autoexpanded) {
