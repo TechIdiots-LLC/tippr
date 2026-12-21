@@ -27,30 +27,33 @@ class TestSentryReporting(TipprTestCase):
         self.addCleanup(setattr, log, "SENTRY_ENABLED", log.SENTRY_ENABLED)
 
     def test_no_dsn_no_sentry(self):
-        with patch("baseplate.observers.sentry.init_sentry_client_from_config"
-                   ) as init:
+        with patch.object(self.log.sentry_sdk, "init") as init:
             self.log.init_sentry({"sentry.dsn": ""})
         init.assert_not_called()
         self.assertFalse(self.log.SENTRY_ENABLED)
 
     def test_dsn_sets_it_up(self):
-        with patch("baseplate.observers.sentry.init_sentry_client_from_config"
-                   ) as init:
+        with patch.object(self.log.sentry_sdk, "init") as init:
             self.log.init_sentry({
                 "sentry.dsn": "https://key@sentry.example/1",
                 "sentry.environment": "staging",
+                "sentry.sample_rate": "25%",
+                "sentry.ignore_errors": "KeyError, ValueError",
                 "domain": "example.com",
             }, release="abc123")
         self.assertTrue(self.log.SENTRY_ENABLED)
-        raw = init.call_args.args[0]
-        kwargs = init.call_args.kwargs
-        self.assertEqual(raw, {
-            "sentry.dsn": "https://key@sentry.example/1",
-            "sentry.environment": "staging",
-        })
-        self.assertEqual(kwargs["release"], "abc123")
-        self.assertFalse(kwargs["send_default_pii"])
-        self.assertIs(kwargs["before_send"], self.log._before_send)
+        options = init.call_args.kwargs
+        self.assertEqual(options["dsn"], "https://key@sentry.example/1")
+        self.assertEqual(options["environment"], "staging")
+        self.assertEqual(options["release"], "abc123")
+        self.assertEqual(options["sample_rate"], 0.25)
+        self.assertEqual(options["ignore_errors"], ["KeyError", "ValueError"])
+        self.assertFalse(options["send_default_pii"])
+        self.assertIs(options["before_send"], self.log._before_send)
+        no_locals = (options.get("include_local_variables") is False or
+                     options.get("data_collection", {}).get(
+                         "stack_frame_variables") is False)
+        self.assertTrue(no_locals)
 
     def test_outages_are_not_sent(self):
         import sqlalchemy.exc

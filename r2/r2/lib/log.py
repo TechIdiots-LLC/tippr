@@ -77,30 +77,49 @@ def _before_send(event, hint):
     return event
 
 
+def _sentry_options(config, release):
+    """sentry_sdk.init's options from the sentry.* settings."""
+    options = {
+        "dsn": config["sentry.dsn"],
+        "release": release,
+        "before_send": _before_send,
+        # no cookies, IP addresses or request bodies
+        "send_default_pii": False,
+    }
+    if config.get("sentry.environment"):
+        options["environment"] = config["sentry.environment"]
+    rate = (config.get("sentry.sample_rate") or "").strip()
+    if rate:
+        options["sample_rate"] = (float(rate[:-1]) / 100 if rate.endswith("%")
+                                  else float(rate))
+    ignore = (config.get("sentry.ignore_errors") or "").split(",")
+    options["ignore_errors"] = [name.strip() for name in ignore if name.strip()]
+    # stack frames' local variables can hold secrets: never send them
+    if int(str(sentry_sdk.VERSION).split(".", 1)[0]) >= 3:
+        options["data_collection"] = {"stack_frame_variables": False}
+    else:
+        options["include_local_variables"] = False
+    return options
+
+
 def init_sentry(config, release=None):
     """Report errors to Sentry when sentry.dsn is set: the web app's
     unhandled errors (report_exception) and tippr-run's uncaught ones.
 
     Takes the sentry.* settings baseplate's services use (sentry.dsn,
     sentry.environment, sentry.sample_rate, sentry.ignore_errors).
-    Stack frames' local variables, cookies and IP addresses aren't sent.
     """
     global SENTRY_ENABLED
     if not config.get("sentry.dsn"):
         return
 
-    from baseplate.observers.sentry import init_sentry_client_from_config
     from sentry_sdk.integrations.logging import LoggingIntegration
 
-    raw = {k: v for k, v in config.items() if k.startswith("sentry.")}
-    init_sentry_client_from_config(
-        raw,
-        release=release,
-        before_send=_before_send,
-        send_default_pii=False,
+    sentry_sdk.init(
         # log records become breadcrumbs, not events of their own: an
         # unhandled error is logged and then reported
         integrations=[LoggingIntegration(event_level=None)],
+        **_sentry_options(config, release),
     )
     SENTRY_ENABLED = True
 
