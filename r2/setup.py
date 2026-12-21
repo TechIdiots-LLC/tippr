@@ -123,9 +123,8 @@ setup(
         "python-snappy",
         # httpagentparser - remove version pin for latest Python 3 compatible version
         "httpagentparser",
-        # raven is deprecated, sentry-sdk is the replacement
-        # Using raven for now as it still works, but consider migrating to sentry-sdk
-        "raven",
+        # error reports to Sentry, when sentry.dsn is set (r2.lib.log)
+        "sentry-sdk",
         # Test dependencies (formerly in tests_require, now in install_requires for modern setuptools)
         "mock",
         "pytest",

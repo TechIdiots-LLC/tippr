@@ -36,7 +36,6 @@ import sys
 
 from paste.deploy import loadapp
 
-from r2.lib.log import RavenErrorReporter
 
 
 def parser():
@@ -86,17 +85,14 @@ def main(argv=None):
 
     load_app(args.config)
 
+    # (an uncaught error goes to Sentry, when sentry.dsn is set, through
+    # sentry-sdk's excepthook)
     loaded_namespace = {}
-    try:
-        if args.script:
-            with open(args.script, "rb") as f:
-                exec(compile(f.read(), args.script, "exec"), loaded_namespace)
-        if args.command:
-            exec(args.command, loaded_namespace)
-    except Exception:
-        if "REDDIT_ERRORS_TO_SENTRY" in os.environ:
-            RavenErrorReporter.capture_exception(exc_info=sys.exc_info())
-        raise
+    if args.script:
+        with open(args.script, "rb") as f:
+            exec(compile(f.read(), args.script, "exec"), loaded_namespace)
+    if args.command:
+        exec(args.command, loaded_namespace)
 
     if args.shell:
         interact(loaded_namespace)

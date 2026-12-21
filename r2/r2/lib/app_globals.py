@@ -988,6 +988,9 @@ class Globals:
             i18n_git_path = os.path.join(os.path.dirname(I18N_PATH), ".git")
             self.record_repo_version("i18n", i18n_git_path)
 
+        from r2.lib.log import init_sentry
+        init_sentry(self.config, release=self.versions.get("r2"))
+
         # Initialize the amqp module globals, start the worker, etc.
         r2.lib.amqp.initialize(self)
 
