@@ -70,6 +70,12 @@
   <div class="rembeddit-content" ${optionalstyle("padding:5px;")}>
     ${next.body()}
   </div>
+  ## the CPAL's attribution (LICENSE, Exhibit B), as on every page's footer
+  <p class="powered-by-reddit"
+     ${optionalstyle("margin:0 5px 5px 5px;text-align:right;color:gray;")}>
+    <small>powered by&#32;<a href="http://code.reddit.com/" target="_blank"
+      ${optionalstyle("text-decoration:none;color:#0b7a87")}>reddit</a></small>
+  </p>
 </div>
 
 <%def name="titlebar(site)">
