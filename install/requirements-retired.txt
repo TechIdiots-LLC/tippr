@@ -73,3 +73,5 @@ regex
 chardet
 # MaxMind's legacy GeoIP library; the GeoIP service reads .mmdb with maxminddb (0.42.0)
 GeoIP
+# Sentry's old client; r2 and the websockets service use sentry-sdk (0.42.0)
+raven

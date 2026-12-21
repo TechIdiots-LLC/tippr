@@ -87,7 +87,6 @@ python-json-logger==4.2.0
 python-snappy==0.7.3
 pytz==2026.6
 PyYAML==6.0.5
-raven==6.10.0
 redis==8.2.1
 repoze-lru==0.8
 requests==2.34.2
