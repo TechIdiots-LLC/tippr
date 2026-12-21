@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **reddit's old CI and dev VM are removed:** the Vagrantfile (Ubuntu 14.04), .travis.yml (Python 2.7), .drone.yml and their install scripts. CI is the GitHub and GitLab workflows; for a dev machine, use the installer (WSL works) or docker/.
 - **Finished one-time scripts are removed** from scripts/: the reddit → tippr rebrand and rename scripts, the Cassandra and wiki debugging scripts from the Python 3 port, and saferun.sh (systemd runs the jobs).
 - **reddit's one-time data migrations are removed:** scripts/migrate (Hadoop and Pig jobs, SSTable dumps, 2012–2015 backfills) and r2/lib/migrate. The hourly time listings (scripts/compute_time_listings, r2/lib/mr_top.py) are unchanged.
 - **The Fastly CDN provider is removed.** It only understood reddit's own Fastly setup (a signed `CF-CIP-Tag` header), so it never worked for another site; `cdn_provider = fastly` is gone.

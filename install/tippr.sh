@@ -2286,6 +2286,4 @@ if [ "$TIPPR_ROLE" != "frontend" ]; then
     tippr-run -c "from r2.lib import vault_similarity; vault_similarity.run()" || echo "Note: vault similarity skipped (tippr-job-vault_similarity runs it daily)"
 fi
 
-# print this out here. if vagrant's involved, it's gonna do more steps
-# afterwards and then re-run this script but that's ok.
 $RUNDIR/done.sh
