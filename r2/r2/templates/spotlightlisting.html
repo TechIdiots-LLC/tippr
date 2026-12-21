@@ -36,9 +36,13 @@
    from r2.lib import payments
 %>
 
+## r.spotlight.setup's arguments (spotlight.js)
 <div id="siteTable_organic" ${classes('organic-listing', 'loading',
     'show-placeholder' if thing.show_placeholder else None,
-  )}>
+  )}
+  data-spotlight="${json.dumps([[link._fullname for link in thing.things],
+                                thing.interestbar_prob, thing.show_promo,
+                                thing.keywords])}">
   %if thing.things:
     %for link in thing.things:
       ${unsafe(link.render(display=False))}
@@ -105,12 +109,4 @@
     </div>
   </div>
 </div>
-<script>
-  r.spotlight.setup(
-    ${unsafe(json.dumps([link._fullname for link in thing.things]))},
-    ${unsafe(json.dumps(thing.interestbar_prob))},
-    ${unsafe(json.dumps(thing.show_promo))},
-    ${unsafe(json.dumps(thing.keywords))}
-  )
-</script>
 
