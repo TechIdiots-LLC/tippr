@@ -40,6 +40,9 @@
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
     <link type="application/opensearchdescription+xml" rel="search" href="/static/opensearch.xml"/>
     <link rel="canonical" href="${thing.canonical_link}" />
+    %if getattr(thing, "oembed_url", None):
+    <link rel="alternate" type="application/json+oembed" href="${thing.oembed_url}" />
+    %endif
     ${self.viewport()}
     ${self.robots()}
     ${self.pagemeta()}

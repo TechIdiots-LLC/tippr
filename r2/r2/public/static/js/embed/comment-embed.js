@@ -1,45 +1,37 @@
 ;(function(App, window, undefined) {
 
+  // a post (/v/name/comments/id/slug/) or a comment in it (.../slug/id/)
   var RE_ABS = /^https?:\/\//i;
-  var RE_COMMENT = /\/?r\/[\w_]+\/comments\/(?:\S+\/){2,}[\w_]+\/?/i;
+  var RE_THREAD = /^\/?v\/[\w-]+\/comments\/[a-z0-9]+(\/|$)/i;
   var PROTOCOL = location.protocol === 'file:' ? 'https:' : '';
 
-  function isComment(anchor) {
-    return RE_ABS.test(anchor.href) && RE_COMMENT.test(anchor.pathname);
-  }
-
-  function getCommentPathname(anchor) {
-    return isComment(anchor) && anchor.pathname.replace(/^\//, '');
-  }
-
-  function getCommentUrl(links, host) {
-    var pathname;
-
+  function getThreadPathname(links) {
     for (var i = 0, l = links.length; i < l; i++) {
-      if ((pathname = getCommentPathname(links[i]))) {
-        break;
+      if (RE_ABS.test(links[i].href) && RE_THREAD.test(links[i].pathname)) {
+        return links[i].pathname.replace(/^\//, '');
       }
     }
-
-    return '//' + host + '/' + pathname;
+    return null;
   }
 
-  function getEmbedUrl(commentUrl, el) {
-    var context = 0;
-    var showedits = el.getAttribute('data-embed-live');
+  function getEmbedUrl(threadUrl, el) {
+    var query = 'embed=true&created=' + el.getAttribute('data-embed-created');
 
-    if (el.getAttribute('data-embed-parent') === 'true') {
-      context++;
+    if (el.getAttribute('data-embed-type') !== 'post') {
+      var context = 0;
+      var showedits = el.getAttribute('data-embed-live');
+
+      if (el.getAttribute('data-embed-parent') === 'true') {
+        context++;
+      }
+
+      query += '&context=' + context +
+               '&depth=' + (++context) +
+               '&showedits=' + (showedits === 'true') +
+               '&showmore=false';
     }
 
-    var query = 'embed=true' +
-                '&context=' + context +
-                '&depth=' + (++context) +
-                '&showedits=' + (showedits === 'true') +
-                '&created=' + el.getAttribute('data-embed-created') +
-                '&showmore=false';
-
-    return PROTOCOL + (commentUrl.replace(/\/$/,'')) + '?' + query;
+    return PROTOCOL + (threadUrl.replace(/\/$/,'')) + '?' + query;
   }
 
   App.init = function(options, callback) {
@@ -56,12 +48,13 @@
       embed.setAttribute('data-initialized', true);
 
       var iframe = document.createElement('iframe');
-      var anchors = embed.getElementsByTagName('a');
-      var commentUrl = getCommentUrl(anchors, embed.getAttribute('data-embed-media'));
+      var pathname = getThreadPathname(embed.getElementsByTagName('a'));
 
-      if (!commentUrl) {
+      if (!pathname) {
         return;
       }
+
+      var threadUrl = '//' + embed.getAttribute('data-embed-media') + '/' + pathname;
 
       r.frames.addPostMessageOrigin(embed.getAttribute('data-embed-media'));
       r.frames.listen('embed');
@@ -81,7 +74,7 @@
       iframe.style.borderWidth = '1px';
       iframe.style.borderStyle = 'solid';
       iframe.style.boxSizing = 'border-box';
-      iframe.src = getEmbedUrl(commentUrl, embed);
+      iframe.src = getEmbedUrl(threadUrl, embed);
 
       r.frames.receiveMessageOnce(iframe, 'ping.embed', function(e) {
         embed.parentNode.removeChild(embed);
@@ -89,7 +82,8 @@
 
         callback(e);
         r.frames.postMessage(iframe.contentWindow, 'pong.embed', {
-          type: embed.getAttribute('data-embed-parent') === 'true' ?
+          type: embed.getAttribute('data-embed-type') === 'post' ? 'post' :
+            embed.getAttribute('data-embed-parent') === 'true' ?
             'comment_and_parent' : 'comment',
           location: location,
           options: options,

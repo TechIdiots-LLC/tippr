@@ -101,6 +101,7 @@ from r2.lib.utils import (
     UrlParser,
     feature_utils,
     precise_format_timedelta,
+    query_string,
     timeuntil,
     title_to_url,
     tup,
@@ -1832,6 +1833,16 @@ class LinkInfoPage(Tippr):
         self.link_listing = wrap_links(link, wrapper=wrapper, vault_detail=vault_detail)
         things = self.link_listing.things
         self.link = things[0]
+        # oEmbed discovery: other sites can embed the post or the comment
+        # (r2.controllers.oembed)
+        self.oembed_url = None
+        if (link and link.is_embeddable and
+                link.vault_slow.type not in Vault.private_types):
+            from r2.lib.template_helpers import embed_scheme
+            target = comment or link
+            self.oembed_url = "%s://%s/oembed%s" % (
+                embed_scheme(), g.domain, query_string(
+                    {"url": target.make_permalink_slow(force_domain=True)}))
         # no ads on the page of an NSFW post (r2.lib.ad_settings)
         c.page_nsfw = bool(getattr(self.link, "over_18", False) or
                            getattr(self.link, "nsfw", False))
@@ -2126,6 +2137,35 @@ class LinkInfoPage(Tippr):
                 classes.add("post-under-%s-old" % step_str)
 
         return classes
+
+class PostEmbed(Templated):
+    """A post as a card in a frame on another site (/oembed, r2.lib.embeds):
+    title, thumbnail, its vault, points, comments and a start of the text."""
+    TEXT_CHARS = 500
+
+    def __init__(self, link, vault):
+        from r2.lib import media
+        from r2.lib.utils import timeago, timesince
+        self.link = link
+        self.vault = vault
+        self.permalink = link.make_permalink_slow()
+        self.deleted = bool(link._deleted)
+        self.title = link.title
+        self.url = link.url
+        self.domain = None if link.is_self else link.link_domain()
+        self.thumbnail = ("" if self.deleted or link._spam
+                          else media.thumbnail_url(link))
+        author = None if self.deleted else link.author_slow
+        self.author = (None if not author or author._deleted
+                       else author.name)
+        # as on the site: a new post's points are hidden for its first hours
+        self.score = None if link._date > timeago("2 hours") else link._score
+        self.num_comments = link.num_comments
+        self.timesince = timesince(link._date)
+        text = "" if self.deleted or not link.is_self else link.selftext
+        self.text = text or ""
+        Templated.__init__(self)
+
 
 class LinkCommentSep(Templated):
     pass

@@ -73,41 +73,32 @@
         <div class="tippr-embed-comment-meta">
           %if not thing.score_hidden:
             <a href="${add_vault(thing.permalink)}?context=3"
-               class="tippr-embed-comment-meta-item tippr-embed-score"
-               data-redirect-type="score"
-               data-redirect-thing="${thing._id}">
+               class="tippr-embed-comment-meta-item tippr-embed-score">
               ${websafe(Score.safepoints(thing.score))}
             </a>
           %endif
           %if thing.edits_visible and edited_recently:
             <a href="${add_vault(thing.permalink)}?context=3"
-               class="tippr-embed-comment-meta-item tippr-embed-edited"
-               data-redirect-type="edited"
-               data-redirect-thing="${thing._id}">
+               class="tippr-embed-comment-meta-item tippr-embed-edited">
               edited
             </a>
           %endif
           <a href="${add_vault(thing.permalink)}?context=3"
-             class="tippr-embed-comment-meta-item tippr-embed-permalink"
-             data-redirect-type="timestamp"
-             data-redirect-thing="${thing._id}">
+             class="tippr-embed-comment-meta-item tippr-embed-permalink">
             ${thing_timestamp(thing, thing.timesince, live=True, include_tense=True)}
           </a>
         </div>
         %endif
       </header>
       %if hide_edits:
-        <a href="${add_vault(thing.permalink)}?context=3"
-           data-redirect-type="hidden_comment"
-           data-redirect-thing="${thing._id}">
-          ${_("View the current version on reddit.")}
+        <a href="${add_vault(thing.permalink)}?context=3">
+          ${_("View the current version on %(site)s.") % dict(site=g.site_name)}
         </a>
       %else:
         <blockquote class="tippr-embed-comment-body">
           ${unsafe(safemarkdown(thing.body, nofollow=thing.nofollow))}
         </blockquote>
-        <a class="tippr-embed-comment-more" href="javascript:;" target="_self"
-           data-track-action="read_more">
+        <a class="tippr-embed-comment-more" href="javascript:;" target="_self">
           ${_("Read more")}
         </a>
       %endif

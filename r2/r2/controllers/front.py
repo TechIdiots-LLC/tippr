@@ -329,6 +329,13 @@ class FrontController(TipprController):
         is_embed = embeds.prepare_embed_request()
         if is_embed and comment:
             embeds.set_up_comment_embed(vault, comment, showedits=showedits)
+        elif is_embed:
+            # a post as a card for another site (/oembed)
+            if (not article.is_embeddable or
+                    vault.type in Vault.private_types):
+                return self.abort404()
+            embeds.set_up_post_embed()
+            return PostEmbed(article, vault).render()
 
         # Temporary hook until IAMA app "OP filter" is moved from partners
         # Not to be open-sourced

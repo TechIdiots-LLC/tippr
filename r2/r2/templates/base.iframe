@@ -33,11 +33,6 @@
 <%namespace file="less.html" import="less_js, less_stylesheet"/>
 <%namespace file="utils.html" import="text_with_links, plain_link"/>
 
-<%
-    link_data = {"redirect-type": "link", "redirect-thing": thing.link._id}
-    vault_data = {"redirect-type": "Vault"}
-    tippr_data = {"redirect-type": "logo"}
-%>
 
 <!doctype html>
 <html>
@@ -56,15 +51,15 @@
             <p>
                 ${text_with_links(
                     _("from discussion %(link)s on %(Vault)s"),
-                    link=dict(link_text=thing.link.title, path=thing.link.permalink, data=link_data),
-                    vault=dict(link_text=("/v/%s" % c.site.name), path=c.site.path, data=vault_data),
+                    link=dict(link_text=thing.link.title, path=thing.link.permalink),
+                    vault=dict(link_text=("/v/%s" % c.site.name), path=c.site.path),
                 )}
             </p>
-            ${plain_link("tippr", "/", _vault_path=False, _class="tippr-embed-footer-img", data=tippr_data)}
+            ${plain_link(g.site_name, "/", _vault_path=False, _class="tippr-embed-footer-img")}
           </footer>
         </div>
         <script>
-            window.REDDIT_EMBED_CONFIG = ${unsafe(json.dumps(c.embed_config))};
+            window.TIPPR_EMBED_CONFIG = ${unsafe(json.dumps(c.embed_config))};
         </script>
         ${unsafe(js.use('tippr-embed'))}
         ${less_js()}

@@ -522,10 +522,7 @@ module["gtm"] = Module("gtm.js",
 
 module["tippr-embed-base"] = Module("tippr-embed-base.js",
     "base.js",
-    "uuid.js",
     "frames.js",
-    "embed/utils.js",
-    "embed/pixel-tracking.js",
 )
 
 
