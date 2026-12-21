@@ -70,28 +70,6 @@ def _location_by_ips(ips):
     return ret
 
 
-def _organization_by_ips(ips):
-    if not hasattr(g, 'geoip_location'):
-        g.log.warning("g.geoip_location not set. skipping GeoIP lookup.")
-        return {}
-
-    ip_string = '+'.join(set(ips))
-    url = os.path.join(g.geoip_location, 'org', ip_string)
-
-    try:
-        response = urllib.request.urlopen(url=url, timeout=3)
-        json_data = response.read()
-    except urllib.error.URLError as e:
-        g.log.warning("Failed to fetch GeoIP information: %r" % e)
-        return {}
-
-    try:
-        return json.loads(json_data)
-    except ValueError as e:
-        g.log.warning("Invalid JSON response for GeoIP lookup: %r" % e)
-        return {}
-
-
 def location_by_ips(ips):
     ips, is_single = tup(ips, ret_is_single=True)
     location_by_ip = sgm(
@@ -106,22 +84,6 @@ def location_by_ips(ips):
         return location_by_ip[ips[0]]
     else:
         return location_by_ip
-
-
-def organization_by_ips(ips):
-    ips, is_single = tup(ips, ret_is_single=True)
-    organization_by_ip = sgm(
-        cache=g.gencache,
-        keys=ips,
-        miss_fn=_organization_by_ips,
-        prefix='geoip:org_',
-        time=GEOIP_CACHE_TIME,
-        ignore_set_errors=True,
-    )
-    if is_single and organization_by_ip:
-        return organization_by_ip[ips[0]]
-    else:
-        return organization_by_ip
 
 
 def get_request_location(request, context):

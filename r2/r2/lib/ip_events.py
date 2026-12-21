@@ -1,6 +1,6 @@
 from collections import Counter
 
-from r2.lib.geoip import location_by_ips, organization_by_ips
+from r2.lib.geoip import location_by_ips
 from r2.lib.utils import tup
 from r2.models.ip import AccountsByIP, IPsByAccount
 
@@ -9,7 +9,6 @@ def ips_by_account_id(account_id, limit=None):
     ips = IPsByAccount.get(account_id, column_count=limit or 1000)
     flattened_ips = [j for i in ips for j in i.items()]
     locations = location_by_ips({ip for _, ip in flattened_ips})
-    orgs = organization_by_ips({ip for _, ip in flattened_ips})
 
     # Deduplicate and summarize total usage time
     counts = Counter((ip for _, ip in flattened_ips))
@@ -19,8 +18,7 @@ def ips_by_account_id(account_id, limit=None):
         if ip in seen:
             continue
         results.append(
-            (ip, visit_time, locations.get(ip) or {},
-                orgs.get(ip), counts.get(ip))
+            (ip, visit_time, locations.get(ip) or {}, counts.get(ip))
         )
         seen.add(ip)
     return results

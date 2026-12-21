@@ -441,12 +441,11 @@ class UserDataExporter:
             ip_history = []
             ips = ips_by_account_id(self.account._id, limit=limit)
             for ip_info in ips:
-                ip, visit_time, location, org, count = ip_info
+                ip, visit_time, location, count = ip_info
                 ip_history.append({
                     'ip_address': ip,
                     'last_visit': visit_time.isoformat() if visit_time else None,
                     'location': location,
-                    'organization': org,
                     'access_count': count,
                 })
             return ip_history
