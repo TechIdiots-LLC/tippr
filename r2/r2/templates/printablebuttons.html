@@ -33,6 +33,7 @@
    from r2.models.promo import PROMOTE_STATUS
    from r2.models.rules import reason_label
    from r2.lib import ai_content
+   from r2.lib.template_helpers import js_click, js_fn
  %>
 
 <%def name="banbuttons()">
@@ -56,7 +57,7 @@
       %if thing.show_approve:
         <li>
            ${self.state_button("approve", _("approve"),
-              "return change_state(this, 'approve');", _("approved"),
+              ("change_state", "approve"), _("approved"),
               event_action="approve")}
         </li>
       %endif
@@ -93,7 +94,7 @@
     ## authors, moderators and admins can correct a post's AI label
     <li class="ai-label-button">
       <a href="javascript:void(0)" class="access-required"
-         onclick="$(this).siblings('form').toggle(); return false">${_("AI label")}</a>
+         ${js_click("toggle_sibling_form")}>${_("AI label")}</a>
       <form class="ai-label-form" action="#" style="display:none"
             data-post="set_ai_label">
         <input type="hidden" name="id" value="${thing.fullname}"/>
@@ -127,13 +128,13 @@
   <a class="access-required"
      href="javascript:void(0)"
      data-event-action="${event_action}"
-     onclick="return set_distinguish(this, '${jssafe(value or name)}')">${_(name)}</a>
+     ${js_click("set_distinguish", value or name)}>${_(name)}</a>
 </%def>
 
 <%def name="distinguish_noop(text)">
   <a class="access-required"
      href="javascript:void(0)"
-     onclick="return toggle_distinguish_span(this)">${text}</a>
+     ${js_click("toggle_distinguish_span")}>${text}</a>
 </%def>
 
 <%def name="distinguish_label(distinguish_clicked)">
@@ -142,7 +143,7 @@
   %>
   <a class="access-required"
     href="javascript:void(0)"
-    onclick="return toggle_distinguish_span(this)"
+    ${js_click("toggle_distinguish_span")}
     data-event-action="distinguish">${text}</a>
 </%def>
 
@@ -298,7 +299,7 @@
       <form data-post="admin/fullcontext" method="post">
         <input type="hidden" name="thing" id="thing" value="${thing.thing._fullname}" />
         <input type="hidden" name="author" id="author" value="${thing.thing.author_slow._fullname}" />
-        <a href="#" onclick="$(this).closest('form').submit(); return false">full context</a>
+        <a href="#" ${js_click("submit_closest_form")}>full context</a>
        </form>
     </li>
   % endif
@@ -385,7 +386,7 @@
     <li>
     %if thing.hidden:
       ${self.state_button("unhide", _("unhide"), \
-        "change_state(this, 'unhide', hide_thing);", _("unhidden"),
+        ("change_state", "unhide", js_fn("hide_thing")), _("unhidden"),
         access_required=False, event_action="unhide")}
     %elif thing.hide_filters:
       ## hide this post, or add its author, domain or vault to the listing
@@ -394,7 +395,7 @@
          aria-expanded="false">${_("hide")}</a>
       <span class="hide-menu" hidden>
         ${self.state_button("hide", _("this post"), \
-           "change_state(this, 'hide', hide_thing);", _("hidden"),
+           ("change_state", "hide", js_fn("hide_thing")), _("hidden"),
            access_required=False, event_action="hide")}
         %for kind, value, locked in thing.hide_filters:
           <%
@@ -416,7 +417,7 @@
       </span>
     %else:
       ${self.state_button("hide", _("hide"), \
-         "change_state(this, 'hide', hide_thing);", _("hidden"),
+         ("change_state", "hide", js_fn("hide_thing")), _("hidden"),
          access_required=False, event_action="hide")}
     %endif
     </li>
@@ -460,7 +461,7 @@
               <textarea name="reason" value="" ></textarea>
               <br/>
               <a href="javascript: void 0;"
-                onclick="change_state(this, 'unpromote', complete_reject_promo)">
+                ${js_click("change_state", "unpromote", js_fn("complete_reject_promo"))}>
                submit
               </a>/
             </form>
@@ -580,7 +581,7 @@
         ## .loginRequiredAction does nothing for a member), as the arrows
         ${self.simple_button(_("reply {verb}"), "reply", css_class="access-required login-required", event_action="comment")}
       %else:
-        ${self.simple_button(_("reply {verb}"), "void", css_class="locked-error access-required", event_action="comment")}
+        ${self.simple_button(_("reply {verb}"), None, css_class="locked-error access-required", event_action="comment")}
       %endif
       </li>
     %endif
@@ -666,7 +667,7 @@
       %endif
     <li class="unread">
      ${self.state_button("unread", _("mark unread"), \
-        "return change_state(this, 'unread_message', unread_thing, true);", \
+        ("change_state", "unread_message", js_fn("unread_thing"), True), \
          _("unread"), event_action="mark_unread")}
     </li>
   %endif
@@ -694,6 +695,7 @@
 </%def>
 
 ##------------
+## onclick: (function name, *arguments) for js_click
 <%def name="state_button(name, title, onclick, executed,
                          clicked = False,
                          a_class = '',
@@ -711,7 +713,7 @@
        %if event_action:
          data-event-action="${event_action}"
        %endif
-       onclick="${onclick}">${title}</a>
+       ${js_click(*onclick)}>${title}</a>
   </%def>
   <%
      link = _link()
@@ -782,9 +784,11 @@
      if event_detail:
        data_attrs['event-detail'] = event_detail
 
-     link = ('<a href="#" class="togglebutton ' + access_class + '" onclick="return toggle(this)" '
+     link = ('<a href="#" class="togglebutton ' + access_class + '" data-click="toggle" '
              + capture(data, **data_attrs) + '>'
              + conditional_websafe(title) + '</a>')
+     def fn_or_none(name):
+         return js_fn(name) if name and name != 'null' else None
      link = conditional_websafe(format) % {format_arg : link}
      link = unsafe(link.replace(" <", "&#32;<").replace("> ", ">&#32;"))
    %>
@@ -799,11 +803,10 @@
     <span class="option error">
       ${question}
       &#32;<a href="javascript:void(0)" class="yes"
-         onclick='change_state(this, "${op}", ${callback}, undefined, ${post_callback})'>
+         ${js_click("change_state", op, fn_or_none(callback), None, fn_or_none(post_callback))}>
         ${_("yes")}
       </a>&#32;/&#32;
-      <a href="javascript:void(0)" class="no"
-         onclick="return toggle(this)">${_("no")}</a>
+      <a href="javascript:void(0)" class="no" data-click="toggle">${_("no")}</a>
     </span>
   </form>
 </%def>
@@ -813,7 +816,10 @@
     %if event_action:
       data-event-action="${event_action}"
     %endif
-    onclick="return ${nameFunc}(this)">${title}</a>
+    %if nameFunc:
+      ${js_click(nameFunc)}
+    %endif
+    >${title}</a>
 </%def>
 
 <%def name="toggle_button(class_name, title, alt_title, 
@@ -832,7 +838,8 @@
 <span class="${class_name} toggle" style="${style}" ${data(**data_attrs or dict())}>
  <a class="option active ${css_class} ${extra_class}" href="#" tabindex="100"
     %if not login_required or c.user_is_loggedin:
-      onclick="return toggle(this, ${callback}, ${cancelback})"
+      ${js_click("toggle", callback if isinstance(callback, dict) else js_fn(callback),
+                 cancelback if isinstance(cancelback, dict) else js_fn(cancelback))}
     %endif
     >
    %if title:

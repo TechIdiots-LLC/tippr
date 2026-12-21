@@ -26,7 +26,7 @@
 <%! 
    from r2.config import feature
    from r2.lib.filters import unsafe, safemarkdown
-   from r2.lib.template_helpers import static, format_number, display_comment_karma, display_link_karma
+   from r2.lib.template_helpers import static, format_number, display_comment_karma, display_link_karma, js_fn
  %>
 <%namespace file="utils.html" import="submit_form, plain_link, thing_timestamp"/>
 <%namespace file="printablebuttons.html" import="toggle_button"/>
@@ -45,8 +45,8 @@
   %if c.user_is_loggedin and not thing.viewing_self:
     <div>
     ${toggle_button("fancy-toggle-button", _("+ friends"), _("- friends"),
-         "friend('%s', '%s', 'friend')" % (thing.user.name, c.user._fullname),
-         "unfriend('%s', '%s', 'friend')" % (thing.user.name, c.user._fullname),
+         js_fn("friend", thing.user.name, c.user._fullname, "friend"),
+         js_fn("unfriend", thing.user.name, c.user._fullname, "friend"),
          css_class = "add", alt_css_class = "remove",
          reverse = thing.is_friend, login_required=True)}
     </div>

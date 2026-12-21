@@ -52,6 +52,7 @@ from .filters import (
     _force_unicode,
     _force_utf8,
     conditional_websafe,
+    json_dumps,
     keep_space,
     unsafe,
     websafe,
@@ -181,6 +182,26 @@ def _switch_providers():
     return [[p, _("sign in with %(provider)s") % dict(
                 provider=_(linked_logins.PROVIDERS[p]["name"]))]
             for p in linked_logins.enabled_providers()]
+
+
+def js_click(name, *args):
+    """The attributes for a link or button that tippr.js's click handler
+    runs name(this, *args) for, in place of an inline onclick (which a
+    Content Security Policy blocks). name and any js_fn() among args must
+    be in tippr.js's CLICK_FUNCTIONS."""
+    attrs = 'data-click="%s"' % websafe(name)
+    if args:
+        attrs += ' data-click-args="%s"' % websafe(json_dumps(list(args)))
+    return unsafe(attrs)
+
+
+def js_fn(name, *args):
+    """A function as an argument to js_click: the one named, or with args,
+    the one it returns when called with them (subscribe('t5_x'))."""
+    spec = {"fn": name}
+    if args:
+        spec["args"] = list(args)
+    return spec
 
 
 def js_config(extra_config=None):

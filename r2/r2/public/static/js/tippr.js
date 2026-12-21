@@ -122,6 +122,86 @@ $(document).on('post-form-sent', '#promotion-history', function() {
     $('#promote_note').val('');
 });
 
+// <a data-click="name" data-click-args="[...]"> (template_helpers.js_click)
+// runs name(this, ...args), in place of an inline onclick (which a Content
+// Security Policy blocks); false from it cancels the click, as "return
+// name(this)" did, and a javascript: link is never followed. Only these
+// names: an argument {"fn": name} is that function, {"fn": name, "args":
+// [...]} what it returns when called with them, and null is undefined
+// (change_state's "keep" goes by whether it's defined).
+var CLICK_FUNCTIONS = [
+    // what links run
+    'togglecomment', 'reply', 'edit_usertext', 'clear_clicked_items',
+    'toggle', 'change_state', 'set_distinguish', 'toggle_distinguish_span',
+    'show_replies', 'toggle_sibling_form', 'submit_closest_form',
+    // what they're given to call
+    'hide_thing', 'unread_thing', 'deleteRow', 'delete_img',
+    'helpon', 'helpoff', 'r.wiki.helpon', 'r.wiki.helpoff',
+    'reject_promo', 'cancel_reject_promo', 'complete_reject_promo',
+    'friend', 'unfriend', 'subscribe', 'unsubscribe',
+    'r.apps.deleted', 'r.apps.revoked', '$.refresh'
+];
+
+function click_function(name) {
+    if (CLICK_FUNCTIONS.indexOf(name) === -1) {
+        return null;
+    }
+    var parts = name.split('.'), owner = window, fn = window;
+    for (var i = 0; i < parts.length && fn; i++) {
+        owner = fn;
+        fn = fn[parts[i]];
+    }
+    return typeof fn === 'function' ? fn.bind(owner) : null;
+}
+
+function click_argument(arg) {
+    if (arg === null) {
+        return undefined;
+    }
+    if (typeof arg === 'object' && !Array.isArray(arg) && arg.fn) {
+        var fn = click_function(arg.fn);
+        if (!fn) {
+            throw new Error('data-click: no function ' + arg.fn);
+        }
+        return arg.args ? fn.apply(null, arg.args) : fn;
+    }
+    return arg;
+}
+
+$(document).on('click', '[data-click]', function(e) {
+    var name = this.getAttribute('data-click');
+    var fn = click_function(name);
+    var href = this.getAttribute('href') || '';
+    if (/^\s*javascript:/i.test(href)) {
+        e.preventDefault();
+    }
+    if (!fn) {
+        r.sendError('data-click: no function', name);
+        return;
+    }
+    var args = JSON.parse(this.getAttribute('data-click-args') || '[]');
+    if (fn.apply(this, [this].concat(args.map(click_argument))) === false) {
+        e.preventDefault();
+    }
+});
+
+// contest mode: a comment's replies, until asked for
+function show_replies(elem) {
+    $(elem).hide();
+    $(elem).parent().find('.noncollapsed').show();
+    return false;
+}
+
+function toggle_sibling_form(elem) {
+    $(elem).siblings('form').toggle();
+    return false;
+}
+
+function submit_closest_form(elem) {
+    $(elem).closest('form').submit();
+    return false;
+}
+
 function get_form_fields(form, fields, filter_func) {
     fields = fields || {};
     if (!filter_func)
