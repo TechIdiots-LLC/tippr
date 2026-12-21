@@ -24,7 +24,7 @@
 ###############################################################################
 
 <%!
-   import simplejson
+   import json
    from pylons.i18n import _, ungettext
    from r2.lib.filters import safemarkdown
    from r2.lib.strings import Score

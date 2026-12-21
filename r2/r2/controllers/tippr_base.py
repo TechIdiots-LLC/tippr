@@ -34,7 +34,6 @@ from hashlib import md5
 from urllib.parse import quote, unquote, urlparse
 
 import babel.core
-import simplejson
 from pylons import app_globals as g
 from pylons import request, response
 from pylons import tmpl_context as c
@@ -1171,7 +1170,7 @@ class MinimalController(BaseController):
     def api_wrapper(self, kw):
         if request.environ.get("WANT_RAW_JSON"):
             return scriptsafe_dumps(kw)
-        return filters.websafe_json(simplejson.dumps(kw))
+        return filters.websafe_json(filters.json_dumps(kw))
 
     def should_update_last_visit(self):
         if g.disallow_db_writes:
@@ -1606,7 +1605,7 @@ class TipprController(OAuth2ResourceController):
             script = ('<script type="text/javascript">'
                       'window.r = window.r || {};'
                       'r.timings = %s'
-                      '</script>') % simplejson.dumps(timings)
+                      '</script>') % json.dumps(timings)
             body_parts.insert(1, script)
             response.content = "".join(body_parts)
 

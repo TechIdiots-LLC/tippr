@@ -32,7 +32,7 @@ from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
-import simplejson as json
+import json
 from pylons import app_globals as g
 from pylons import tmpl_context as c
 

@@ -29,7 +29,7 @@ from datetime import datetime, timedelta
 from itertools import cycle
 
 import pytz
-import simplejson as json
+import json
 from r2.lib.db.cassandra_compat import NotFoundException
 from r2.lib.db.cassandra_compat import (
     ASCII_TYPE,

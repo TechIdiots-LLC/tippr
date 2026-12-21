@@ -62,3 +62,5 @@ Whoosh
 # reddit's Stripe card form and gold subscriptions; the Stripe provider on
 # /admin/payments calls Stripe's API itself
 stripe
+# r2 uses the standard library's json (0.42.0)
+simplejson

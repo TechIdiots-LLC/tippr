@@ -27,7 +27,7 @@
 <%namespace name="utils" file="utils.html"/>
 
 <%!
-   import simplejson
+   import json
    from r2.lib import js
    from r2.lib.pages import UserText
    from r2.lib.template_helpers import static
@@ -107,7 +107,7 @@ ${captcha_field()}
 <%def name="clippy_field()">
   <script type="text/javascript">
   function admincheck(elem) {
-    var admins = ${unsafe(simplejson.dumps(thing.admins))};
+    var admins = ${unsafe(json.dumps(thing.admins))};
 
     if ($.inArray(elem.value, admins) >= 0) {
       $(".admin-to").text(elem.value);

@@ -24,13 +24,13 @@
 ###############################################################################
 
 <%! 
-   import simplejson
+   import json
  %>
 <html>
   <head>
     <script type="text/javascript">
       <%
-         errors = simplejson.dumps(thing.errors)
+         errors = json.dumps(thing.errors)
        %>
       parent.completedUploadImage('${thing.status}','${thing.img_src or ""}',
                                   '${thing.name or ""}', ${unsafe(errors)},'${thing.form_id}');    

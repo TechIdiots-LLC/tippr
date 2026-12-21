@@ -35,7 +35,7 @@ import urllib.parse
 import urllib.request
 from threading import Lock
 
-import simplejson
+import json
 
 import webob.exc
 import webob.static
@@ -401,7 +401,7 @@ def _wsgi_json(start_response, status_int, message=""):
         "{} {}".format(status_int, status_message),
         [("Content-Type", "application/json")])
 
-    data = simplejson.dumps({
+    data = json.dumps({
         "error": status_int,
         "message": message
     })

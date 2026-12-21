@@ -29,6 +29,7 @@ import datetime
 import hashlib
 import hmac
 import io
+import json
 import random
 import re
 import time
@@ -37,7 +38,6 @@ from ipaddress import ip_address
 from itertools import chain
 from urllib.parse import quote, urlencode, urlparse
 
-import simplejson
 from babel.numbers import format_currency
 from pylons import app_globals as g
 from pylons import request
@@ -54,6 +54,7 @@ from r2.lib.db.operators import asc
 from r2.lib.filters import (
     _force_unicode,
     _force_utf8,
+    json_dumps,
     markdown_text,
     scriptsafe_dumps,
     spaceCompress,
@@ -200,7 +201,7 @@ def responsive(res, space_compress=None):
         if not c.allowed_callback and request.environ.get("WANT_RAW_JSON"):
             res = scriptsafe_dumps(res)
         else:
-            res = websafe_json(simplejson.dumps(res))
+            res = websafe_json(json_dumps(res))
 
         if c.allowed_callback:
             # Add a comment to the beginning to prevent the "Rosetta Flash"
@@ -6708,11 +6709,11 @@ class VaultSelector(Templated):
         self.default_vault = default_vault
         self.required = required
         if include_searches:
-            self.vault_searches = simplejson.dumps(
+            self.vault_searches = json.dumps(
                 popular_searches(include_over_18=c.over18)
             )
         else:
-            self.vault_searches = simplejson.dumps({})
+            self.vault_searches = json.dumps({})
         self.include_searches = include_searches
 
     @property

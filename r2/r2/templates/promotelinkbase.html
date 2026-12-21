@@ -27,7 +27,7 @@
   from r2.lib.media import thumbnail_url
   from r2.lib.filters import jssafe, scriptsafe_dumps
   from r2.lib.pages import UserText
-  import simplejson
+  import json
   from babel.numbers import format_currency
 %>
 
@@ -39,14 +39,14 @@
 <script type="text/javascript">
   r.sponsored.init();
   r.sponsored.set_form_render_fnc(r.sponsored.fill_campaign_editor);
-  r.sponsored.setup(${unsafe(simplejson.dumps(thing.inventory))},
-                    ${unsafe(simplejson.dumps(thing.price_dict))},
-                    ${simplejson.dumps(not thing.campaigns)},
-                    ${simplejson.dumps(c.user_is_sponsor)},
-                    ${simplejson.dumps(thing.force_auction)});
-  r.sponsored.setup_geotargeting(${unsafe(simplejson.dumps(thing.regions))},
-                                 ${unsafe(simplejson.dumps(thing.metros))});
-  r.sponsored.setup_collections(${unsafe(simplejson.dumps(thing.collections))});
+  r.sponsored.setup(${unsafe(json.dumps(thing.inventory))},
+                    ${unsafe(json.dumps(thing.price_dict))},
+                    ${json.dumps(not thing.campaigns)},
+                    ${json.dumps(c.user_is_sponsor)},
+                    ${json.dumps(thing.force_auction)});
+  r.sponsored.setup_geotargeting(${unsafe(json.dumps(thing.regions))},
+                                 ${unsafe(json.dumps(thing.metros))});
+  r.sponsored.setup_collections(${unsafe(json.dumps(thing.collections))});
 </script>
 </%def>
 
@@ -197,7 +197,7 @@
       data=dict(
         max=(1024**2) * 3,
         url="/api/ad_s3_params.json",
-        params=simplejson.dumps(dict(
+        params=json.dumps(dict(
           kind="thumbnail",
           link=(link and link._id36),
         )),
@@ -219,7 +219,7 @@
         data=dict(
           max=(1024**2) * 3,
           url="/api/ad_s3_params.json",
-          params=simplejson.dumps(dict(
+          params=json.dumps(dict(
             kind="mobile",
             link=(link and link._id36),
           )),
@@ -615,9 +615,9 @@
                    type="radio"  value="${value}" name="priority"
                    onclick="r.sponsored.priority_changed()"
                    ${"checked='checked'" if default else ""}
-                   data-default="${simplejson.dumps(default)}"
-                   data-override="${simplejson.dumps(override)}"
-                   data-house="${simplejson.dumps(house)}">
+                   data-default="${json.dumps(default)}"
+                   data-override="${json.dumps(override)}"
+                   data-house="${json.dumps(house)}">
             %if description:
               <span class="label">${"%s (%s)" % (text, description)}</span>
             %else:
