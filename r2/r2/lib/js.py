@@ -581,7 +581,7 @@ module["tippr-init-base"] = LocalizedModule("tippr-init-base.js",
 )
 
 module["tippr-init"] = LocalizedModule("tippr-init.js",
-    "lib/jquery-2.1.1.js",
+    "lib/jquery-3.7.1.js",
     module["tippr-init-base"],
     wrap=catch_errors,
 )
