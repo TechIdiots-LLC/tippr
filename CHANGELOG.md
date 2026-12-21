@@ -17,6 +17,7 @@
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
 - **Importing a feed list that changes a feed's note to the model shows its preview.** The preview and the import's results failed with an error when a line changed a feed's AI note.
+- **/api/filter/ and /api/multi/ with no path answer "not found".** They failed with an error, which showed up at /admin/errors.
 - **Embedded comments show again.** The script that turns an embedded comment into a frame looked for reddit's /r/ addresses, so it never found the comment, and the frame itself failed with an error (a rename left a misnamed placeholder); the embed's oEmbed also gave `https:///` as the site's address. The embeds no longer send reddit's tracking events, and "View the current version on reddit" names the site.
 - **/oembed answers again.** Every request failed with an error (a leftover argument from the Python 3 port), so no post or comment could be embedded on another site.
 - **"learn more" on the welcome bar opens the FAQ.** It went to /about, which sent every site to about.tippr.net and from there to a vault search; /about now opens /help/faq and /i18n /help/translate. reddit's company pages (/about/values, /about/team, /about/alien, /jobs) and /socialite, a Firefox add-on that no longer exists, are gone.

@@ -3315,6 +3315,8 @@ class VMultiByPath(Validator):
         self.kinds = tup(kinds or ('f', 'm'))
 
     def run(self, path):
+        if not path:
+            return self.set_error('MULTI_NOT_FOUND', code=404)
         path = VMultiPath.normalize(path)
         if not path.startswith('/user/'):
             return self.set_error('MULTI_NOT_FOUND', code=404)
