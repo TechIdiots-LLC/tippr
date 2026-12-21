@@ -29,7 +29,7 @@
 
 <%namespace file="utils.html" import="nsfw_stamp, quarantine_stamp" />
 
-<ul id="side-mod-list">
+<ul id="side-mod-list" data-summarize="5">
 %for vault in thing.vaults:
   <%
     if vault.spammy():
@@ -49,4 +49,3 @@
 %endfor
 </ul>
 
-<script>new r.ui.Summarize($('#side-mod-list'), 5)</script>

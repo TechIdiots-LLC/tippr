@@ -7,7 +7,7 @@
 <%!
     import json
     from pylons.i18n import ungettext
-    from r2.lib.filters import safemarkdown, unsafe
+    from r2.lib.filters import safemarkdown, scriptsafe_dumps, unsafe
     from r2.lib import js
     from r2.lib.strings import Score
     from r2.lib.template_helpers import add_vault
@@ -73,9 +73,7 @@
             ${plain_link(g.site_name, "/", _vault_path=False, _class="tippr-embed-footer-img")}
           </footer>
         </div>
-        <script>
-            window.TIPPR_EMBED_CONFIG = ${unsafe(json.dumps(c.embed_config))};
-        </script>
+        <script type="application/json" id="embed-config">${scriptsafe_dumps(c.embed_config)}</script>
         ${unsafe(js.use('tippr-embed'))}
         ${less_js()}
     </body>

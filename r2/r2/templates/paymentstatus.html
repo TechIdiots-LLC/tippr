@@ -19,12 +19,8 @@
     <p><a class="btn" href="${thing.link}">${thing.link_text}</a></p>
   %endif
   %if thing.refresh:
-    <p class="payment-status-check">
+    <p class="payment-status-check" data-refresh>
       <a href="${request.path}">${_("check again")}</a>
     </p>
-    <script>
-      // look again in a little while: the purchase may have gone through
-      setTimeout(function () { window.location.reload(); }, 15000);
-    </script>
   %endif
 </div>

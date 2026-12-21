@@ -79,10 +79,3 @@
     </ul>
   </div>
 </div>
-<script>
-  // the multivaults "hide" link: save the preference instead of opening it
-  $(document).on('click', '.listing-chooser .hide-multis', function(e) {
-    e.preventDefault();
-    $.request('hide_multis', {});
-  });
-</script>

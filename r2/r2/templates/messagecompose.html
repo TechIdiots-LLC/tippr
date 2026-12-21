@@ -30,7 +30,7 @@
    import json
    from r2.lib import js
    from r2.lib.pages import UserText
-   from r2.lib.template_helpers import static
+   from r2.lib.template_helpers import js_change, static
 %>
 
 ${unsafe(js.use("messagecompose"))}
@@ -66,7 +66,8 @@ ${captcha_field()}
     %else:
       <%utils:round_field title="${_('to')}",
           description="${_('(username, or /v/name for that vault\'s moderators)')}">
-        <input type="text" name="to" value="${thing.to or ''}"/>
+        <input type="text" name="to" value="${thing.to or ''}"
+               ${js_change("admincheck", thing.admins) if thing.admin_check else ""}/>
         ${error_field("NO_USER", "to")}
         ${error_field("USER_DOESNT_EXIST", "to")}
         ${error_field("VAULT_NOEXIST", "to")}
@@ -104,18 +105,6 @@ ${captcha_field()}
 </%def>
 
 <%def name="clippy_field()">
-  <script type="text/javascript">
-  function admincheck(elem) {
-    var admins = ${unsafe(json.dumps(thing.admins))};
-
-    if ($.inArray(elem.value, admins) >= 0) {
-      $(".admin-to").text(elem.value);
-      $(".clippy").show();
-    } else {
-      $(".clippy").hide();
-    }
-  }
-  </script>
 
   <div class="clippy" ${"style='display:none'" if thing.to not in thing.admins else ""}>
      <img src="${static('alien-clippy.png')}" />

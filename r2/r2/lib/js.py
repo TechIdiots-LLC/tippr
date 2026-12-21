@@ -635,7 +635,7 @@ module["tippr"] = LocalizedModule("tippr.js",
     "embed.js",
     "post-sharing.js",
     "expando.js",
-    # inline expando-nsfw-flow.js module here when unflagged
+    module["expando-nsfw-flow"],
     "saved.js",
     "cache-poisoning-detection.js",
     "messages.js",
@@ -650,6 +650,8 @@ module["tippr"] = LocalizedModule("tippr.js",
     "scales.js",
     "admin-servers.js",
     "enhancements.js",
+    # what the pages' inline scripts did; last, as it looks at the page
+    "page-setup.js",
     PermissionsDataSource({
         "moderator": ModeratorPermissionSet,
         "moderator_invite": ModeratorPermissionSet,

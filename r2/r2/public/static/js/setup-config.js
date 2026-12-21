@@ -5,4 +5,15 @@
   if (el) {
     r.setup(JSON.parse(el.textContent));
   }
+
+  // a site announcement this visitor closed stays hidden from the start
+  // (page-setup.js handles the close button)
+  try {
+    var closed = window.localStorage.getItem('site-announcement-closed');
+    if (closed) {
+      var style = document.createElement('style');
+      style.textContent = '#site-announcement[data-id="' + CSS.escape(closed) + '"] { display: none; }';
+      document.head.appendChild(style);
+    }
+  } catch (e) {}
 }();

@@ -152,7 +152,6 @@
 <%def name="javascript_bottom()">
   <% from r2.lib import js %>
   ${unsafe(js.use('tippr'))}
-  ${unsafe(js.use("expando-nsfw-flow"))}
   ${unsafe(c.js_preload.use())}
   ${adsense_loader()}
   <% from r2.lib import antispam %>
@@ -228,20 +227,5 @@
       <button type="button" class="site-announcement-close"
               aria-label="${_('close')}" title="${_('close')}">&times;</button>
     </div>
-    <script>
-      (function() {
-        var el = document.getElementById('site-announcement');
-        var key = 'site-announcement-closed';
-        try {
-          if (window.localStorage.getItem(key) === el.getAttribute('data-id')) {
-            el.style.display = 'none';
-          }
-        } catch (e) {}
-        el.querySelector('.site-announcement-close').onclick = function() {
-          el.style.display = 'none';
-          try { window.localStorage.setItem(key, el.getAttribute('data-id')); } catch (e) {}
-        };
-      })();
-    </script>
   %endif
 </%def>

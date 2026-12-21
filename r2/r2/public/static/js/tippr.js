@@ -137,6 +137,7 @@ var CLICK_FUNCTIONS = [
     'submit_closest_form', 'submit_parent', 'alert_text',
     'morechildren', 'moremessages', 'togglemessage', 'show_all_messages',
     'hide_all_messages', 'fetch_parent', 'select_form_tab', 'select_tab_menu',
+    'admincheck',
     // what they're given to call
     'hide_thing', 'unread_thing', 'deleteRow', 'delete_img',
     'helpon', 'helpoff', 'r.wiki.helpon', 'r.wiki.helpoff',

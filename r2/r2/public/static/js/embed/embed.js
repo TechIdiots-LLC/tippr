@@ -2,7 +2,9 @@
   App.VERSION = '0.1';
 
   var RE_HOST = /^https?:\/\/([^\/|?]+).*/;
-  var config = window.TIPPR_EMBED_CONFIG;
+  // the frame's <script type="application/json" id="embed-config">
+  var configEl = document.getElementById('embed-config');
+  var config = configEl ? JSON.parse(configEl.textContent) : {};
 
   if (document.referrer && document.referrer.match(RE_HOST)) {
     r.frames.addPostMessageOrigin(RegExp.$1);
