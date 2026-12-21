@@ -1,5 +1,76 @@
 !function(r) {
 
+/* The campaign creator's pieces, drawn as plain DOM (they were React 0.11
+   components; they only render from their props, and each draw replaces
+   what was there). createComponent takes the same spec: displayName,
+   mixins, getDefaultProps, getInitialState, componentWillMount, render,
+   with methods bound to the instance and setState applied at once. */
+function h(tag, attrs /*, children... */) {
+  var node = document.createElement(tag);
+  _.each(attrs || {}, function(value, name) {
+    if (name === 'className') {
+      if (value) {
+        node.className = value;
+      }
+    } else if (name === 'onClick') {
+      node.addEventListener('click', value);
+    } else if (value !== null && value !== undefined) {
+      node.setAttribute(name, value);
+    }
+  });
+  appendChildren(node, _.toArray(arguments).slice(2));
+  return node;
+}
+
+function appendChildren(node, children) {
+  _.each(_.flatten(children), function(child) {
+    if (child === null || child === undefined || child === false) {
+      return;
+    }
+    node.appendChild(child.nodeType ? child : document.createTextNode(String(child)));
+  });
+}
+
+function createComponent(spec) {
+  var mixins = spec.mixins || [];
+  return function(props /*, children... */) {
+    var self = {};
+    _.each(mixins.concat([spec]), function(source) {
+      _.each(source, function(value, key) {
+        if (typeof value === 'function') {
+          self[key] = value;
+        }
+      });
+    });
+    _.each(_.functions(self), function(key) {
+      self[key] = self[key].bind(self);
+    });
+    self.constructor = { displayName: spec.displayName };
+    var children = _.toArray(arguments).slice(1);
+    self.props = _.extend({}, spec.getDefaultProps ? spec.getDefaultProps() : {}, props);
+    if (children.length) {
+      self.props.children = children.length === 1 ? children[0] : children;
+    }
+    self.state = spec.getInitialState ? spec.getInitialState.call(self) : null;
+    self.setState = function(partial) {
+      self.state = _.extend({}, self.state, partial);
+    };
+    _.each(mixins.concat([spec]), function(source) {
+      if (source.componentWillMount) {
+        source.componentWillMount.call(self);
+      }
+    });
+    return spec.render.call(self);
+  };
+}
+
+function renderInto(content, container) {
+  while (container.firstChild) {
+    container.removeChild(container.firstChild);
+  }
+  appendChildren(container, [content]);
+}
+
 var UseDefaultClassName = (function() {
   var camelCaseRegex = /([a-z])([A-Z])/g;
   function hyphenate(match, $1, $2) {
@@ -68,7 +139,7 @@ var CampaignFormattedProps = {
 };
 
 
-var CampaignButton = React.createClass({
+var CampaignButton = createComponent({
   displayName: 'CampaignButton',
 
   mixins: [UseDefaultClassName],
@@ -81,28 +152,32 @@ var CampaignButton = React.createClass({
 
   render: function() {
     if (this.props.isNew) {
-      return React.DOM.div({ className: 'button-group' },
-        React.DOM.button(
-          { ref: 'keepOpen', className: 'campaign-button', onClick: this.handleClick },
+      return h('div', { className: 'button-group' },
+        h('button',
+          { className: 'campaign-button', onClick: this.handleKeepOpen },
           r._('create')
         ),
-        React.DOM.button(
-          { className: this.getClassName(), onClick: this.handleClick },
+        h('button',
+          { className: this.getClassName(), onClick: this.handleClose },
           r._('+ close')
         )
       );
     }
-    return React.DOM.button(
-      { className: this.getClassName(), onClick: this.handleClick },
+    return h('button',
+      { className: this.getClassName(), onClick: this.handleClose },
       this.props.isNew ? r._('create') : r._('save')
     );
   },
 
-  handleClick: function(e) {
-    var close = true;
-    if (this.refs.keepOpen) {
-      close = !(e.target === this.refs.keepOpen.getDOMNode());
-    }
+  handleKeepOpen: function() {
+    this.send(false);
+  },
+
+  handleClose: function() {
+    this.send(true);
+  },
+
+  send: function(close) {
     if (typeof this.props.onClick === 'function') {
       this.props.onClick(close);
     }
@@ -110,7 +185,7 @@ var CampaignButton = React.createClass({
 });
 
 
-var InfoText = React.createClass({
+var InfoText = createComponent({
   displayName: 'InfoText',
 
   mixins: [UseDefaultClassName, CampaignFormattedProps],
@@ -119,26 +194,26 @@ var InfoText = React.createClass({
     var text = Array.isArray(this.props.children)
              ? this.props.children.join('\n')
              : this.props.children;
-    return React.DOM.span({ className: this.getClassName() },
+    return h('span', { className: this.getClassName() },
       text.format(this.formattedProps)
     );
   },
 
 });
 
-var CampaignOptionTable = React.createClass({
+var CampaignOptionTable = createComponent({
   displayName: 'CampaignOptionTable',
 
   mixins: [UseDefaultClassName],
 
   render: function() {
-    return React.DOM.table({ className: this.getClassName() },
-      React.DOM.tbody(null, this.props.children)
+    return h('table', { className: this.getClassName() },
+      h('tbody', null, this.props.children)
     );
   }
 })
 
-var CampaignOption = React.createClass({
+var CampaignOption = createComponent({
   displayName: 'CampaignOption',
 
   mixins: [UseDefaultClassName, CampaignFormattedProps],
@@ -165,13 +240,13 @@ var CampaignOption = React.createClass({
     } else {
       customText = this.formattedProps.impressions + ' impressions';
     }
-    return React.DOM.tr({ className: this.getClassName() },
-      React.DOM.td({ className: 'date start-date' }, this.props.start),
-      React.DOM.td({ className: 'date end-date' }, this.props.end),
-      React.DOM.td({ className: 'total-budget' }, '$', this.formattedProps.totalBudgetDollars,
+    return h('tr', { className: this.getClassName() },
+      h('td', { className: 'date start-date' }, this.props.start),
+      h('td', { className: 'date end-date' }, this.props.end),
+      h('td', { className: 'total-budget' }, '$', this.formattedProps.totalBudgetDollars,
         ' total'),
-      React.DOM.td({}, customText),
-      React.DOM.td({ className: 'buttons' },
+      h('td', {}, customText),
+      h('td', { className: 'buttons' },
         CampaignButton({
           className: this.props.primary ? 'primary-button' : '',
           isNew: this.props.isNew,
@@ -198,7 +273,7 @@ var CampaignOption = React.createClass({
       send_campaign(close);
       // hack, needed because post_pseudo_form hides any element in the form
       // with an `error` class, which might be one of our InfoText components
-      // but we want react to manage that
+      // but we want them to stay shown
       $('.campaign-creator .info-text').removeAttr('style');
       // reset the form with the user's original values
       $startdate.val(userStartdate);
@@ -210,19 +285,19 @@ var CampaignOption = React.createClass({
 });
 
 
-var CampaignSet = React.createClass({
+var CampaignSet = createComponent({
   displayName: 'CampaignSet',
 
   mixins: [UseDefaultClassName],
 
   render: function() {
-    return React.DOM.div({ className: this.getClassName() },
+    return h('div', { className: this.getClassName() },
       this.props.children
     );
   },
 });
 
-var CampaignCreator = React.createClass({
+var CampaignCreator = createComponent({
   displayName: 'CampaignCreator',
 
   mixins: [UseDefaultClassName],
@@ -263,18 +338,6 @@ var CampaignCreator = React.createClass({
     });
   },
 
-  componentWillReceiveProps: function(nextProps) {
-    var totalAvailable = this.getAvailable(nextProps);
-    var available = totalAvailable;
-    if (this.props.maxBudgetDollars) {
-      available = Math.min(available, this.getImpressions(this.props.maxBudgetDollars));
-    }
-    this.setState({
-      totalAvailable: totalAvailable,
-      available: available,
-    });
-  },
-
   getAvailable: function(props) {
     if (props.override) {
       return _.reduce(props.inventory, sum, 0);
@@ -285,7 +348,7 @@ var CampaignCreator = React.createClass({
   },
 
   render: function() {
-    return React.DOM.div({
+    return h('div', {
         className: this.getClassName(),
       },
       this.getCampaignSets()
@@ -969,7 +1032,7 @@ var exports = r.sponsored = {
             minBudgetDollars = r.sponsored.get_min_budget_dollars(),
             maxBudgetDollars = r.sponsored.get_max_budget_dollars();
 
-        React.renderComponent(
+        renderInto(
           CampaignCreator({
             totalBudgetDollars: totalBudgetDollars,
             dates: dates,
@@ -995,8 +1058,8 @@ var exports = r.sponsored = {
                                                            targeting.inventoryKey);
           var totalImpsAvailable = _.reduce(availableByDate, sum, 0);
 
-          React.renderComponent(
-            React.DOM.div(null,
+          renderInto(
+            h('div', null,
               CampaignSet(null,
                 InfoText(null, r._('house campaigns, man.')),
                 CampaignOptionTable(null,
@@ -1036,7 +1099,7 @@ var exports = r.sponsored = {
             function() {
                 var dates = timing.dates;
                 var availableByDay = this.getAvailableImpsByDay(dates, booked, inventoryKey)
-                React.renderComponent(
+                renderInto(
                   CampaignCreator({
                     totalBudgetDollars: totalBudgetDollars,
                     cpm: cpm,
@@ -1054,7 +1117,7 @@ var exports = r.sponsored = {
                 );
             }.bind(this),
             function () {
-                React.renderComponent(
+                renderInto(
                   CampaignSet(null,
                     InfoText(null,
                       r._('sorry, there was an error retrieving available impressions. ' +
