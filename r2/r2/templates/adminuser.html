@@ -250,6 +250,9 @@
           <option value="delete_content">${_("delete all their posts and comments")}</option>
           %if a.email:
             <option value="reverify_email">${_("require them to verify their email again")}</option>
+            %if not a.email_verified:
+              <option value="verify_email">${_("mark their email address verified")}</option>
+            %endif
             <option value="remove_email">${_("remove their email address")}</option>
           %endif
         </select>
