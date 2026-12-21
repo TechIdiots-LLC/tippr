@@ -17,7 +17,6 @@ cassandra-driver==3.30.1
 cbor2==6.3.0
 certifi==2026.11.20
 cffi==2.1.1
-chardet==7.7.0
 charset-normalizer==3.5.3
 click==8.5.1
 coverage==7.18.0
@@ -49,7 +48,6 @@ manhole==1.8.1
 markdown-it-py==4.4.0
 MarkupSafe==3.0.4
 mdurl==0.1.2
-mock==5.2.0
 opentelemetry-api==1.46.2
 opentelemetry-exporter-http-transport==0.67b2
 opentelemetry-exporter-otlp==1.46.2
@@ -91,7 +89,6 @@ pytz==2026.6
 PyYAML==6.0.5
 raven==6.10.0
 redis==8.2.1
-regex==2026.12.10
 repoze-lru==0.8
 requests==2.34.2
 Routes==2.5.1

@@ -66,3 +66,8 @@ stripe
 simplejson
 # reddit's test runner; the tests run with pytest (0.42.0)
 nose
+# the tests use unittest.mock (0.42.0)
+mock
+# nothing imports these (0.42.0)
+regex
+chardet
