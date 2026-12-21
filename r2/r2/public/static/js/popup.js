@@ -18,34 +18,33 @@
     size: 'medium',
   };
 
-  var template = _.template(
-    '<div class="modal <% if (animate) { %> fade <% } %> <%- className %>">' +
-      '<div class="modal-dialog <% if (size) { %><%- SIZE_CLASS_LOOKUP[size] %><% } %>">' +
+  function esc(value) {
+    return value == null ? '' : _.escape(value);
+  }
+
+  function template(o) {
+    return '<div class="modal ' + (o.animate ? ' fade ' : '') + ' ' + esc(o.className) + '">' +
+      '<div class="modal-dialog ' + (o.size ? esc(o.SIZE_CLASS_LOOKUP[o.size]) : '') + '">' +
         '<div class="modal-content">' +
-          '<% if (title || close) { %>' +
+          (o.title || o.close ?
             '<div class="modal-header">' +
-              '<% if (close) { %>' +
+              (o.close ?
                 '<a href="javascript: void 0;" class="c-close c-hide-text" data-dismiss="modal">' +
                   _.escape(r._('close this window')) +
-                '</a>' +
-              '<% } %>' +
-              '<% if (title) { %>' +
-                '<%= title %>' +
-              '<% } %>' +
-            '</div>' +
-          '<% } %>' +
+                '</a>' : '') +
+              (o.title ? o.title : '') +
+            '</div>' : '') +
           '<div class="modal-body">' +
-            '<%= content %>' +
+            (o.content == null ? '' : o.content) +
           '</div>' +
-          '<% if (footer) { %>' +
+          (o.footer ?
             '<div class="modal-footer">' +
-              '<%= footer %>' +
-            '</div>' +
-          '<% } %>' +
+              o.footer +
+            '</div>' : '') +
         '</div>' +
       '</div>' +
-    '</div>'
-  );
+    '</div>';
+  }
 
   var Popup = ui.Popup = function(options) {
     options = _.extend({}, DEFAULTS, options, {SIZE_CLASS_LOOKUP: SIZE_CLASS_LOOKUP});

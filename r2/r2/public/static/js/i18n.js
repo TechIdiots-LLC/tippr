@@ -10,8 +10,12 @@ r.i18n = {
         }
     }),
 
-    setPluralForms: function (pluralForms) {
+    // rule: the expression as a function, written out by the build
+    setPluralForms: function (pluralForms, rule) {
         this.jed.options.locale_data.messages[''].plural_forms = pluralForms
+        if (rule) {
+            Jed.pluralForms[pluralForms] = rule
+        }
     },
 
     addMessages: function (messages) {

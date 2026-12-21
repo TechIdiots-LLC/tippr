@@ -359,7 +359,10 @@ class PluralForms(LocaleSpecificSource):
     def get_localized_source(self, lang):
         catalog = get_catalog(lang)
         validate_plural_forms(catalog.plural_expr)
-        return "r.i18n.setPluralForms('%s')" % catalog.plural_expr
+        # the rule as a function, not a string for jed.js to eval (it only
+        # uses n: validate_plural_forms)
+        return "r.i18n.setPluralForms(%s, function(n) { return %s; })" % (
+            json.dumps(catalog.plural_expr), catalog.plural_expr)
 
 
 class LocalizedModule(Module):
@@ -554,6 +557,8 @@ module["tippr-init-base"] = LocalizedModule("tippr-init-base.js",
     "do-not-track.js",
     "bootstrap.tooltip.extension.js",
     "base.js",
+    # r.template, which logging.js below already uses
+    "render-template.js",
     "uuid.js",
     "hooks.js",
     "setup.js",

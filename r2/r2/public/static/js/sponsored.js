@@ -730,8 +730,11 @@ var exports = r.sponsored = {
         var $collectionLabel = $('.collection-vault-list .collection-label');
         var $frontpageLabel = $('.collection-vault-list .frontpage-label');
 
-        var VaultNameTemplate = _.template('<% _.each(vault_names, function(name) { %>'
-            + ' <li><%= name %></li> <% }); %>');
+        var VaultNameTemplate = function(collection) {
+            return _.map(collection.vault_names, function(name) {
+                return ' <li>' + (name == null ? '' : name) + '</li> ';
+            }).join('');
+        };
         var render_Vault_list = _.bind(function(collection) {
             if (collection === 'none' ||
                     typeof this.collectionsByName[collection] === 'undefined') {
@@ -857,13 +860,16 @@ var exports = r.sponsored = {
             return obj;
         }, {});
 
-        var template = _.template('<label class="form-group">'
-          + '<input type="radio" name="collection" value="<%= name %>"'
-          + '    <% print(name === \'' + defaultValue + '\' ? "checked=\'checked\'" : "") %>/>'
-          + '  <div class="label-group">'
-          + '    <span class="label"><% print(name === \'none\' ? \'Tippr front page\' : name) %></span>'           + '    <small class="description"><%= description %></small>'
-          + '  </div>'
-          + '</label>');
+        var template = function(collection) {
+          return '<label class="form-group">'
+            + '<input type="radio" name="collection" value="' + (collection.name == null ? '' : collection.name) + '"'
+            + '    ' + (collection.name === defaultValue ? "checked='checked'" : "") + '/>'
+            + '  <div class="label-group">'
+            + '    <span class="label">' + (collection.name === 'none' ? 'Tippr front page' : collection.name) + '</span>'
+            + '    <small class="description">' + (collection.description == null ? '' : collection.description) + '</small>'
+            + '  </div>'
+            + '</label>';
+        };
 
         var rendered = _.map(this.collections, template).join('');
         $(_.bind(function() {
@@ -1420,22 +1426,26 @@ var exports = r.sponsored = {
         };
     },
 
-    auction_dashboard_help_template: _.template('<p>there '
-        + '<% auctionCampaigns > 1 ? print("are") : print("is") %> '
-        + '<%= auctionCampaigns %> auction campaign'
-        + '<% auctionCampaigns > 1 && print("s") %> with a total budget of '
-        + '<%= prettyTotalAuctionBudgetDollars %> in '
-        + '<%= auctionVaults.length %> vault'
-        + '<% auctionVaults.length > 1 && print("s") %></p>'),
+    auction_dashboard_help_template: function(c) {
+        return '<p>there '
+            + (c.auctionCampaigns > 1 ? 'are' : 'is') + ' '
+            + c.auctionCampaigns + ' auction campaign'
+            + (c.auctionCampaigns > 1 ? 's' : '') + ' with a total budget of '
+            + c.prettyTotalAuctionBudgetDollars + ' in '
+            + c.auctionVaults.length + ' vault'
+            + (c.auctionVaults.length > 1 ? 's' : '') + '</p>';
+    },
 
-    fixed_cpm_dashboard_help_template: _.template('<p>there '
-        + '<% fixedCPMCampaigns > 1 ? print("are") : print("is") %> '
-        + '<%= fixedCPMCampaigns %> fixed CPM campaign'
-        + '<% fixedCPMCampaigns > 1 && print("s") %> with a total budget of '
-        + '<%= prettyTotalFixedCPMBudgetDollars %> in '
-        + '<%= fixedCPMVaults.length %> vault'
-        + '<% fixedCPMVaults.length > 1 && print("s") %>, amounting to a '
-        + 'total of <%= totalImpressions %> impressions</p>'),
+    fixed_cpm_dashboard_help_template: function(c) {
+        return '<p>there '
+            + (c.fixedCPMCampaigns > 1 ? 'are' : 'is') + ' '
+            + c.fixedCPMCampaigns + ' fixed CPM campaign'
+            + (c.fixedCPMCampaigns > 1 ? 's' : '') + ' with a total budget of '
+            + c.prettyTotalFixedCPMBudgetDollars + ' in '
+            + c.fixedCPMVaults.length + ' vault'
+            + (c.fixedCPMVaults.length > 1 ? 's' : '') + ', amounting to a '
+            + 'total of ' + c.totalImpressions + ' impressions</p>';
+    },
 
     render_campaign_dashboard_header: function() {
         var $form = $("#campaign");

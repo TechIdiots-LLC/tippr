@@ -3,7 +3,7 @@ r.logging = {}
 r.logging.pageAgeLimit = 5*60  // seconds
 r.logging.sendThrottle = 8  // seconds
 
-r.logging.exceptionMessageTemplate = _.template('Client Error: "<%= errorType %>" thrown at ' +
+r.logging.exceptionMessageTemplate = r.template('Client Error: "<%= errorType %>" thrown at ' +
                                         'L<%= line %>:<%= character %> ' +
                                         'in <%= file %> Message: "<%= message %>"')
 

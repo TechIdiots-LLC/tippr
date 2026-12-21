@@ -54,7 +54,7 @@ r.ui.InterestBar.prototype = {
         var first = this.$el.find('.results li:first'),
             last = this.$el.find('.results li:last')
 
-        var item = _.template(
+        var item = r.template(
             '<li><a href="/v/<%= name %>" target="_blank">'
                 +'/v/<%= name %>'
             +'</a></li>'

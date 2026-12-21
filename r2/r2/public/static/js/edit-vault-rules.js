@@ -393,8 +393,8 @@ requires r.ui.TextCounter
     new VaultRulesPage({
       el: ruleList,
       addForm: addForm,
-      ruleTemplate: _.template(ruleTemplate.innerHTML),
-      formTemplate: _.template(formTemplate.innerHTML),
+      ruleTemplate: r.template(ruleTemplate.innerHTML),
+      formTemplate: r.template(formTemplate.innerHTML),
     });
   });
 }(r, Backbone);

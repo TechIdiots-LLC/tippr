@@ -1,25 +1,30 @@
 ;(function($, undefined) {
     /* Special interpolation to allow python %-style substitution. Only strings like %(blah)s are allowed. */
-    var INJECT_TEMPLATE = _.template(_.unescape(r.config.embed_inject_template), false, { "escape": /%\(([^\n\)]+)\)s/g});
+    // the server's embed code, with python-style %(name)s, each escaped
+    var INJECT_TEXT = _.unescape(r.config.embed_inject_template);
+    function INJECT_TEMPLATE(data) {
+      return INJECT_TEXT.replace(/%\(([^\n\)]+)\)s/g, function(match, name) {
+        return data[name] == null ? '' : _.escape(data[name]);
+      });
+    }
 
-    var embedBodyTemplate = _.template(
-      '<h4  class="modal-title">' +
+    function embedBodyTemplate(o) {
+      return '<h4  class="modal-title">' +
         _.escape(r._('Embed preview:')) +
       '</h4>' +
       '<div id="embed-preview">' +
-          '<%= html %>' +
+          (o.html == null ? '' : o.html) +
       '</div>' +
-      '<% if (!root) { %>' +
+      (!o.root ?
           '<div class="c-checkbox">' +
               '<label class="remember">' +
-                  '<input type="checkbox" name="parent" <% if (parent) { %> checked <% } %>>' +
+                  '<input type="checkbox" name="parent" ' + (o.parent ? ' checked ' : '') + '>' +
                   _.escape(r._('Include parent comment.')) +
               '</label>' +
-          '</div>' +
-      '<% } %>' +
+          '</div>' : '') +
       '<div class="c-checkbox">' +
           '<label>' +
-              '<input type="checkbox" name="live" <% if (!live) { %> checked <% } %> data-rerender="false">' +
+              '<input type="checkbox" name="live" ' + (!o.live ? ' checked ' : '') + ' data-rerender="false">' +
               _.escape(r._('Do not show comment if edited.')) +
           '</label>' +
           '&nbsp;' +
@@ -34,10 +39,10 @@
               _.escape(r._('This parameter can be changed after embedding.')) +
             '</p>' +
           '</div>' +
-      '</div>'
-    );
+      '</div>';
+    }
 
-    var embedFooterTemplate = _.template(
+    var embedFooterTemplate = r.template(
       '<h4 class="modal-title">' +
           '<label for="embed-code">' +
               _.escape(r._('Copy this code and paste it into your website:')) +

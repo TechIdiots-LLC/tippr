@@ -230,7 +230,7 @@ r.multi.MultiVaultItem = Backbone.View.extend({
         return {'data-name': this.model.get('name')}
     },
 
-    template: _.template('<a href="/v/<%- vault_name %>">/v/<%- vault_name %></a><button class="remove-vault"><%- remove %></button>'),
+    template: r.template('<a href="/v/<%- vault_name %>">/v/<%- vault_name %></a><button class="remove-vault"><%- remove %></button>'),
 
     events: {
         'click .remove-vault': 'removeVault'
@@ -519,7 +519,7 @@ r.multi.MultiDetails = Backbone.View.extend({
 
 r.multi.MultiAddNoticeBubble = r.ui.Bubble.extend({
     className: 'multi-add-notice hover-bubble anchor-right',
-    template: _.template('<h3><%- awesomeness_goes_here %></h3><p><%- add_multi_sr %></p>'),
+    template: r.template('<h3><%- awesomeness_goes_here %></h3><p><%- add_multi_sr %></p>'),
 
     render: function() {
         this.$el.html(this.template({
@@ -561,9 +561,9 @@ r.multi.SubscribeButton = Backbone.View.extend({
 
 r.multi.MultiSubscribeBubble = r.ui.Bubble.extend({
     className: 'multi-selector hover-bubble anchor-right',
-    template: _.template('<div class="title"><strong><%- title %></strong><a class="vault" href="/v/<%- vault_name %>">/v/<%- vault_name %></a></div><div class="throbber"></div>'),
-    itemTemplate: _.template('<label><input class="add-to-multi" type="checkbox" data-path="<%- path %>" <%- checked %>><%- name %><a href="<%- path %>" target="_blank" title="<%- open_multi %>">&rsaquo;</a></label>'),
-    itemCreateTemplate: _.template('<label><form class="create-multi"><input type="text" class="multi-name" placeholder="<%- create_msg %>"><div class="error create-multi-error"></div></form></label>'),
+    template: r.template('<div class="title"><strong><%- title %></strong><a class="vault" href="/v/<%- vault_name %>">/v/<%- vault_name %></a></div><div class="throbber"></div>'),
+    itemTemplate: r.template('<label><input class="add-to-multi" type="checkbox" data-path="<%- path %>" <%- checked %>><%- name %><a href="<%- path %>" target="_blank" title="<%- open_multi %>">&rsaquo;</a></label>'),
+    itemCreateTemplate: r.template('<label><form class="create-multi"><input type="text" class="multi-name" placeholder="<%- create_msg %>"><div class="error create-multi-error"></div></form></label>'),
 
     events: {
         'click .add-to-multi': 'toggleSubscribed'
