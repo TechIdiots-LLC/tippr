@@ -31,7 +31,6 @@ import urllib.parse
 import urllib.request
 
 import babel.core
-import pytz
 from babel.dates import format_datetime
 from babel.numbers import format_currency
 from pylons import app_globals as g
@@ -48,6 +47,9 @@ from r2.lib.utils import Storage, timedelta_by_name, to_date
 from r2.lib.wrapped import Templated
 from r2.models import Link, PromoCampaign, Thing, traffic
 from r2.models.vault import Vault, _DefaultVault
+
+# promoted posts' hourly traffic is shown in US Eastern Standard Time
+EST = datetime.timezone(datetime.timedelta(hours=-5), "EST")
 
 COLORS = Storage(UPVOTE_ORANGE="#ff5700",
                  DOWNVOTE_BLUE="#9494ff",
@@ -896,8 +898,8 @@ class PromotedLinkTraffic(Templated):
             imps, clicks = data
             ctr = _clickthrough_rate(imps, clicks)
 
-            date = date.replace(tzinfo=pytz.utc)
-            date = date.astimezone(pytz.timezone("EST"))
+            date = date.replace(tzinfo=datetime.timezone.utc)
+            date = date.astimezone(EST)
             datestr = format_datetime(
                 date,
                 locale=c.locale,

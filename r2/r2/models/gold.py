@@ -27,10 +27,10 @@ import json
 import re
 import uuid
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from random import choice
 from time import time
 
-import pytz
 import sqlalchemy as sa
 from r2.lib.db.cassandra_compat import NotFoundException, ASCII_TYPE, INT_TYPE, TIME_UUID_TYPE, UTF8_TYPE, convert_uuid_to_time
 from pylons import app_globals as g
@@ -61,7 +61,7 @@ ENGINE_NAME = 'authorize'
 
 ENGINE = g.dbm.get_engine(ENGINE_NAME)
 METADATA = make_metadata(ENGINE)
-TIMEZONE = pytz.timezone("America/Los_Angeles")
+TIMEZONE = ZoneInfo("America/Los_Angeles")
 
 Session = scoped_session(sessionmaker(bind=ENGINE))
 Base = declarative_base()
@@ -464,7 +464,7 @@ def append_random_bottlecap_phrase(message):
 
 def gold_revenue_multi(dates):
     date_expr = sa.func.date_trunc('day',
-                    sa.func.timezone(TIMEZONE.zone, gold_table.c.date))
+                    sa.func.timezone(TIMEZONE.key, gold_table.c.date))
     query = (select(date_expr, sa_sum(gold_table.c.pennies))
                 .where(~ gold_table.c.status.in_(NON_REVENUE_STATUSES))
                 .where(date_expr.in_(dates))

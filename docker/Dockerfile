@@ -67,7 +67,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         git ca-certificates curl gettext make \
         libpq-dev libmemcached-dev zlib1g-dev libgeoip-dev libsnappy-dev \
         libxml2-dev libxslt1-dev libjpeg-dev libffi-dev libssl-dev \
-        nodejs npm optipng jpegoptim thrift-compiler libpcre3-dev \
+        nodejs npm optipng jpegoptim thrift-compiler libpcre3-dev tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 ENV TIPPR_HOME=/opt/tippr \
@@ -128,7 +128,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3.12 libpython3.12 ca-certificates curl tini \
         libpq5 libmemcached11t64 libgeoip1t64 libsnappy1v5 \
-        libxml2 libxslt1.1 libjpeg8 optipng jpegoptim geoip-database \
+        libxml2 libxslt1.1 libjpeg8 optipng jpegoptim geoip-database tzdata \
         postgresql-client-16 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 999 --user-group --home-dir /opt/tippr tippr

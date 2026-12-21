@@ -106,7 +106,6 @@ setup(
         # needs libmemcached-dev to build: apt install libmemcached-dev
         "pylibmc",
         "python-dateutil",
-        "pytz",
         "PyYAML",
         "requests",
         "Routes",

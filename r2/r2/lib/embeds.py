@@ -1,6 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
-import pytz
 from pylons import app_globals as g
 from pylons import request
 from pylons import tmpl_context as c
@@ -63,7 +62,7 @@ def edited_after(thing, iso_timestamp, showedits):
     except ValueError:
         return not showedits
 
-    created = created.replace(tzinfo=pytz.utc)
+    created = created.replace(tzinfo=timezone.utc)
 
     return created < thing.editted
 

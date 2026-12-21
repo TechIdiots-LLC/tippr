@@ -8,12 +8,11 @@
 import datetime
 from unittest.mock import MagicMock
 
-import pytz
 
 from r2.lib import rising
 from r2.tests import TipprTestCase
 
-NOW = datetime.datetime(2026, 10, 19, 12, 0, tzinfo=pytz.utc)
+NOW = datetime.datetime(2026, 10, 19, 12, 0, tzinfo=datetime.timezone.utc)
 
 
 def link(ups=1, downs=0, comments=0, hours_old=1):

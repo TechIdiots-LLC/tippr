@@ -1,7 +1,6 @@
 import datetime
 from ipaddress import ip_address
 
-import pytz
 from r2.lib.db.cassandra_compat import Mutator
 from r2.lib.db.cassandra_compat import ASCII_TYPE
 from pylons import app_globals as g
@@ -23,7 +22,7 @@ def _column_date(value):
     if isinstance(value, str):
         value = datetime.datetime.fromisoformat(value)
     if value.tzinfo is None:
-        value = value.replace(tzinfo=pytz.utc)
+        value = value.replace(tzinfo=datetime.timezone.utc)
     return value
 
 

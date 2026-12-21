@@ -1,7 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
-import pytz
 
 from r2.lib.utils import tup
 from r2.models.vote import Vote
@@ -18,7 +17,7 @@ class TestVoteValidator(TipprTestCase):
         super(TipprTestCase, self).setUp()
 
     def cast_vote(self, **kw):
-        kw.setdefault("date", datetime.now(pytz.UTC))
+        kw.setdefault("date", datetime.now(timezone.utc))
         kw.setdefault("direction", Vote.DIRECTIONS.up)
         kw.setdefault("get_previous_vote", False)
         kw.setdefault("data", self.vote_data)

@@ -28,7 +28,7 @@ import json
 import re
 from copy import copy
 from curses.ascii import isprint
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from functools import wraps
 from itertools import chain
@@ -1907,7 +1907,7 @@ class VThrottledLogin(VRequired):
                         if failed_logins >= max_requests:
                             self.seconds = time_slice.end - now
                             period_end = datetime.utcfromtimestamp(
-                                time_slice.end).replace(tzinfo=pytz.UTC)
+                                time_slice.end).replace(tzinfo=timezone.utc)
                             remaining_text = utils.timeuntil(period_end)
                             self.set_error(
                                 errors.RATELIMIT, {'time': remaining_text},
@@ -2424,7 +2424,7 @@ class VRatelimitImproved(Validator):
         # to add that here.
         if self.error == errors.RATELIMIT:
             period_end = datetime.utcfromtimestamp(
-                rate_limit.timeslice.end).replace(tzinfo=pytz.UTC)
+                rate_limit.timeslice.end).replace(tzinfo=timezone.utc)
             time = utils.timeuntil(period_end)
             self.set_error(errors.RATELIMIT, {'time': time},
                             field='ratelimit', code=429)

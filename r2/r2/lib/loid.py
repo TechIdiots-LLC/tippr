@@ -1,8 +1,7 @@
 import string
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import unquote
 
-import pytz
 from dateutil.parser import parse as date_parse
 from pylons import app_globals as g
 
@@ -22,7 +21,7 @@ LOID_CHARSPACE = string.ascii_uppercase + string.ascii_lowercase + string.digits
 def isodate(d):
     # Python's `isoformat` isn't actually perfectly ISO.  This more
     # closely matches the format we were getting in JS
-    d = d.astimezone(pytz.UTC)
+    d = d.astimezone(timezone.utc)
     milliseconds = ("%06d" % d.microsecond)[0:3]
     return d.strftime("%Y-%m-%dT%H:%M:%S.") + milliseconds + "Z"
 
@@ -74,7 +73,7 @@ class LoId:
         # the unique ID
         self.loid = loid and str(loid)
         # When was this loid created
-        self.created = created or datetime.now(pytz.UTC)
+        self.created = created or datetime.now(timezone.utc)
 
         self.version = version
 

@@ -36,11 +36,11 @@ import site
 import socket
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 import importlib.resources
-import pytz
 from baseplate import Baseplate
 from baseplate.lib import config as baseplate_config
 from baseplate.clients.thrift import ThriftContextFactory
@@ -93,6 +93,13 @@ SEARCH_SYNTAXES = {
         }
 
 SECRETS_NODE = "/config/secrets"
+
+
+def named_timezone(name):
+    """The timezone setting's zone (UTC without needing the tz database)."""
+    if name.upper() in ("UTC", "GMT", "ETC/UTC"):
+        return timezone.utc
+    return ZoneInfo(name)
 
 
 def extract_live_config(config, plugins):
@@ -551,10 +558,10 @@ class Globals:
         
         # set default time zone if one is not set
         tz = global_conf.get('timezone', 'UTC')
-        self.tz = pytz.timezone(tz)
+        self.tz = named_timezone(tz)
         
         dtz = global_conf.get('display_timezone', tz)
-        self.display_tz = pytz.timezone(dtz)
+        self.display_tz = named_timezone(dtz)
 
         self.startup_timer.intermediate("init")
 

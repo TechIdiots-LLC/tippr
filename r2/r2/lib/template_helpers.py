@@ -30,12 +30,12 @@ import math
 import os.path
 import random
 import time
+from datetime import timezone
 import urllib.error
 import urllib.parse
 import urllib.request
 
 import babel.numbers
-import pytz
 from pylons import app_globals as g
 from pylons import request
 from pylons import tmpl_context as c
@@ -766,7 +766,7 @@ def html_datetime(date):
     # Strip off the microsecond to appease the HTML5 gods, since
     # datetime.isoformat() returns too long of a microsecond value.
     # http://www.whatwg.org/specs/web-apps/current-work/multipage/common-microsyntaxes.html#times
-    return date.astimezone(pytz.UTC).replace(microsecond=0).isoformat()
+    return date.astimezone(timezone.utc).replace(microsecond=0).isoformat()
 
 
 def js_timestamp(date):

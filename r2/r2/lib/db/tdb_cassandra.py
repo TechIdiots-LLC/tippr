@@ -27,12 +27,10 @@ import base64
 import inspect
 import json
 import pickle as pickle
-from datetime import datetime
+from datetime import datetime, timezone
 from itertools import chain
 from uuid import UUID, uuid1
 
-import pytz
-import pytz
 from r2.lib.db.cassandra_compat import (
     ColumnFamily,
     NotFoundException,
@@ -662,7 +660,7 @@ class ThingBase(metaclass=ThingMeta):
             as_float = float(val)
             date = datetime.utcfromtimestamp(as_float)
 
-        return date.replace(tzinfo=pytz.utc)
+        return date.replace(tzinfo=timezone.utc)
 
     @classmethod
     def _from_serialized_columns(cls, t_id, columns):

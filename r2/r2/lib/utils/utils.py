@@ -39,12 +39,11 @@ import time
 import traceback
 from collections import OrderedDict
 from copy import deepcopy
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from urllib.parse import unquote, unquote_plus, urlparse, urlunparse
 from urllib.request import Request
 
-import pytz
 import unidecode
 from babel.dates import TIMEDELTA_UNITS
 from bs4 import BeautifulSoup, SoupStrainer
@@ -1916,7 +1915,7 @@ def squelch_exceptions(fn):
     return squelched_fn
 
 
-EPOCH = datetime(1970, 1, 1, tzinfo=pytz.UTC)
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
 def epoch_timestamp(dt):

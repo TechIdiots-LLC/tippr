@@ -38,7 +38,7 @@ from decimal import ROUND_DOWN, ROUND_UP, Decimal
 
 from pylons import app_globals as g
 from pylons import tmpl_context as c
-from pytz import timezone
+from zoneinfo import ZoneInfo
 
 from r2.lib import (
     bids,
@@ -596,8 +596,10 @@ def promo_datetime_now(offset=None):
     return now
 
 
-# campaigns can launch the following day if they're created before 17:00 PDT
-DAILY_CUTOFF = datetime.time(17, tzinfo=timezone("US/Pacific"))
+# campaigns can launch the following day if they're created before 17:00
+# Pacific time (a wall-clock time there, compared with the time there)
+PACIFIC = ZoneInfo("America/Los_Angeles")
+DAILY_CUTOFF = datetime.time(17)
 
 def get_date_limits(link, is_sponsor=False):
     promo_today = promo_datetime_now().date()
@@ -613,7 +615,7 @@ def get_date_limits(link, is_sponsor=False):
         # review can happen until DAILY_CUTOFF PDT Monday through Friday and
         # Sunday. Any campaign created after DAILY_CUTOFF is treated as if it
         # were created the following day.
-        now = datetime.datetime.now(tz=timezone("US/Pacific"))
+        now = datetime.datetime.now(tz=PACIFIC)
         now_today = now.date()
         too_late_for_review = now.time() > DAILY_CUTOFF
 

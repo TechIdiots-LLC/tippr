@@ -25,9 +25,9 @@
 
 import calendar
 import time
+from datetime import timezone
 from collections import defaultdict
 
-import pytz
 from mako.template import Template
 from pylons import app_globals as g
 from pylons import response
@@ -131,7 +131,7 @@ class ThingTemplate:
         data = {
             "created": time.mktime(item._date.timetuple()),
             "created_utc": time.mktime(
-                item._date.astimezone(pytz.UTC).timetuple()) - time.timezone,
+                item._date.astimezone(timezone.utc).timetuple()) - time.timezone,
             "id": item._id36,
             "name": item._fullname,
         }
@@ -215,7 +215,7 @@ class ThingJsonTemplate(JsonTemplate):
         if attr == "created":
             return time.mktime(thing._date.timetuple())
         elif attr == "created_utc":
-            return (time.mktime(thing._date.astimezone(pytz.UTC).timetuple())
+            return (time.mktime(thing._date.astimezone(timezone.utc).timetuple())
                     - time.timezone)
         elif attr == "child":
             child = getattr(thing, "child", None)
@@ -677,7 +677,7 @@ def get_edited_attributes(item):
     if isinstance(item.editted, bool):
         data["edited"] = item.editted
     else:
-        editted_timetuple = item.editted.astimezone(pytz.UTC).timetuple()
+        editted_timetuple = item.editted.astimezone(timezone.utc).timetuple()
         data["edited"] = time.mktime(editted_timetuple) - time.timezone
     return data
 
@@ -1222,7 +1222,7 @@ class RelTableItemJsonTemplate(UserTableItemJsonTemplate):
         elif rel_attr == 'date':
             # make date UTC
             date = self.thing_attr(thing, 'rel._date')
-            date = time.mktime(date.astimezone(pytz.UTC).timetuple())
+            date = time.mktime(date.astimezone(timezone.utc).timetuple())
             return date - time.timezone
         else:
             return UserTableItemJsonTemplate.thing_attr(self, thing, rel_attr)
@@ -1535,7 +1535,7 @@ class ModActionTemplate(ThingJsonTemplate):
 
     def thing_attr(self, thing, attr):
         if attr == 'date':
-            return (time.mktime(thing.date.astimezone(pytz.UTC).timetuple())
+            return (time.mktime(thing.date.astimezone(timezone.utc).timetuple())
                     - time.timezone)
         elif attr == 'target_author':
             if thing.target_author and thing.target_author._deleted:

@@ -25,10 +25,9 @@
 
 import re
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from itertools import cycle
 
-import pytz
 import json
 from r2.lib.db.cassandra_compat import NotFoundException
 from r2.lib.db.cassandra_compat import (
@@ -3146,7 +3145,7 @@ class CommentVisitsByUser(tdb_cassandra.View):
             return []
 
         # oldest first; names without a timezone are UTC
-        return [date if date.tzinfo else date.replace(tzinfo=pytz.UTC)
+        return [date if date.tzinfo else date.replace(tzinfo=timezone.utc)
                 for date in reversed(list(columns.keys()))
                 if isinstance(date, datetime)]
 

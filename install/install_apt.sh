@@ -69,6 +69,8 @@ python3-bcrypt
 python3-snappy
 python3-cassandra
 
+tzdata
+
 geoip-bin
 geoip-database
 python3-geoip
