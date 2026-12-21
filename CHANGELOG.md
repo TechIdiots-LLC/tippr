@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **Finished one-time scripts are removed** from scripts/: the reddit → tippr rebrand and rename scripts, the Cassandra and wiki debugging scripts from the Python 3 port, and saferun.sh (systemd runs the jobs).
 - **reddit's one-time data migrations are removed:** scripts/migrate (Hadoop and Pig jobs, SSTable dumps, 2012–2015 backfills) and r2/lib/migrate. The hourly time listings (scripts/compute_time_listings, r2/lib/mr_top.py) are unchanged.
 - **The Fastly CDN provider is removed.** It only understood reddit's own Fastly setup (a signed `CF-CIP-Tag` header), so it never worked for another site; `cdn_provider = fastly` is gone.
 - **The Solr search provider is removed.** OpenSearch is tippr's search (docs/SEARCH.md); `search_provider = solr` and the solr/ schemas are gone.
