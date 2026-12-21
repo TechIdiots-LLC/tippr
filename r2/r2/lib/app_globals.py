@@ -68,7 +68,6 @@ from r2.lib.cache import (
 from r2.lib.configparse import ConfigValue, ConfigValueParser
 from r2.lib.contrib.activity_thrift import ActivityService
 from r2.lib.contrib.activity_thrift.ttypes import ActivityInfo
-from r2.lib.eventcollector import EventQueue
 from r2.lib.lock import make_lock_factory
 from r2.lib.manager import db_manager
 from r2.lib.plugin import PluginLoader
@@ -318,8 +317,6 @@ class Globals:
             'share_reply',
             'community_email',
             'smtp_server',
-            'events_collector_url',
-            'events_collector_test_url',
             'search_provider',
             'adsense_id',
         ],
@@ -398,16 +395,6 @@ class Globals:
             'spotlight_interest_nosub_p',
             'gold_revenue_goal',
             'invalid_key_sample_rate',
-            'events_collector_vote_sample_rate',
-            'events_collector_poison_sample_rate',
-            'events_collector_mod_sample_rate',
-            'events_collector_quarantine_sample_rate',
-            'events_collector_modmail_sample_rate',
-            'events_collector_message_sample_rate',
-            'events_collector_report_sample_rate',
-            'events_collector_submit_sample_rate',
-            'events_collector_comment_sample_rate',
-            'events_collector_use_gzip_chance',
             'https_cert_testing_probability',
         ],
         ConfigValue.tuple: [
@@ -1006,11 +993,9 @@ class Globals:
         r2.lib.amqp.initialize(self)
 
         # the site's events (logins, votes, posts...) are counted for the
-        # traffic pages (r2.lib.activity_counter), and also go to an event
-        # collector service if there is one (events_collector_url)
+        # traffic pages (r2.lib.activity_counter)
         from r2.lib.activity_counter import CountingEventQueue
-        self.events = CountingEventQueue(
-            EventQueue() if self.events_collector_url else None)
+        self.events = CountingEventQueue()
 
         self.startup_timer.intermediate("revisions")
 

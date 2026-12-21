@@ -6,7 +6,6 @@
 !function(r) {
   r.hooks.get('tippr-init').register(function() {
     try {
-        r.events.init();
         r.analytics.init();
         r.access.init();
     } catch (err) {

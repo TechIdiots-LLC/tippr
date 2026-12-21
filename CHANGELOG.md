@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **reddit's event collector is removed.** Logins, votes, posts and the like are still counted for the traffic pages, but nothing can send them, with members' ids, IP addresses and browsers, to an outside event collector any more: the `events_collector_*` settings, the event_collector_q processor, the browser's event tracker and the screenview, expando, login-required and timeout events it sent are gone. Votes no longer carry the voter's browser and address through the vote queue. Updating deletes the old event queues and their processor.
 - **Two outdated docs are removed:** docs/VAULT_MIGRATION.md (the sr → vault rename, long done, with scripts that are gone) and docs/local-db.md (a compose file that no longer exists); docs/INSTALL_tippr.md and docker/README.md cover setting up a server or a dev machine.
 - **reddit's old CI and dev VM are removed:** the Vagrantfile (Ubuntu 14.04), .travis.yml (Python 2.7), .drone.yml and their install scripts. CI is the GitHub and GitLab workflows; for a dev machine, use the installer (WSL works) or docker/.
 - **Finished one-time scripts are removed** from scripts/: the reddit → tippr rebrand and rename scripts, the Cassandra and wiki debugging scripts from the Python 3 port, and saferun.sh (systemd runs the jobs).

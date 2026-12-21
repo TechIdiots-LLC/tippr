@@ -34,7 +34,7 @@ from pylons.i18n import N_, _
 from r2.lib.db import tdb_cassandra
 
 # the reasons reports were made with before SITEWIDE_RULES: still counted as
-# the site's rules (r2.lib.eventcollector)
+# the site's rules
 OLD_SITEWIDE_RULES = [
     "spam",
     "vote manipulation",

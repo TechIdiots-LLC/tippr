@@ -2,7 +2,6 @@ from unittest.mock import ANY, MagicMock, call
 from urllib.parse import quote
 
 from r2.lib.loid import LOID_COOKIE, LOID_CREATED_COOKIE, LoId, isodate
-from r2.lib.utils import to_epoch_milliseconds
 from r2.tests import TipprTestCase
 
 
@@ -10,7 +9,7 @@ class LoidTests(TipprTestCase):
 
     def setUp(self):
         super().setUp()
-        self.mock_eventcollector()
+        self.mock_events()
 
     def test_ftue_autocreate(self):
         request = MagicMock()
@@ -35,35 +34,9 @@ class LoidTests(TipprTestCase):
                 expires=ANY,
             )
         ])
-        self.amqp.assert_event_item(
-            dict(
-                event_topic="loid_events",
-                event_type="ss.create_loid",
-                payload={
-                    'loid_new': True,
-                    'loid': loid.loid,
-                    'loid_created': to_epoch_milliseconds(loid.created),
-                    'loid_version': 0,
-
-                    'user_id': context.user._id,
-                    'user_name': context.user.name,
-
-                    'request_url': request.fullpath,
-                    'domain': request.host,
-                    'geoip_country': context.location,
-                    'oauth2_client_id': context.oauth2_client._id,
-                    'oauth2_client_app_type': context.oauth2_client.app_type,
-                    'oauth2_client_name': context.oauth2_client.name,
-                    'referrer_domain': self.domain_mock(),
-                    'referrer_url': request.headers.get(),
-                    'user_agent': request.user_agent,
-                    'user_agent_parsed': request.parsed_agent.to_dict(),
-                    'obfuscated_data': {
-                        'client_ip': request.ip,
-                    }
-                },
-            )
-        )
+        self.events.loid_event.assert_called_once_with(
+            loid=loid, action_name="create_loid",
+            request=request, context=context)
 
     def test_ftue_nocreate(self):
         request = MagicMock()

@@ -345,17 +345,11 @@ def count_event(event, args, kwargs):
 
 
 class CountingEventQueue:
-    """g.events: counts each event (count_event), and passes it on to an
-    event collector service if the site has one (events_collector_url,
-    r2.lib.eventcollector.EventQueue)."""
-
-    def __init__(self, forward=None):
-        self._forward = forward
+    """g.events: counts each event (count_event) for the traffic pages."""
 
     def __getattr__(self, name):
         if name.startswith("_"):
             raise AttributeError(name)
-        forward = getattr(self._forward, name) if self._forward else None
 
         def event(*args, **kwargs):
             if name.endswith("_event"):
@@ -363,7 +357,5 @@ class CountingEventQueue:
                     count_event(name, args, kwargs)
                 except Exception:
                     g.log.exception("activity: couldn't count %s", name)
-            if forward:
-                return forward(*args, **kwargs)
             return None
         return event

@@ -531,30 +531,7 @@ class FrontController(TipprController):
                     click_hash=click_hash)):
                 click_url = None
 
-        # event target for screenviews
-        if comment:
-            event_target = {
-                'target_type': 'comment',
-                'target_fullname': comment._fullname,
-                'target_id': comment._id,
-            }
-        elif article.is_self:
-            event_target = {
-                'target_type': 'self',
-                'target_fullname': article._fullname,
-                'target_id': article._id,
-                'target_sort': sort,
-            }
-        else:
-            event_target = {
-                'target_type': 'link',
-                'target_fullname': article._fullname,
-                'target_id': article._id,
-                'target_url': article.url,
-                'target_url_domain': article.link_domain(),
-                'target_sort': sort,
-            }
-        extra_js_config = {'event_target': event_target}
+        extra_js_config = {}
         # "N here now" by the comment heading (r2.lib.activity)
         from r2.lib import activity
         if activity.enabled() and not article.is_archived(article.vault_slow):
@@ -1138,20 +1115,9 @@ class FrontController(TipprController):
         else:
             content = None
 
-        # event target for screenviews (/vaults/search)
-        event_target = {}
-        if after:
-            event_target['target_count'] = count
-            if reverse:
-                event_target['target_before'] = after._fullname
-            else:
-                event_target['target_after'] = after._fullname
-        extra_js_config = {'event_target': event_target}
-
         res = VaultsPage(content=content,
                              prev_search=query,
                              page_classes=['vaults-page'],
-                             extra_js_config=extra_js_config,
                              # update if we ever add sorts
                              search_params={},
                              title=_("search results"),
