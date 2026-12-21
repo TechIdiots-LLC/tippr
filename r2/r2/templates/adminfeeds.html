@@ -22,7 +22,7 @@
 
 <%def name="action(feed_id, what, label)">
   <form action="/api/admin_feed" method="post" class="pretty-form admin-feed-action"
-        onsubmit="return post_form(this, 'admin_feed');">
+        data-post="admin_feed">
     <input type="hidden" name="feed_id" value="${feed_id}">
     <input type="hidden" name="do" value="${what}">
     <button class="btn" type="submit">${label}</button>
@@ -36,7 +36,7 @@
 <%def name="delete_form(feed_id)">
   <form action="/api/admin_feed" method="post" class="pretty-form admin-feed-delete"
         data-confirm="${_("Delete this feed? Deleted posts can't be brought back.")}"
-        onsubmit="return confirm(this.getAttribute('data-confirm')) && post_form(this, 'admin_feed');">
+        data-post="admin_feed">
     <input type="hidden" name="feed_id" value="${feed_id}">
     <input type="hidden" name="do" value="delete">
     <strong>${_("Delete this feed, and its posts?")}</strong>
@@ -50,7 +50,7 @@
 
 <%def name="feed_form(what, feed=None, vault='', bot='')">
   <form action="/api/admin_feed" method="post" class="pretty-form admin-feed-form"
-        onsubmit="return post_form(this, 'admin_feed');">
+        data-post="admin_feed">
     <input type="hidden" name="do" value="${what}">
     %if feed:
       <input type="hidden" name="feed_id" value="${feed['id']}">

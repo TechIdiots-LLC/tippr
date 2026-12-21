@@ -189,7 +189,7 @@
 %if thing.have_form:
   <form action="#" class="${thing.css_class} warn-on-unload"
       %if thing.post_form:
-        onsubmit="return post_form(this, '${thing.post_form}')"
+        data-post="${thing.post_form}"
       %endif
         ${"style='display:none'" if not thing.display else ""}
         id="form-${thing.fullname + randstr(3)}">

@@ -30,7 +30,7 @@
 
 <h2>${_("daily cleanup")}</h2>
 <form action="/api/post_cleanup_settings" method="post" class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'post_cleanup_settings');">
+      data-post="post_cleanup_settings">
   <table class="lined-table borderless payment-settings">
     <tr>
       <th>${_("feed bots' posts")}</th>
@@ -91,7 +91,7 @@
     ## the ticked posts go as one comma-separated field
     <form action="/api/post_cleanup" method="post" class="pretty-form admin-cleanup-found"
           data-confirm="${_("Clean up the ticked posts? It can't be undone.")}"
-          onsubmit="this.ids.value = Array.prototype.map.call(this.querySelectorAll('input.admin-cleanup-pick:checked'), function(b) { return b.value }).join(','); return this.ids.value !== '' && confirm(this.getAttribute('data-confirm')) && post_form(this, 'post_cleanup');">
+          data-post="post_cleanup">
       <input type="hidden" name="kind" value="${thing.kind}">
       <input type="hidden" name="days" value="${thing.days}">
       <input type="hidden" name="ids" value="">

@@ -28,7 +28,7 @@
 
 <form id="email-settings" action="/api/email_settings" method="post"
       class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'email_settings');">
+      data-post="email_settings">
   <table class="lined-table borderless">
     <tr>
       <td>${_("send email with")}</td>
@@ -100,7 +100,7 @@
 
 <form id="test-email" action="/api/test_email" method="post"
       class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'test_email');">
+      data-post="test_email">
   <input type="email" name="to" value="${thing.test_address}" placeholder="${_('address')}">
   ${error_field("NO_EMAIL", "to", "span")}
   ${error_field("BAD_EMAIL", "to", "span")}

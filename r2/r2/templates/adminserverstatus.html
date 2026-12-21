@@ -73,7 +73,7 @@
     <p class="server-update-down" style="display: none"></p>
     %if not thing.update_active:
       <form action="/post/server_update" method="post" class="pretty-form"
-            onsubmit="return post_form(this, 'server_update')">
+            data-post="server_update">
         <input type="hidden" name="do" value="cancel">
         <button class="btn" type="submit">${_("clear this")}</button>
         <small>${_("(servers that haven't started don't; this doesn't undo an update)")}</small>
@@ -83,7 +83,7 @@
   %elif thing.web_updates and thing.all_releases:
     <form action="/post/server_update" method="post" class="pretty-form server-update-form"
           data-confirm="${_('Update the servers to this release? Each one goes down for a few minutes while it updates, one at a time. Make a Proxmox snapshot first if you can.')}"
-          onsubmit="return window.confirm(this.getAttribute('data-confirm')) &amp;&amp; post_form(this, 'server_update')">
+          data-post="server_update">
       <input type="hidden" name="do" value="update">
       <select name="version">
         %for r in thing.all_releases:
@@ -200,7 +200,7 @@
     </table>
     <form action="/post/forget_server" method="post" class="pretty-form"
           data-confirm="${_("Forget this server? It comes back if it reports again.")}"
-          onsubmit="return window.confirm(this.getAttribute('data-confirm')) &amp;&amp; post_form(this, 'forget_server')">
+          data-post="forget_server">
       <input type="hidden" name="server" value="${s['id']}">
       <button class="btn" type="submit">${_("forget")}</button>
       <span class="status"></span>

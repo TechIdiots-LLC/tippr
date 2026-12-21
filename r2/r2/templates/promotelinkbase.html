@@ -892,7 +892,7 @@
       %endif
 
       <form id="promotion-history" method="post" action="/post/promote_note"
-            onsubmit="post_form(this, 'promote_note'); $('#promote_note').val('');return false;">
+            data-post="promote_note">
         <%utils:line_field title="${_('promotion history')}" css_class="rounded">
           <div style="font-size:smaller; margin-bottom: 10px;">
             For correspondence, the email address of this author is&#32;

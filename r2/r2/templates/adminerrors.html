@@ -30,7 +30,7 @@
 
 %if thing.errors:
   <form action="/api/clear_errors" method="post" class="pretty-form"
-        onsubmit="return post_form(this, 'clear_errors');">
+        data-post="clear_errors">
     <button class="btn" type="submit">${_("clear the list")}</button>
     <span class="status"></span>
   </form>
@@ -72,7 +72,7 @@
 
 %if thing.csp_reports:
   <form action="/api/clear_csp_reports" method="post" class="pretty-form"
-        onsubmit="return post_form(this, 'clear_csp_reports');">
+        data-post="clear_csp_reports">
     <button class="btn" type="submit">${_("clear the reports")}</button>
     <span class="status"></span>
   </form>

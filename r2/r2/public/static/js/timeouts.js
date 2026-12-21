@@ -20,7 +20,7 @@
         r.timeouts._handleClick(e);
       });
       $('body.comments-page').on('submit', 'form.usertext.cloneable', this._handleClick);
-      $('body.comments-page form.usertext.cloneable').removeAttr('onsubmit');
+      $('body.comments-page form.usertext.cloneable').removeAttr('data-post');
 
       var isLinkRestricted = r.access.isLinkRestricted;
 

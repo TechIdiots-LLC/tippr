@@ -43,7 +43,7 @@
 
 <h1>${_wsf("submit to %(vault)s", vault=vault)}</h1>
 
-<%utils:submit_form onsubmit="return post_form(this, 'submit', linkstatus, null, true)"
+<%utils:submit_form post="submit" post_block="${True}"
                     action="${add_vault('/submit')}"
                     _class="submit content warn-on-unload"
                     _id="newlink">

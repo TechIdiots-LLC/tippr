@@ -47,7 +47,7 @@
                       api_ok=False)">
  <form action="/post/editaward" method="post" class="pretty-form medium-text"
        style="display:none"
-       onsubmit="return post_form(this, 'editaward');" id="awardedit-${fullname}">
+       data-post="editaward" id="awardedit-${fullname}">
   <input type="hidden" name="fullname" value="${fullname}" />
 
   <table class="lined-table borderless">

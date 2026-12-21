@@ -38,7 +38,7 @@
     %endif
   </p>
   <form action="/post/two_factor_unlock" method="post" class="pretty-form two-factor-unlock"
-        onsubmit="return post_form(this, 'two_factor_unlock')">
+        data-post="two_factor_unlock">
     <input type="hidden" name="dest" value="${thing.dest}">
     %if thing.has_app:
       <p>${_("Enter a code from your authenticator app (or a recovery code).")}</p>

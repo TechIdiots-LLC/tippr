@@ -122,7 +122,7 @@
   %if thing.memcached:
     <form action="/post/flush_memcached" method="post" class="pretty-form cache-flush"
           data-confirm="${_('Empty memcached? The site is slower for a while as it fills again, and rate limits and half-done sign-ins start over.')}"
-          onsubmit="return window.confirm(this.getAttribute('data-confirm')) && post_form(this, 'flush_memcached');">
+          data-post="flush_memcached">
       <button class="btn" type="submit">${_("empty memcached")}</button>
       <span class="status"></span>
       <br><small>${_("For when pages show something out of date. Nothing is lost: everything there is a copy and comes back as it's used.")}</small>
@@ -140,7 +140,7 @@
 </%def>
 
 <form action="/api/live_config_all" method="post" class="pretty-form" id="live-config-all"
-      onsubmit="return post_form(this, 'live_config_all');">
+      data-post="live_config_all">
 ${save_all_bar()}
 
 <h2>${_("common settings")}</h2>
@@ -165,7 +165,7 @@ ${save_all_bar()}
 %if thing.editable:
   ## "use the ini's value": one setting back to the ini, on its own
   <form action="/api/live_config" method="post" id="live-config-reset" style="display: none"
-        onsubmit="return post_form(this, 'live_config');">
+        data-post="live_config">
     <input type="hidden" name="key" value="">
     <input type="hidden" name="reset" value="1">
     <span class="status"></span>

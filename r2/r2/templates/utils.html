@@ -76,8 +76,19 @@ data-${name}="${value}"
 %endfor
 </%def>
 
-<%def name="submit_form(onsubmit='', action='', _class='', method='post', _id='', **params)">
-<form class="${_class or ''}" onsubmit="${onsubmit or ''}" 
+## post: the API action the form is sent to by post_form (data-post);
+## post_block: one at a time (data-post-block)
+<%def name="submit_form(onsubmit='', action='', _class='', method='post', _id='', post='', post_block=False, **params)">
+<form class="${_class or ''}"
+      %if onsubmit:
+        onsubmit="${onsubmit}"
+      %endif
+      %if post:
+        data-post="${post}"
+      %endif
+      %if post_block:
+        data-post-block
+      %endif
       action="${action or ''}" ${_id and "id='" + _id + "'" or ""} method="${method}"
       >
   %if c.user_is_loggedin:

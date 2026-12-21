@@ -74,6 +74,45 @@ function post_form(form, where, statusfunc, nametransformfunc, block) {
     }
 };
 
+// <form data-post="action"> is sent by post_form, in place of an inline
+// onsubmit (which a Content Security Policy blocks). data-confirm asks
+// first, data-post-status is the "submitting..." text, data-post-block
+// sends one at a time. The form gets "post-form" first (preventDefault
+// there stops it) and "post-form-sent" after.
+$(document).on('submit', 'form[data-post]', function(e) {
+    e.preventDefault();
+    var form = this, $form = $(form);
+    var before = $.Event('post-form');
+    $form.trigger(before);
+    if (before.isDefaultPrevented()) {
+        return;
+    }
+    var question = form.getAttribute('data-confirm');
+    if (question && !window.confirm(question)) {
+        return;
+    }
+    var status = form.getAttribute('data-post-status');
+    post_form(form, form.getAttribute('data-post'),
+              status ? function() { return status; } : null, null,
+              form.hasAttribute('data-post-block'));
+    $form.trigger('post-form-sent');
+});
+
+// /admin/cleanup: the ticked posts go as one comma-separated field
+$(document).on('post-form', 'form.admin-cleanup-found', function(e) {
+    this.ids.value = $(this).find('input.admin-cleanup-pick:checked').map(function() {
+        return this.value;
+    }).get().join(',');
+    if (!this.ids.value) {
+        e.preventDefault();
+    }
+});
+
+// a sponsored post's history: the note box empties once it's sent
+$(document).on('post-form-sent', '#promotion-history', function() {
+    $('#promote_note').val('');
+});
+
 function get_form_fields(form, fields, filter_func) {
     fields = fields || {};
     if (!filter_func)

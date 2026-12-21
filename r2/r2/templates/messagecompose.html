@@ -37,7 +37,7 @@ ${unsafe(js.use("messagecompose"))}
 
 <h1>${_("send a private message")}</h1>
 
-<%utils:submit_form onsubmit="return post_form(this, 'compose', null, null, true)",
+<%utils:submit_form post="compose", post_block="${True}",
                     method="post", _id = "compose-message",
                     action="/message/compose">
 

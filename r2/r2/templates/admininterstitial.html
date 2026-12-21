@@ -54,7 +54,7 @@
 
 <%def name="interstitial_buttons()">
   <form action="/post/adminon" method="post"
-      onsubmit="return post_form(this, 'adminon')" id="adminon">
+      data-post="adminon" id="adminon">
     <div class="spacer">
       % if thing.dest:
           <input type="hidden" name="dest" value="${thing.dest}" />
@@ -95,7 +95,7 @@
   </form>
   % if c.otp_cached:
   <form action="/api/forget_otp" method="post"
-      onsubmit="return post_form(this, 'forget_otp')" class="admin-otp-forget">
+      data-post="forget_otp" class="admin-otp-forget">
     <button class="admin-otp-forget-button" type="submit">${_('forget this computer')}</button>
     <p class="admin-otp-forget-note">${_("Asks for a one-time code again next time, here and anywhere else this computer was remembered for.")}</p>
     <p class="status error"></p>

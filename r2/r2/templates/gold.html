@@ -200,7 +200,7 @@
 
   <section id="redeem-a-code" class="${'hidden' if active_tab else ''}">
     <div class="sidelines"><span>${_('or')}</span></div>
-    <form id="redeem-form" action="/api/claimgold" method="post" onsubmit="return post_form(this, 'claimgold');">
+    <form id="redeem-form" action="/api/claimgold" method="post" data-post="claimgold">
         <input type="text" name="code" value="" placeholder="${_('enter a gift code for redemption')}" maxlength="20">
         <div class="redeem-submit hidden">
           <div class="buttons">

@@ -73,7 +73,7 @@
 <h1>${_("Log out of all other sessions")}</h1>
 
 <form action="/post/clear_sessions" method="post"
-      onsubmit="return post_form(this, 'clear_sessions')" id="clear_sessions">
+      data-post="clear_sessions" id="clear_sessions">
 
 <div class="spacer">
   <%utils:round_field title="${_('current password')}" description="${_('(required)')}">
