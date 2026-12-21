@@ -751,6 +751,11 @@ function reply(elem) {
     if (r.access.isLinkRestricted(elem)) {
         return;
     }
+    // signed out there's no reply form to clone: the click goes on to the
+    // login popup (.login-required)
+    if (!r.config.logged) {
+        return;
+    }
 
     var form = comment_reply_for_elem(elem);
 

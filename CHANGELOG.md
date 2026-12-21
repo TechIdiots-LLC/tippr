@@ -21,6 +21,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **"reply" on a comment asks signed-out visitors to log in.** It failed with a script error instead (there's no reply form to copy when nobody's signed in), so nothing happened.
 - **jQuery is 3.7.1**, from 2.1.1, which had cross-site scripting holes (CVE-2015-9251, CVE-2019-11358, CVE-2020-11022, CVE-2020-11023).
 - **jQuery UI's datepicker is 1.13.3**, from 1.10.4, whose options could run injected code (CVE-2021-41182, CVE-2021-41183, CVE-2021-41184, CVE-2022-31160); only the modules the sponsored-post form uses are loaded.
 - **Underscore is 1.13**, from 1.4.4, whose templates could run injected code (CVE-2021-23358).
