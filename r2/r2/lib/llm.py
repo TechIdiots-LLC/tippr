@@ -108,8 +108,11 @@ OUTCOMES = {
 # or high, other thinking models true or false
 THINK_CHOICES = ("", "off", "on", "low", "medium", "high")
 
-SERVER_FIELDS = ("name", "url", "key", "model", "think", "context",
-                 "timeout", "images")
+SERVER_FIELDS = ("name", "url", "backup_url", "key", "model", "think",
+                 "context", "timeout", "images")
+
+# after a server's main address fails, its backup is asked first this long
+MAIN_DOWN_SECONDS = 120
 
 ENGINE = g.dbm.get_engine("main")
 METADATA = make_metadata(ENGINE)
@@ -172,6 +175,9 @@ class LLMUnreachable(LLMError):
 # when a job's time is up (time_limit): ask() starts no call after it
 _deadline = None
 
+# server id -> until when its backup address goes first (this process only)
+_main_down = {}
+
 
 class time_limit:
     """with time_limit(seconds): no call starts after that many seconds;
@@ -221,6 +227,7 @@ def _clean_server(server):
         id=server.get("id") or "",
         name=(server.get("name") or "").strip(),
         url=(server.get("url") or "").strip().rstrip("/"),
+        backup_url=(server.get("backup_url") or "").strip().rstrip("/"),
         key=server.get("key") or "",
         model=(server.get("model") or "").strip(),
         think=think if think in THINK_CHOICES else "",
@@ -373,37 +380,79 @@ def parse_answer(content, schema=None):
     return answer
 
 
-def chat(server, messages, schema=None, images=None):
-    """Ask the server's model. Returns a dict: answer (parse_answer's),
-    thinking, prompt_tokens, answer_tokens, ms. Raises LLMError."""
-    if not server["url"] or not server["model"]:
-        raise LLMError("the server needs an address and a model")
-    if images and not server["images"]:
-        raise LLMError("this server isn't set to read images")
-    started = time.monotonic()
+def _post(url, server, body):
     try:
-        resp = requests.post(
-            server["url"] + "/api/chat",
-            json=request_body(server, messages, schema, images),
-            headers=_headers(server),
-            timeout=(CONNECT_TIMEOUT, server["timeout"]))
+        return requests.post(url + "/api/chat", json=body,
+                             headers=_headers(server),
+                             timeout=(CONNECT_TIMEOUT, server["timeout"]))
     except requests.Timeout:
         raise LLMUnreachable("no answer within %d seconds" % server["timeout"])
     except requests.RequestException as e:
         raise LLMUnreachable("couldn't reach the server: %s" % e)
+
+
+def chat(server, messages, schema=None, images=None):
+    """Ask the server's model. Returns a dict: answer (parse_answer's),
+    thinking, prompt_tokens, answer_tokens, ms, backup (whether the backup
+    address answered). Raises LLMError.
+
+    The backup address (same model and key) is asked only when the main
+    one can't be reached, times out or fails (5xx); a 4xx is the request's
+    fault. After the main one fails, the backup goes first for
+    MAIN_DOWN_SECONDS, so each call doesn't wait on a server that's down."""
+    if not server["url"] or not server["model"]:
+        raise LLMError("the server needs an address and a model")
+    if images and not server["images"]:
+        raise LLMError("this server isn't set to read images")
+    body = request_body(server, messages, schema, images)
+    main, backup = server["url"], server.get("backup_url") or ""
+    urls = [main, backup] if backup and backup != main else [main]
+    if len(urls) > 1 and _main_down.get(server["id"], 0) > time.time():
+        urls.reverse()
+
+    def named(url, what):
+        if len(urls) == 1:
+            return what
+        return "%s: %s" % ("the main address" if url == main
+                           else "the backup", what)
+
+    def main_failed(url):
+        if url == main and len(urls) > 1:
+            _main_down[server["id"]] = time.time() + MAIN_DOWN_SECONDS
+
+    started = time.monotonic()
+    failed = []
+    for i, url in enumerate(urls):
+        last = i == len(urls) - 1
+        try:
+            resp = _post(url, server, body)
+        except LLMUnreachable as e:
+            failed.append(named(url, str(e)))
+            main_failed(url)
+            if last:
+                raise LLMUnreachable("; ".join(failed))
+            continue
+        if resp.status_code >= 500 and not last:
+            failed.append(named(url, "the server said %s" % resp.status_code))
+            main_failed(url)
+            continue
+        if url == main:
+            _main_down.pop(server["id"], None)
+        break
     ms = int((time.monotonic() - started) * 1000)
     try:
         data = resp.json()
     except ValueError:
         data = {}
     if resp.status_code != 200:
-        raise LLMUnreachable("the server said %s: %s" % (
-            resp.status_code, data.get("error") or resp.text[:300]))
+        raise LLMUnreachable("; ".join(failed + [named(url, "the server said %s: %s" % (
+            resp.status_code, data.get("error") or resp.text[:300]))]))
     message = data.get("message") or {}
     return dict(answer=parse_answer(message.get("content"), schema),
                 thinking=message.get("thinking") or "",
                 prompt_tokens=data.get("prompt_eval_count"),
-                answer_tokens=data.get("eval_count"), ms=ms)
+                answer_tokens=data.get("eval_count"), ms=ms,
+                backup=url != main)
 
 
 def _kept(text):
@@ -435,6 +484,8 @@ def ask(task, messages, schema=None, images=None, ref=None, subject=None):
         e.call_id = _log(dict(row, error=str(e)[:1000]))
         raise
     answer = result["answer"]
+    if result.get("backup"):
+        row["server"] = "%s (backup)" % server["name"]
     call_id = _log(dict(
         row, ms=result["ms"], prompt_tokens=result["prompt_tokens"],
         answer_tokens=result["answer_tokens"],
@@ -468,6 +519,18 @@ def finish(call_id, outcome, note=None, link_id=None, flags=None):
 
 
 def test_server(server):
+    """(worked, what to show): test_address() for the main address, and the
+    backup's when there is one."""
+    worked, said = test_address(dict(server, backup_url=""))
+    if not server.get("backup_url"):
+        return worked, said
+    backup_worked, backup_said = test_address(
+        dict(server, url=server["backup_url"], backup_url=""))
+    return worked and backup_worked, "%s; %s" % (
+        said, "the backup: %s" % backup_said)
+
+
+def test_address(server):
     """(worked, what to show): whether the model is on the server, then a
     small question with a schema."""
     try:

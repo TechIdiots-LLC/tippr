@@ -131,6 +131,91 @@ class TestChat(TipprTestCase):
                      images=[b"x"])
 
 
+class TestBackup(TipprTestCase):
+    OK = FakeResponse(200, {"message": {"content": '{"sum": 5}'}})
+
+    def setUp(self):
+        llm._main_down.clear()
+
+    def ask(self, s, **kw):
+        return llm.chat(s, [{"role": "user", "content": "x"}], **kw)
+
+    def test_backup_answers_when_main_is_down_then_goes_first(self):
+        s = server(backup_url="http://llm2:11435/")
+        self.assertEqual(s["backup_url"], "http://llm2:11435")
+
+        def post(url, **kw):
+            if url.startswith("http://llm:"):
+                raise llm.requests.ConnectionError("no route to host")
+            return self.OK
+        with patch.object(llm.requests, "post", side_effect=post) as p:
+            result = self.ask(s)
+            self.assertTrue(result["backup"])
+            self.assertEqual([c[0][0] for c in p.call_args_list],
+                             ["http://llm:11434/api/chat",
+                              "http://llm2:11435/api/chat"])
+            # within two minutes the backup is asked first
+            self.ask(s)
+            self.assertEqual(p.call_args[0][0], "http://llm2:11435/api/chat")
+            self.assertEqual(p.call_count, 3)
+
+    def test_main_back_after_two_minutes(self):
+        s = server(backup_url="http://llm2:11435")
+        llm._main_down[s["id"]] = llm.time.time() - 1
+        with patch.object(llm.requests, "post", return_value=self.OK) as p:
+            result = self.ask(s)
+        self.assertEqual(p.call_args[0][0], "http://llm:11434/api/chat")
+        self.assertFalse(result["backup"])
+        self.assertNotIn(s["id"], llm._main_down)
+
+    def test_5xx_goes_to_backup_4xx_does_not(self):
+        s = server(backup_url="http://llm2:11435")
+        failing = FakeResponse(500, {"error": "model failed to load"})
+        with patch.object(llm.requests, "post",
+                          side_effect=[failing, self.OK]) as p:
+            self.assertTrue(self.ask(s)["backup"])
+        self.assertEqual(p.call_count, 2)
+        llm._main_down.clear()
+        refused = FakeResponse(400, {"error": "bad request"})
+        with patch.object(llm.requests, "post", return_value=refused) as p:
+            with self.assertRaisesRegex(llm.LLMError, "bad request"):
+                self.ask(s)
+        self.assertEqual(p.call_count, 1)
+
+    def test_both_down_names_both(self):
+        s = server(backup_url="http://llm2:11435")
+        with patch.object(llm.requests, "post",
+                          side_effect=llm.requests.Timeout()):
+            with self.assertRaisesRegex(
+                    llm.LLMUnreachable,
+                    "the main address: no answer within 60 seconds; "
+                    "the backup: no answer within 60 seconds"):
+                self.ask(s)
+
+    def test_no_backup_errors_read_as_before(self):
+        with patch.object(llm.requests, "post",
+                          side_effect=llm.requests.ConnectionError("refused")):
+            with self.assertRaisesRegex(llm.LLMUnreachable,
+                                        "^couldn't reach the server: refused$"):
+                self.ask(server())
+        self.assertEqual(llm._main_down, {})
+
+    def test_test_server_tries_each_address_alone(self):
+        s = server(backup_url="http://llm2:11435")
+        tags = FakeResponse(200, {"models": [{"name": "gpt-oss:20b"}]})
+
+        def post(url, **kw):
+            if url.startswith("http://llm2:"):
+                raise llm.requests.ConnectionError("refused")
+            return self.OK
+        with patch.object(llm.requests, "get", return_value=tags), \
+                patch.object(llm.requests, "post", side_effect=post):
+            worked, said = llm.test_server(s)
+        self.assertFalse(worked)
+        self.assertRegex(said, r"^gpt-oss:20b answered in .*; the backup: "
+                               r"couldn't reach the server: refused$")
+
+
 class TestExport(TipprTestCase):
     def test_csv(self):
         import csv
