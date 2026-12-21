@@ -108,8 +108,8 @@ def promo_keep_fn(item):
 
 # attrs
 
-def _base_host(is_mobile_web=False):
-    domain_prefix = "m" if is_mobile_web else g.domain_prefix
+def _base_host():
+    domain_prefix = g.domain_prefix
     if domain_prefix:
         base_domain = domain_prefix + '.' + g.domain
     else:
@@ -127,8 +127,9 @@ def promo_edit_url(l):
     return "{}/promoted/edit_promo/{}".format(_base_host(), l._id36)
 
 def view_live_url(link, campaign, vaultname):
-    is_mobile_web = campaign.platform == "mobile_web"
-    host = _base_host(is_mobile_web=is_mobile_web)
+    # (a mobile_web campaign's went to m.<domain>, reddit's old phone
+    # site, gone: the site itself works on phones)
+    host = _base_host()
     if vaultname:
         host += '/v/%s' % vaultname
     return '{}/?ad={}'.format(host, link._fullname)
