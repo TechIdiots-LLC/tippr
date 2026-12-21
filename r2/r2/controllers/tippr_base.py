@@ -1586,13 +1586,12 @@ class TipprController(OAuth2ResourceController):
         } for timing in timings]
 
         content = flatten_response(response.content)
-        # inject stats script tag at the end of the <body>
+        # the timings at the end of the <body>, as data the admin bar reads
+        # (adminbar.js), not an inline script
         body_parts = list(content.rpartition("</body>"))
         if body_parts[1]:
-            script = ('<script type="text/javascript">'
-                      'window.r = window.r || {};'
-                      'r.timings = %s'
-                      '</script>') % json.dumps(timings)
+            script = ('<script type="application/json" id="admin-timings">'
+                      '%s</script>') % scriptsafe_dumps(timings)
             body_parts.insert(1, script)
             response.content = "".join(body_parts)
 

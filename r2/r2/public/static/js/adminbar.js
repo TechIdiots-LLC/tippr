@@ -196,8 +196,10 @@
   }
 
   $(function() {
-    if (!r.timings) { return }
-    timings.reset(r.timings)
+    // the page's (tippr_base._embed_html_timing_data)
+    var el = document.getElementById('admin-timings')
+    if (!el) { return }
+    timings.reset(JSON.parse(el.textContent))
 
     setTimeout(function() {
       browserTimings.fetch()

@@ -362,17 +362,6 @@ ${unsafe(txt)}
        ${caller.body()}
      %endif
   </form>
-  <script type="text/javascript">
-    $(function() {
-      var max_width = 0;
-      $(".preftable th *").each(function() {
-        max_width = Math.max(max_width, $(this).width());
-      }).each(function() {
-        $(this).width(max_width);
-      });
-    });
-       
-  </script>
 </%def>
 
 

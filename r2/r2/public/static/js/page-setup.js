@@ -125,6 +125,17 @@
       r.gold.gildThing(update.id, gilded[0], gilded[1]);
     });
 
+    // a page with an image upload lines its settings table's headings up
+    // (utils.html image_upload)
+    if ($('form.image-upload').length) {
+      var max_width = 0;
+      $(".preftable th *").each(function() {
+        max_width = Math.max(max_width, $(this).width());
+      }).each(function() {
+        $(this).width(max_width);
+      });
+    }
+
     // a tabbed pane opens on the tab the address names (tabbedpane.html)
     if ($('.tabpane-content').length && window.location.hash) {
       var target = 'tab-' + window.location.hash.substr(1);
