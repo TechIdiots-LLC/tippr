@@ -33,7 +33,6 @@ from pylons import request
 from pylons import tmpl_context as c
 
 from r2.lib import amqp, hooks
-from r2.lib.geoip import organization_by_ips
 from r2.lib.utils import UrlParser, epoch_timestamp
 from r2.models import Account, Comment, Link, Vault
 from r2.models.last_modified import LastModified
@@ -73,8 +72,6 @@ def cast_vote(user, thing, direction, **data):
     }
 
     data['ip'] = getattr(request, "ip", None)
-    if data['ip'] is not None:
-        data['org'] = organization_by_ips(data['ip'])
     vote_data['data'] = data
 
     hooks.get_hook("vote.get_vote_data").call(
