@@ -209,7 +209,8 @@
         ai_content=_("AI label"), enabled=_("paused or resumed"),
         interval_minutes=_("interval"), bot=_("bot"),
         sort_vaults=_("sorting vaults"), sort_mode=_("sorting mode"),
-        sort_none=_("when no vault fits"), nsfw_check=_("NSFW check"))
+        sort_none=_("when no vault fits"), nsfw_check=_("NSFW check"),
+        ai_note=_("note to the model"))
     %>
     <h3>${_("Imported") if bulk['done'] else _("Preview: nothing has changed yet")}</h3>
     <p>${_("%(add)d to add, %(change)d to change, %(same)d left as they are, %(remove)d to delete, %(problem)d with problems") % dict(
@@ -232,7 +233,7 @@
                 %if r['action'] == 'problem':
                   ${problem_names[r['problem']]}${(' (%s)' % r['column']) if r.get('column') else ''}
                 %elif r['action'] == 'change':
-                  ${", ".join(change_names[name] for name in r['changes'])}
+                  ${", ".join(change_names.get(name, name) for name in r['changes'])}
                 %endif
               </small></td>
             </tr>
