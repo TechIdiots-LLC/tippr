@@ -20,6 +20,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **Bootstrap's modal and tooltip scripts are 3.4.1**, from 3.2, which had cross-site scripting holes in the tooltip (CVE-2018-14040, CVE-2018-14042, CVE-2019-8331); 3.4.1 sanitizes tooltip HTML.
 - **Google Tag Manager waits for visitors' consent.** With a `googletagmanager` container set, its frame loaded for everyone who hadn't turned on Do Not Track, whatever /admin/site's consent setting said; it now loads, like Google Analytics, only once the visitor allows analytics (or where the site doesn't ask), and never with Do Not Track or Global Privacy Control on.
 - **Importing a feed list that changes a feed's note to the model shows its preview.** The preview and the import's results failed with an error when a line changed a feed's AI note.
 - **/api/filter/ and /api/multi/ with no path answer "not found".** They failed with an error, which showed up at /admin/errors.
