@@ -38,7 +38,7 @@ class TestLocalResizer(unittest.TestCase):
         image = dict(url='http://s3.amazonaws.com/a.jpg', width=200,
                       height=800)
         url = self.provider.resize_image(image)
-        self.assertEqual(url, 'https://unsplash.it/200/400')
+        self.assertEqual(url, 'https://picsum.photos/200/400')
 
     def test_resize(self):
         image = dict(url='http://s3.amazonaws.com/a.jpg', width=1200,
@@ -46,5 +46,5 @@ class TestLocalResizer(unittest.TestCase):
 
         for width in (108, 216, 320, 640, 960, 1080):
             url = self.provider.resize_image(image, width)
-            self.assertEqual(url, 'https://unsplash.it/%d/%d' % (width,
+            self.assertEqual(url, 'https://picsum.photos/%d/%d' % (width,
                 width*2))
