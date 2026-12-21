@@ -152,9 +152,13 @@ Cloudflare's Free plan works in front of tippr:
 
 - **Real client IPs (done):** nginx accepts `CF-Connecting-IP` only from
   Cloudflare's published IP ranges (`real_ip` module). Without this, rate
-  limits, spam checks and IP bans see Cloudflare addresses. r2's bundled
-  Cloudflare provider expects a reddit-specific `CF-CIP-Tag` header and does
-  not work on a standard account.
+  limits, spam checks and IP bans see Cloudflare addresses.
+- **Visitors' countries (done):** with `cdn_provider = cloudflare` (set by
+  the installer) they come from Cloudflare's `CF-IPCountry`, passed on by
+  nginx only for Cloudflare's addresses, instead of a GeoIP lookup.
+- **Purging (ready):** the provider's `purge_content` purges a URL with a
+  zone id (`cloudflare_zone_id`) and an API token (`cloudflare_api_token`
+  secret); nothing calls it until page caching does.
 - **Page caching (to do):** r2 already marks logged-in responses `private`. Plan:
   send `Cache-Control: public, s-maxage=60, max-age=0` on logged-out HTML,
   and add a Cache Rule that makes HTML eligible for cache and respects the

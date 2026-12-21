@@ -1156,6 +1156,12 @@ fi
 # this every visitor looks like 127.0.0.1 (rate limits, bans, spam checks).
 function proxy_settings {
     echo "trust_local_proxies = true"
+    # visitors' countries from Cloudflare (r2.lib.providers.cdn.cloudflare)
+    if [ "$TIPPR_BEHIND_CLOUDFLARE" = "1" ]; then
+        echo "cdn_provider = cloudflare"
+    else
+        echo "cdn_provider = null"
+    fi
 }
 
 function environment_settings {
@@ -1681,6 +1687,17 @@ done
         echo "$CF_RANGES" | sed 's/^/set_real_ip_from /; s/$/;/'
         echo "real_ip_header CF-Connecting-IP;"
     fi
+    # the visitor's country from Cloudflare (CF-IPCountry), only on a
+    # connection from Cloudflare's addresses; tippr-proxy.conf passes it on
+    # (r2.lib.providers.cdn.cloudflare)
+    echo 'geo $realip_remote_addr $tippr_from_cloudflare {'
+    echo '    default 0;'
+    echo "$CF_RANGES" | grep . | sed 's/^/    /; s/$/ 1;/'
+    echo '}'
+    echo 'map $tippr_from_cloudflare $tippr_cloudflare_country {'
+    echo '    1 $http_cf_ipcountry;'
+    echo '    default "";'
+    echo '}'
 } > /etc/nginx/conf.d/tippr-realip.conf
 
 # What every site server answers ($tippr_proto: https or http, as the
@@ -1697,6 +1714,7 @@ proxy_set_header Host $http_host;
 # these headers from local proxies
 proxy_set_header X-Forwarded-For $remote_addr;
 proxy_set_header X-Forwarded-Proto $tippr_proto;
+proxy_set_header X-Tippr-Cloudflare-Country $tippr_cloudflare_country;
 proxy_set_header Upgrade $http_upgrade;
 proxy_set_header Connection $connection_upgrade;
 proxy_pass_header Server;

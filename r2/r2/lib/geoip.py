@@ -140,11 +140,10 @@ def get_request_location(request, context):
 
     context.location = None
 
-    if getattr(request, 'via_cdn', False):
+    cdn_geoinfo = g.cdn_provider.get_client_location(request.environ)
+    if cdn_geoinfo:
         g.stats.simple_event('geoip.cdn_request')
-        cdn_geoinfo = g.cdn_provider.get_client_location(request.environ)
-        if cdn_geoinfo:
-            context.location = cdn_geoinfo
+        context.location = cdn_geoinfo
     elif getattr(request, 'ip', None):
         g.stats.simple_event('geoip.non_cdn_request')
         timer = g.stats.get_timer("providers.geoip.location_by_ips")

@@ -59,7 +59,7 @@ Set these as environment variables when running the installer:
 | `TIPPR_OPENSEARCH_START_TIMEOUT` | `10min` | How long systemd waits for OpenSearch to start (it grows with the index) |
 | `TIPPR_TLS_CERT`, `TIPPR_TLS_KEY` | | certificate and key to use, e.g. a Cloudflare Origin Certificate |
 | `TIPPR_LETSENCRYPT_EMAIL` | | get a Let's Encrypt certificate (the domain must point here) |
-| `TIPPR_BEHIND_CLOUDFLARE` | `0` | `1`: take client IPs from `CF-Connecting-IP`, from Cloudflare's ranges only |
+| `TIPPR_BEHIND_CLOUDFLARE` | `0` | `1`: take client IPs from `CF-Connecting-IP` and countries from `CF-IPCountry`, from Cloudflare's ranges only (`cdn_provider = cloudflare`) |
 | `TIPPR_EXTERNAL_PROXY` | | behind another proxy that does TLS (e.g. HAProxy on OPNsense or pfSense): its address(es), e.g. `192.168.1.1`. nginx then serves plain HTTP on port 80 and trusts `X-Forwarded-For` from those addresses only ([below](#behind-another-proxy)) |
 | `TIPPR_FIREWALL`, `TIPPR_SSH_PORT` | `0`, `22` | `1`: ufw allowing only SSH, HTTP and HTTPS |
 | `TIPPR_DB_PASSWORD`, ... | generated | override a generated password |

@@ -23,76 +23,76 @@
 # TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 
-import hashlib
-import json
+import ipaddress
+import re
 
 import requests
 from pylons import app_globals as g
 
 from r2.lib.providers.cdn import CdnProvider
-from r2.lib.utils import constant_time_compare
+
+# nginx sets this from Cloudflare's CF-IPCountry, only for connections from
+# Cloudflare's addresses (install/tippr.sh, tippr-realip.conf), and always
+# overwrites what a client sent
+COUNTRY_HEADER = "HTTP_X_TIPPR_CLOUDFLARE_COUNTRY"
+COUNTRY_RE = re.compile(r"\A[A-Z]{2}\Z")
+# Cloudflare's codes that aren't countries: unknown, Tor
+NOT_COUNTRIES = {"XX", "T1"}
+
+PURGE_URL = "https://api.cloudflare.com/client/v4/zones/%s/purge_cache"
+
+
+def _from_local_proxy(environ):
+    try:
+        address = ipaddress.ip_address(environ.get("REMOTE_ADDR", ""))
+    except ValueError:
+        return False
+    return address.is_loopback or address.is_private
 
 
 class CloudFlareCdnProvider(CdnProvider):
-    """A provider for tippr's configuration of CloudFlare.
+    """A site behind Cloudflare (TIPPR_BEHIND_CLOUDFLARE=1).
 
+    nginx already takes the client's address from Cloudflare
+    (CF-Connecting-IP, from Cloudflare's ranges only), so this gives the
+    visitor's country, saving a GeoIP lookup, and purges cached pages.
     """
- 
-    def _do_content_purge(self, url):  
-        """Does the purge of the content from CloudFlare."""      
-        data = {
-            'files': [
-                url,
-            ]
-        }
-
-        timer = g.stats.get_timer("providers.cloudflare.content_purge")
-        timer.start()
-        response = requests.delete(
-            g.secrets['cloudflare_purge_key_url'],
-            headers={
-                'X-Auth-Email': g.secrets['cloudflare_email_address'],
-                'X-Auth-Key': g.secrets['cloudflare_api_key'],
-                'content-type': 'application/json',
-            },
-            data=json.dumps(data),
-        )
-        timer.stop()
 
     def get_client_ip(self, environ):
-        try:
-            client_ip = environ["HTTP_CF_CONNECTING_IP"]
-            provided_hash = environ["HTTP_CF_CIP_TAG"].lower()
-        except KeyError:
-            return None
-
-        secret = g.secrets["cdn_ip_verification"]
-        expected_hash = hashlib.sha1((client_ip + secret).encode('utf-8')).hexdigest()
-
-        if not constant_time_compare(expected_hash, provided_hash):
-            return None
-
-        return client_ip
+        # nginx's X-Forwarded-For (trust_local_proxies) has it
+        return None
 
     def get_client_location(self, environ):
-        return environ.get("HTTP_CF_IPCOUNTRY", None)
+        if not _from_local_proxy(environ):
+            return None
+        country = environ.get(COUNTRY_HEADER, "").strip().upper()
+        if COUNTRY_RE.match(country) and country not in NOT_COUNTRIES:
+            return country
+        return None
 
     def purge_content(self, url):
-        """Purges the content specified by url from the cache."""
+        """Purge a URL (http and https) from Cloudflare's cache: needs
+        cloudflare_zone_id and the cloudflare_api_token secret (a token
+        with the zone's Cache Purge permission)."""
+        zone = getattr(g, "cloudflare_zone_id", None)
+        token = g.secrets.get("cloudflare_api_token")
+        if not zone or not token:
+            return False
 
-        # per the CloudFlare docs:
-        #    https://www.cloudflare.com/docs/client-api.html#s4.5
-        #    The full URL of the file that needs to be purged from 
-        #    CloudFlare's  cache. Keep in mind, that if an HTTP and 
-        #    an HTTPS version of the file exists, then both versions 
-        #    will need to be purged independently
-        # create the "alternate" URL for http or https
-        if 'https://' in url:
-            url_altered = url.replace('https://', 'http://')
+        if url.startswith("https://"):
+            other = "http://" + url[len("https://"):]
         else:
-            url_altered = url.replace('http://', 'https://')
+            other = "https://" + url[len("http://"):]
 
-        self._do_content_purge(url)
-        self._do_content_purge(url_altered)
-
+        with g.stats.get_timer("providers.cloudflare.content_purge"):
+            response = requests.post(
+                PURGE_URL % zone,
+                headers={"Authorization": "Bearer %s" % token},
+                json={"files": [url, other]},
+                timeout=10,
+            )
+        if not response.ok:
+            g.log.warning("cloudflare: purging %s failed: %s %s",
+                          url, response.status_code, response.text[:200])
+            return False
         return True

@@ -197,10 +197,12 @@ def visitor_country(request, c):
     told): from the CDN's header, or the geoip service (r2.lib.geoip,
     which keeps each address's answer in memcached)."""
     global _geoip_paused_until
-    via_cdn = getattr(request, "via_cdn", False)
-    if not via_cdn and not getattr(g, "geoip_location", None):
+    from_cdn = bool(getattr(request, "via_cdn", False) or
+                    g.cdn_provider.get_client_location(
+                        getattr(request, "environ", {})))
+    if not from_cdn and not getattr(g, "geoip_location", None):
         return ""  # (no geoip service set up: don't ask, or warn, each time)
-    if not via_cdn and time.time() < _geoip_paused_until:
+    if not from_cdn and time.time() < _geoip_paused_until:
         return ""
     started = time.time()
     try:

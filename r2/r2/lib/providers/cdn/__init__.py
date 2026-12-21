@@ -47,10 +47,8 @@ class CdnProvider:
     def get_client_location(self, environ):
         """Return CDN-provided geo location data for the requester.
 
-        The return value is an ISO 3166-1 Alpha 2 format country code or None.
-
-        This function is only defined when get_client_ip returns a non-None
-        value, i.e. when the request has been validated as being from the CDN.
+        The return value is an ISO 3166-1 Alpha 2 format country code, or
+        None when the CDN didn't (verifiably) say; then GeoIP is asked.
 
         """
         raise NotImplementedError

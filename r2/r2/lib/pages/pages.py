@@ -1118,10 +1118,9 @@ class Tippr(Templated):
 
 class DebugFooter(Templated):
     def __init__(self):
-        if request.via_cdn:
-            cdn_geoinfo = g.cdn_provider.get_client_location(request.environ)
-            if cdn_geoinfo:
-                c.location_info = "country code: %s" % cdn_geoinfo
+        cdn_geoinfo = g.cdn_provider.get_client_location(request.environ)
+        if cdn_geoinfo:
+            c.location_info = "country code: %s" % cdn_geoinfo
         Templated.__init__(self)
 
 
