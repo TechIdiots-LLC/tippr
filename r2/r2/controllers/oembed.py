@@ -45,10 +45,13 @@ def _site_url(path):
 
 
 def _oembed_base():
+    # (rich embeds must say a size: the frame resizes itself to fit)
     return {
         "version": "1.0",
         "provider_name": g.site_name,
         "provider_url": _site_url("/"),
+        "width": 800,
+        "height": 200,
     }
 
 
@@ -98,7 +101,6 @@ def _oembed_post(thing, **embed_options):
                            title=thing.title,
                            author_name=author_name,
                            html=html,
-                           width=800,
                            )
 
     if author_name and not thing._deleted and not author._deleted:
