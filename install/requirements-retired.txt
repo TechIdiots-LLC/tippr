@@ -64,3 +64,5 @@ Whoosh
 stripe
 # r2 uses the standard library's json (0.42.0)
 simplejson
+# reddit's test runner; the tests run with pytest (0.42.0)
+nose

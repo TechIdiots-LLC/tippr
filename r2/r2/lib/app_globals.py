@@ -567,7 +567,7 @@ class Globals:
     def setup(self):
         self.env = ''
         if (
-            # handle direct invocation of "nosetests"
+            # pytest (and the old nosetests)
             "test" in sys.argv[0] or
             # handle "setup.py test" and all permutations thereof.
             "setup.py" in sys.argv[0] and "test" in sys.argv[1:]
