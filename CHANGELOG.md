@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **The API no longer answers `?jsonp=`.** It wrapped a signed-out answer in a call to the named function, for other sites to load with a script tag; they can fetch the same answers as JSON, since the API lets any site read signed-out GET requests (CORS). The widget's `callback=` is unchanged.
 - **Backbone is 1.6.1**, from 1.0.0 (2013). The scripts built on it (multis, vault rules, the admin bar, sharing, expandos and the hover bubbles) are updated for it.
 - **The static build uses current tools:** less 4.9 and terser 5, in place of less 1.4.2 and uglify-js 1.3.5 (2013), which needed a wrapper script to run on current Node and could only minify old JavaScript. The built CSS draws the same, except the checkered background behind /admin/images previews, which less 1.4 got wrong; the minified scripts keep the libraries' licence comments. Updating installs the new tools and removes uglify-js; `TIPPR_UGLIFYJS` is now `TIPPR_TERSER`, and scripts/lessc.js is gone.
 - **React is no longer loaded.** Only the sponsored-post campaign form used it (React 0.11, from 2014), for a few pieces that draw the campaign options; they're plain DOM now and draw the same, and the form's script is about 600 KB smaller before minifying.

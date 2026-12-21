@@ -440,7 +440,6 @@ def set_multivault():
 
 
 def set_content_type():
-    c.allowed_callback = None
     e = request.environ
     c.render_style = e['render_style']
     response.content_type = e['content_type']
@@ -486,17 +485,6 @@ def set_content_type():
     if is_api() or c.render_style == "html":
         c.loid = LoId.load(request, c)
 
-    # allow JSONP requests to generate callbacks, but do not allow
-    # the user to be logged in for these
-    callback = request.GET.get("jsonp")
-    if is_api() and request.method.upper() == "GET" and callback:
-        if not valid_jsonp_callback(callback):
-            abort(BadRequestError(errors.BAD_JSONP_CALLBACK))
-        c.allowed_callback = callback
-        c.user = UnloggedUser(get_browser_langs())
-        c.user_is_loggedin = False
-        c.forced_loggedout = True
-        response.content_type = "application/javascript"
 
 def get_browser_langs():
     browser_langs = []

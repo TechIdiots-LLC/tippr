@@ -198,15 +198,10 @@ def responsive(res, space_compress=None):
 
     if is_api():
         res = res or ''
-        if not c.allowed_callback and request.environ.get("WANT_RAW_JSON"):
+        if request.environ.get("WANT_RAW_JSON"):
             res = scriptsafe_dumps(res)
         else:
             res = websafe_json(json_dumps(res))
-
-        if c.allowed_callback:
-            # Add a comment to the beginning to prevent the "Rosetta Flash"
-            # XSS when an attacker controls the beginning of a resource
-            res = "/**/{}({})".format(websafe_json(c.allowed_callback), res)
     elif space_compress:
         res = spaceCompress(res)
     return res
