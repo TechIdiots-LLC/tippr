@@ -26,12 +26,14 @@ always do); `csp_mode = off` sends nothing.
 
 Reports are grouped by what was blocked and where, with a count, when they
 were first and last seen and the last page, in the hardcache, capped at
-MAX_GROUPS.
+MAX_GROUPS; each process adds up its own and writes them out every
+FLUSH_SECONDS.
 """
 
 import hashlib
 import json
 import random
+import threading
 import time
 from urllib.parse import urlsplit, urlunsplit
 
@@ -43,6 +45,7 @@ KEY = "csp-reports"
 MAX_GROUPS = 100
 KEEP_SECONDS = 30 * 86400
 MAX_BODY = 64 * 1024
+FLUSH_SECONDS = 30
 DEFAULT_SAMPLE = 0.1
 
 CLEANTALK_ORIGIN = "https://moderate.cleantalk.org"
@@ -95,14 +98,17 @@ def policy():
         "script-src %s 'report-sample'" % " ".join(script_sources()),
         "object-src 'none'",
         "base-uri 'self'",
+        # not report-to: Chrome then skips report-uri, and Firefox lacks it
         "report-uri " + REPORT_PATH,
-        "report-to csp",
     ))
 
 
 def add_header(response):
     """Add the policy to an HTML page, if this one carries it."""
-    if mode() == "off" or getattr(c, "csp_exempt", False):
+    if mode() == "off":
+        return
+    _maybe_flush()
+    if getattr(c, "csp_exempt", False):
         return
     if not (response.content_type or "").startswith("text/html"):
         return
@@ -114,7 +120,6 @@ def add_header(response):
         g.log.exception("csp: couldn't build the policy")
         return
     response.headers["Content-Security-Policy-Report-Only"] = value
-    response.headers["Reporting-Endpoints"] = 'csp="%s"' % REPORT_PATH
 
 
 def _without_query(url):
@@ -133,9 +138,9 @@ def _without_query(url):
 
 
 def _reports(body):
-    """The violations in a report request, in one shape. Browsers send
-    either one {"csp-report": {...}} (report-uri) or a list of
-    {"type": "csp-violation", "body": {...}} (report-to)."""
+    """The violations in a report request, in one shape: one
+    {"csp-report": {...}} (report-uri), or a list of {"type":
+    "csp-violation", "body": {...}} (the Reporting API's format)."""
     try:
         data = json.loads(body)
     except (TypeError, ValueError, UnicodeDecodeError):
@@ -199,39 +204,79 @@ def _group_key(report):
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
 
 
+# a page can break the policy dozens of times, each its own report: each
+# process adds them up here and writes them out every FLUSH_SECONDS
+_pending = {}
+_last_flush = 0.0
+_lock = threading.Lock()
+
+
 def record(body):
     """Add a report request's violations to the groups. Never raises;
     returns how many it added."""
     try:
         reports = _reports(body)
-        if not reports:
-            return 0
         now = time.time()
-        groups = g.hardcache.get(KEY) or {}
-        for report in reports:
-            key = _group_key(report)
-            entry = groups.get(key) or {"count": 0, "first": now}
-            entry.update(report)
-            entry["count"] += 1
-            entry["last"] = now
-            groups[key] = entry
-        if len(groups) > MAX_GROUPS:
-            newest = sorted(groups.items(), key=lambda kv: kv[1]["last"],
-                            reverse=True)[:MAX_GROUPS]
-            groups = dict(newest)
-        g.hardcache.set(KEY, groups, KEEP_SECONDS)
+        with _lock:
+            for report in reports:
+                key = _group_key(report)
+                entry = _pending.get(key) or {"count": 0, "first": now}
+                entry.update(report)
+                entry["count"] += 1
+                entry["last"] = now
+                _pending[key] = entry
+        _maybe_flush(now)
         return len(reports)
     except Exception:
         g.log.exception("csp: couldn't record a report")
         return 0
 
 
+def _maybe_flush(now=None):
+    """Write out this process's reports if it's time (pages call this too,
+    so they don't wait for the next report)."""
+    now = now or time.time()
+    if not _pending or now - _last_flush < FLUSH_SECONDS:
+        return
+    try:
+        with _lock:
+            if _pending and now - _last_flush >= FLUSH_SECONDS:
+                _flush(now)
+    except Exception:
+        g.log.exception("csp: couldn't write out the reports")
+
+
+def _flush(now):
+    global _last_flush
+    _last_flush = now
+    if not _pending:
+        return
+    groups = g.hardcache.get(KEY) or {}
+    for key, new in _pending.items():
+        entry = groups.get(key) or {"count": 0, "first": new["first"]}
+        count = entry["count"] + new["count"]
+        entry.update(new)
+        entry["count"] = count
+        groups[key] = entry
+    _pending.clear()
+    if len(groups) > MAX_GROUPS:
+        newest = sorted(groups.items(), key=lambda kv: kv[1]["last"],
+                        reverse=True)[:MAX_GROUPS]
+        groups = dict(newest)
+    g.hardcache.set(KEY, groups, KEEP_SECONDS)
+
+
 def recent():
-    """The report groups, most recently seen first."""
+    """The report groups, most recently seen first (this process's are
+    written out first; other processes' can be FLUSH_SECONDS behind)."""
+    with _lock:
+        _flush(time.time())
     groups = g.hardcache.get(KEY) or {}
     return sorted(({"id": k, **v} for k, v in groups.items()),
                   key=lambda e: e["last"], reverse=True)
 
 
 def clear():
+    with _lock:
+        _pending.clear()
     g.hardcache.delete(KEY)

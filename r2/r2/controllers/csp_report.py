@@ -22,7 +22,7 @@ from r2.lib import csp, ratelimit
 from r2.lib.csrf import csrf_exempt
 
 # a page breaking the policy in many places sends a report for each
-PER_IP_PER_MINUTE = 60
+PER_IP_PER_MINUTE = 200
 
 
 class CspReportController(MinimalController):

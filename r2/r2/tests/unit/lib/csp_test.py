@@ -46,6 +46,8 @@ class CspTestCase(unittest.TestCase):
                                  google_analytics_id=None)
         self.spam = {"captcha_provider": "builtin", "cleantalk_enabled": False}
         self.ads = False
+        csp._pending.clear()
+        csp._last_flush = 0.0
         for p in (patch.object(csp, "g", self.g),
                   patch("r2.lib.antispam.settings", lambda: self.spam),
                   patch("r2.lib.ad_settings.adsense_configured",
@@ -59,7 +61,7 @@ class TestPolicy(CspTestCase):
         self.assertEqual(
             csp.policy(),
             "script-src 'self' 'report-sample'; object-src 'none'; "
-            "base-uri 'self'; report-uri /csp-report; report-to csp")
+            "base-uri 'self'; report-uri /csp-report")
 
     def test_the_services_the_site_uses(self):
         self.g.static_domain = "static.tippr.test"
@@ -85,7 +87,6 @@ class TestHeader(CspTestCase):
         headers = self.header(user_is_admin=True)
         self.assertIn("script-src 'self'",
                       headers["Content-Security-Policy-Report-Only"])
-        self.assertEqual(headers["Reporting-Endpoints"], 'csp="/csp-report"')
         self.assertNotIn("Content-Security-Policy", headers)
 
     def test_a_share_of_other_pages(self):
@@ -115,7 +116,7 @@ class TestReports(CspTestCase):
         self.assertEqual(entry["document"], "https://tippr.test/v/pics/")
         self.assertEqual(entry["count"], 1)
 
-    def test_report_to_reports(self):
+    def test_reporting_api_reports(self):
         body = json.dumps([
             {"type": "csp-violation", "url": "https://tippr.test/",
              "body": {"effectiveDirective": "script-src-attr",
@@ -143,6 +144,26 @@ class TestReports(CspTestCase):
                      json.dumps([{"type": "csp-violation", "body": "x"}])):
             self.assertEqual(csp.record(body), 0)
         self.assertEqual(csp.recent(), [])
+
+    def test_written_out_every_half_minute(self):
+        clock = [1000.0]
+        with patch.object(csp.time, "time", lambda: clock[0]):
+            csp.record(report_uri("https://a.test/a.js"))
+            self.assertEqual(len(self.hardcache.data[csp.KEY]), 1)
+            csp.record(report_uri("https://b.test/b.js"))
+            csp.record(report_uri("https://a.test/a.js"))
+            self.assertEqual(len(self.hardcache.data[csp.KEY]), 1)
+            clock[0] += csp.FLUSH_SECONDS
+            csp.record(report_uri("https://c.test/c.js"))
+            counts = {k: v["count"] for k, v in self.hardcache.data[csp.KEY].items()}
+            self.assertEqual(sorted(counts.values()), [1, 1, 2])
+            # a page served later writes out what came in since
+            csp.record(report_uri("https://d.test/d.js"))
+            clock[0] += csp.FLUSH_SECONDS
+            with patch.object(csp, "c", SimpleNamespace()):
+                csp.add_header(SimpleNamespace(content_type="text/html",
+                                               headers={}))
+            self.assertEqual(len(self.hardcache.data[csp.KEY]), 4)
 
     def test_capped(self):
         for i in range(csp.MAX_GROUPS + 5):
