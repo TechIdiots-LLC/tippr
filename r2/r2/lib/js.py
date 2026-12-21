@@ -51,13 +51,15 @@ inline_script_tag = '<script type="text/javascript">{content}</script>'
 
 class Terser:
     # terser 5 (the installer and the Docker image put it on PATH; TIPPR_TERSER
-    # overrides the executable). It keeps the libraries' licence comments
-    # (/*! ... */, @license).
+    # overrides the executable). It keeps the libraries' licence and
+    # copyright comments, which their licences ask copies to keep.
     command = os.environ.get("TIPPR_TERSER", "terser")
+    keep_comments = "/^!|@license|@preserve|licen[cs]e|copyright|\\(c\\)/i"
 
     def compile(self, data, dest):
         process = subprocess.Popen(
-            [self.command, "--compress", "--mangle"],
+            [self.command, "--compress", "--mangle",
+             "--comments", self.keep_comments],
             stdin=subprocess.PIPE,
             stdout=dest,
         )
