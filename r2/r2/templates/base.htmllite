@@ -70,11 +70,15 @@
   <div class="rembeddit-content" ${optionalstyle("padding:5px;")}>
     ${next.body()}
   </div>
-  ## the CPAL's attribution (LICENSE, Exhibit B), as on every page's footer
+  ## the CPAL's attribution (LICENSE, Exhibit B), as in every page's footer
   <p class="powered-by-reddit"
      ${optionalstyle("margin:0 5px 5px 5px;text-align:right;color:gray;")}>
-    <small>powered by&#32;<a href="http://code.reddit.com/" target="_blank"
-      ${optionalstyle("text-decoration:none;color:#0b7a87")}>reddit</a></small>
+    <small>Based on reddit open source code.</small>
+    <a href="http://code.reddit.com/" title="Powered by reddit" target="_blank">
+      <img src="${static('powered_by_reddit.png', absolute=True)}"
+           alt="Powered by reddit" width="70" height="24"
+           ${optionalstyle("border:none;vertical-align:middle;")} />
+    </a>
   </p>
 </div>
 
