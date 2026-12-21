@@ -6,6 +6,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **"learn more" on the welcome bar opens the FAQ.** It went to /about, which sent every site to about.tippr.net and from there to a vault search; /about now opens /help/faq and /i18n /help/translate. reddit's company pages (/about/values, /about/team, /about/alien, /jobs) and /socialite, a Firefox add-on that no longer exists, are gone.
 - **The buttons and the widget work on other sites again.** The widget (/widget) loaded over http, so https pages blocked it and its preview stayed empty; its vote buttons ("enable in-widget voting") pointed at a file that doesn't exist; and on other domains it printed "powered by <property object …>". The point buttons' images used addresses relative to the other site, their submit link lost the title (escaped twice), and the vertical interactive button cut off the site's name. Buttons and widget now use https when the site has it and the site's teal colours instead of reddit's blue, the point buttons say the site's name, the widget names a vault v/name, and the interactive buttons look up the post through /api/info instead of JSONP (/button_info is gone).
 - **Looking up a URL works again.** /s/https://… and tippr.net/https://… show the post for that address, or the submit form for it; an address that arrived with its // merged into one failed with an error. reddit's toolbar addresses (/goto, /tb/…, /toolbar/…), which tippr never had, are gone.
 

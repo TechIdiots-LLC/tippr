@@ -89,17 +89,9 @@ def make_map(config):
     # a click on a sponsored post (r2.lib.ad_traffic)
     mc('/click', controller='redirect', action='click')
 
-    # redirect old urls to the new
-    ABOUT_BASE = "https://about.tippr.net/"
-    mc('/about', controller='redirect', action='redirect', dest=ABOUT_BASE, 
+    # what the site is (outside a vault)
+    mc('/about', controller='redirect', action='redirect', dest='/help/faq',
        conditions={'function':not_in_vault})
-    mc('/about/values', controller='redirect', action='redirect', dest=ABOUT_BASE)
-    mc('/about/team', controller='redirect', action='redirect',
-       dest=ABOUT_BASE)
-    mc('/about/alien', controller='redirect', action='redirect',
-       dest=ABOUT_BASE + "press")
-    mc('/jobs', controller='redirect', action='redirect',
-       dest=ABOUT_BASE + "careers")
 
     mc('/over18', controller='post', action='over18')
     mc('/quarantine', controller='post', action='quarantine')
@@ -144,7 +136,7 @@ def make_map(config):
     mc('/awards/received', controller='front', action='received_award')
 
     mc('/i18n', controller='redirect', action='redirect',
-       dest='https://www.tippr.net/v/i18n')
+       dest='/help/translate')
     mc('/feedback', controller='redirect', action='redirect',
        dest='/contact')
     mc('/contact', controller='frontunstyled', action='contact_us')
@@ -545,9 +537,6 @@ def make_map(config):
 
     mc('/code', controller='redirect', action='redirect',
        dest='https://github.com/TechIdiots-LLC/tippr')
-
-    mc('/socialite', controller='redirect', action='redirect',
-       dest='https://addons.mozilla.org/firefox/addon/socialite/')
 
     mc("/try", controller="forms", action="try_compact")
 
