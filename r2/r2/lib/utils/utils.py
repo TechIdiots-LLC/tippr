@@ -879,7 +879,7 @@ def url_to_thing(url):
     vault_obj = None
     if vault_name:
         try:
-            vault_obj = Vault._by_name(vault_name, data=True)
+            vault_obj = Vault._by_name(vault_name)
         except NotFound:
             vault_obj = None
 

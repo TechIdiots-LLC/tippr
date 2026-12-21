@@ -502,6 +502,8 @@ class TestUrlToThing(unittest.TestCase):
                 utils.url_to_thing('http://reddit.local/v/pics'),
                 mock_sr,
             )
+            # (Vault._by_name takes no data argument: it was a 500 on /oembed)
+            MockVault._by_name.assert_called_once_with('pics')
 
     def test_Vault(self):
         with patch('r2.models.Vault') as MockVault:
