@@ -739,8 +739,8 @@ class ApiController(TipprController):
 
         If a link with the same URL has already been submitted to the specified
         vault an error will be returned unless `resubmit` is true.
-        `extension` is used for determining which view-type (e.g. `json`,
-        `compact` etc.) to use for the redirect that is generated if the
+        `extension` is used for determining which view-type (e.g. `json`)
+        to use for the redirect that is generated if the
         `resubmit` error occurs.
 
         """

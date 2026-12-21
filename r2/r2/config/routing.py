@@ -538,7 +538,6 @@ def make_map(config):
     mc('/code', controller='redirect', action='redirect',
        dest='https://github.com/TechIdiots-LLC/tippr')
 
-    mc("/try", controller="forms", action="try_compact")
 
     mc("/web/timings", controller="weblog", action="timings")
 

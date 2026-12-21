@@ -472,24 +472,19 @@ def set_content_type():
             if user and not g.read_only_mode:
                 c.user = user
                 c.user_is_loggedin = True
-        if ext in ("mobile", "m") and not request.GET.get("keep_extension"):
-            # the old mobile interface (m., .mobile): the normal site works
-            # on phones, so send people there (keep_extension=1 still shows
-            # the old one)
+        if ext in ("mobile", "compact", "i"):
+            # reddit's old phone site: the normal site works on phones
             if request.method.upper() in ("GET", "HEAD"):
                 path, _sep, query = request.environ.get(
                     "FULLPATH", request.path).partition("?")
-                path = re.sub(r"\.(mobile|m)$", "", path) or "/"
+                path = re.sub(r"\.(mobile|compact|i)$", "", path) or "/"
                 location = (g.https_endpoint or g.origin) + path
                 if query:
                     location += "?" + query
                 abort(302, location=location)
-        if ext in ("mobile", "m", "compact"):
-            if request.GET.get("keep_extension"):
-                c.cookies['tippr_mobility'] = Cookie(ext, expires=NEVER)
 
     # allow content and api calls to set an loid
-    if is_api() or c.render_style in ("html", "mobile", "compact"):
+    if is_api() or c.render_style == "html":
         c.loid = LoId.load(request, c)
 
     # allow JSONP requests to generate callbacks, but do not allow
@@ -746,7 +741,7 @@ def enforce_https():
             redirect_url = make_url_https(request.fullurl)
 
     # These are all safe to redirect to HTTPS
-    if c.render_style in {"html", "compact", "mobile"} and not is_api_request:
+    if c.render_style == "html" and not is_api_request:
         want_redirect = (feature.is_enabled("force_https") or
                          feature.is_enabled("https_redirect"))
         if not c.secure and want_redirect:

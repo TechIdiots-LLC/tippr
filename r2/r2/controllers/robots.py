@@ -47,14 +47,8 @@ class RobotsController(MinimalController):
         if not utils.is_subdomain(requested_domain, g.domain):
             return False
 
-        # Only allow the canonical desktop site and mobile subdomains, since
-        # we have canonicalization set up appropriately for them.
-        # Note: in development, DomainMiddleware needs to be temporarily
-        # modified to not skip assignment of tippr-domain-extension on
-        # localhost for this to work properly.
-        return (requested_domain == g.domain or
-                request.environ.get('tippr-domain-extension') in
-                    ('mobile', 'compact'))
+        # only the canonical site (the old i. and m. subdomains redirect)
+        return requested_domain == g.domain
 
     def GET_robots(self):
         response.content_type = "text/plain"

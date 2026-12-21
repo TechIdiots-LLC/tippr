@@ -383,12 +383,8 @@ class FrontController(TipprController):
             num = min(c.user.pref_num_comments, g.max_comments)
 
         kw = {}
-        # allow depth to be reset (I suspect I'll turn the VInt into a
-        # validator on my next pass of .compact)
         if depth is not None and 0 < depth < MAX_RECURSION:
             kw['max_depth'] = depth
-        elif c.render_style == "compact":
-            kw['max_depth'] = 5
 
         kw["edits_visible"] = showedits
         kw["load_more"] = kw["continue_this_thread"] = showmore
@@ -1883,11 +1879,6 @@ class FormsController(TipprController):
         posting the subsequently rendered form and is handled in
         ApiController.POST_optin."""
         return self._render_opt_in_out(msg_hash, False)
-
-    @validate(dest=VDestination("dest"))
-    def GET_try_compact(self, dest):
-        c.render_style = "compact"
-        return TryCompact(dest=dest).render()
 
     @validate(VUser(),
               secret=VPrintable("secret", 50))

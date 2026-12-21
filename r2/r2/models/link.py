@@ -453,8 +453,6 @@ class Link(Thing, Printable):
             ])
         elif style == "xml":
             s.append("nothumbs" in request.GET)
-        elif style == "compact":
-            s.append(getattr(c, 'permalink_page', False))
 
         # add link flair to the key if the user and site have enabled it and it
         # exists
@@ -692,8 +690,6 @@ class Link(Thing, Printable):
             show_media = False
             if not hasattr(item, "score_fmt"):
                 item.score_fmt = Score.number_only
-            if c.render_style in ('compact', extensions.api_type("compact")):
-                item.score_fmt = Score.safepoints
             item.pref_compress = user.pref_compress
             if user.pref_compress:
                 item.extra_css_class = "compressed"

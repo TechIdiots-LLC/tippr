@@ -31,11 +31,10 @@ tpm = tp_manager.tp_manager()
 def api(type, cls):
     tpm.add_handler(type, 'api', cls())
     tpm.add_handler(type, 'api-html', cls())
-    tpm.add_handler(type, 'api-compact', cls())
 
 
 def register_api_templates(template_name, template_class):
-    for style in ('api', 'api-html', 'api-compact'):
+    for style in ('api', 'api-html'):
         tpm.add_handler(
             name=template_name,
             style=style,

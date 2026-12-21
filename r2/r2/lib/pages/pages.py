@@ -310,7 +310,6 @@ class Tippr(Templated):
         self.newsletterbar = None
         self.locationbar = None
         self.infobar = None
-        self.mobilewebredirectbar = None
         self.show_timeout_modal = False
 
         if feature.is_enabled("new_expando_icons"):
@@ -388,10 +387,6 @@ class Tippr(Templated):
                     from r2.lib import newsletter
                     if newsletter.enabled():
                         self.newsletterbar = NewsletterBar()
-
-            if (c.render_style == "compact" and
-                    getattr(self, "show_mobilewebredirectbar", True)):
-                self.mobilewebredirectbar = MobileWebRedirectBar()
 
             show_locationbar &= not c.user.pref_hide_locationbar
             if (show_locationbar and c.used_localized_defaults and
@@ -1052,7 +1047,6 @@ class Tippr(Templated):
             self.newsletterbar,
             self.infobar,
             self.locationbar,
-            self.mobilewebredirectbar,
             self.nav_menu,
             self._content,
         ))
@@ -1648,10 +1642,7 @@ class LoginPage(BoringPage):
         context['show_sidebar'] = False
         context['page_classes'] = ['login-page']
 
-        if c.render_style == "compact":
-            title = self.short_title
-        else:
-            title = _("sign up or log in")
+        title = _("sign up or log in")
 
         BoringPage.__init__(self, title, **context)
 
@@ -1714,8 +1705,6 @@ class RegistrationInfo(Templated):
 
 
 class OAuth2AuthorizationPage(BoringPage):
-    show_mobilewebredirectbar = False
-
     def __init__(self, client, redirect_uri, scope, state, duration,
                  response_type):
         if duration == "permanent":
@@ -2792,9 +2781,6 @@ class ClientInfoBar(InfoBar):
 
 
 class LocationBar(Templated): pass
-
-class MobileWebRedirectBar(Templated):
-    pass
 
 class SidebarMessage(Templated):
     """An info message box on the sidebar."""
@@ -6356,20 +6342,6 @@ class RawString(Templated):
    def render(self, *a, **kw):
        return unsafe(self.s)
 
-
-class TryCompact(Tippr):
-    def __init__(self, dest, **kw):
-        dest = dest or "/"
-        u = UrlParser(dest)
-        u.set_extension("compact")
-        self.compact = u.unparse()
-
-        u.update_query(keep_extension = True)
-        self.like = u.unparse()
-
-        u.set_extension("mobile")
-        self.mobile = u.unparse()
-        Tippr.__init__(self, **kw)
 
 class AccountActivityPage(BoringPage):
     def __init__(self):

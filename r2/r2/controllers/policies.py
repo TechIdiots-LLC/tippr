@@ -54,8 +54,6 @@ class PoliciesController(TipprController):
 
     @validate(requested_rev=nop('v'))
     def GET_policy_page(self, page, requested_rev):
-        if c.render_style == 'compact':
-            self.redirect('/wiki/' + page)
         if page == 'privacypolicy':
             wiki_name = g.wiki_page_privacy_policy
             pagename = _('privacy policy')

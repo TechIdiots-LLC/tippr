@@ -465,8 +465,6 @@ def replace_render(listing, item, render_func):
 
         if hasattr(item, "num_comments"):
             com_label, com_cls = comment_label(item.num_comments)
-            if style == "compact":
-                com_label = str(item.num_comments)
             replacements['numcomments'] = com_label
             replacements['commentcls'] = com_cls
 
@@ -556,8 +554,7 @@ def get_domain(cname=False, vault=True, no_www=False):
 
 def add_vault(
         path, vault_path=True, nocname=False, force_hostname=False,
-        retain_extension=True, force_https=False,
-        force_extension=None):
+        force_https=False, force_extension=None):
     """
     Given a path (which may be a full-fledged url or a relative path),
     parses the path and updates it to include the vault path
@@ -571,9 +568,6 @@ def add_vault(
      * force_hostname: if True, force the url's hostname to be updated
        even if it is already set in the path. If false, the path will still
        have its domain updated if no hostname is specified in the url.
-
-     * retain_extension: if True, sets the extention according to
-       c.render_style.
 
      * force_https: force the URL scheme to https
 
@@ -597,12 +591,6 @@ def add_vault(
 
     if force_extension is not None:
         u.set_extension(force_extension)
-    elif retain_extension:
-        if c.render_style == 'mobile':
-            u.set_extension('mobile')
-
-        elif c.render_style == 'compact':
-            u.set_extension('compact')
 
     return u.unparse()
 

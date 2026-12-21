@@ -615,7 +615,7 @@ class VLimit(Validator):
 
     def run(self, limit):
         default = c.user.pref_numsites
-        if not default or c.render_style in ("compact", api_type("compact")):
+        if not default:
             default = self.default_limit  # TODO: ini param?
 
         if limit is None:

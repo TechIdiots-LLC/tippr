@@ -672,14 +672,6 @@ module["admin"] = Module("admin.js",
     "adminbar.js",
 )
 
-module["mobile"] = LocalizedModule("mobile.js",
-    module["tippr"],
-    "lib/jquery.lazyload.js",
-    "compact.js",
-    filter_module=module["tippr-init-base"],
-)
-
-
 module["policies"] = Module("policies.js",
     "policies.js",
 )

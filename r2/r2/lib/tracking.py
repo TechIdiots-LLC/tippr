@@ -159,11 +159,7 @@ def get_srpath():
 
     """
     name = get_site()
-    action = None
-    if c.render_style in ("mobile", "compact"):
-        action = c.render_style
-    else:
-        action = request.environ['pylons.routes_dict'].get('action')
+    action = request.environ['pylons.routes_dict'].get('action')
 
     if not action:
         return name

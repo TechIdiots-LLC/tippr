@@ -322,15 +322,6 @@ def wikimarkdown(text, include_toc=True, target=None):
     if images:
         [img_swap(image) for image in images]
 
-    def add_ext_to_link(link):
-        url = UrlParser(link.get('href'))
-        if url.is_tippr_url():
-            link['href'] = add_vault(link.get('href'), vault_path=False)
-
-    if c.render_style == 'compact':
-        links = soup.find_all('a')
-        [add_ext_to_link(a) for a in links]
-
     if include_toc:
         tocdiv = generate_table_of_contents(soup, prefix="wiki")
         if tocdiv:
