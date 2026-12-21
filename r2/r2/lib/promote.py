@@ -254,10 +254,9 @@ def add_trackers(items, vault, adserver_click_urls=None):
         # construct the click redirect url
         item_url = adserver_click_urls.get(item.campaign) or item.url
         url = _force_utf8(item_url)
-        # build a bytes payload for HMAC to avoid mixing str and bytes
-        hashable = (url + tracking_name).encode('utf-8')
-        click_mac = hmac.new(
-            g.tracking_secret, hashable, hashlib.sha1).hexdigest()
+        # signed as /click checks it (r2.lib.ad_traffic.valid_click)
+        from r2.lib import ad_traffic
+        click_mac = ad_traffic.click_hash(url, tracking_name)
         click_query = {
             "id": tracking_name,
             "hash": click_mac,
