@@ -6,6 +6,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **Looking up a URL works again.** /s/https://… and tippr.net/https://… show the post for that address, or the submit form for it; an address that arrived with its // merged into one failed with an error. reddit's toolbar addresses (/goto, /tb/…, /toolbar/…), which tippr never had, are gone.
 
 ## 0.41.0
 ### ✨ Features and improvements

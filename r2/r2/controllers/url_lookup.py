@@ -23,17 +23,15 @@
 # TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 import re
-import string
 
 from pylons import app_globals as g
+from pylons import request
 from pylons import tmpl_context as c
 
 from r2.lib import utils
-from r2.lib.pages import *
 from r2.lib.pages.things import hot_links_by_url_listing
 from r2.lib.template_helpers import add_vault
-from r2.lib.validator import *
-from r2.models import *
+from r2.lib.validator import nop, validate
 from r2.models.admintools import is_shamed_domain
 
 from .tippr_base import TipprController
@@ -59,7 +57,7 @@ def demangle_url(path):
         path = '{}://{}'.format(g.default_scheme, path)
 
     if need_insert_slash.match(path):
-        path = string.replace(path, '/', '//', 1)
+        path = path.replace('/', '//', 1)
 
     try:
         path = utils.sanitize_url(path)
@@ -68,58 +66,28 @@ def demangle_url(path):
 
     return path
 
-def force_html():
-    """Because we can take URIs like /s/http://.../foo.png, and we can
-       guarantee that the toolbar will never be used with a non-HTML
-       render style, we don't want to interpret the extension from the
-       target URL. So here we rewrite Middleware's interpretation of
-       the extension to force it to be HTML
-    """
 
-    c.render_style = 'html'
-    c.extension = None
-    c.content_type = 'text/html; charset=UTF-8'
-
-
-class ToolbarController(TipprController):
-
-    allow_stylesheets = True
-
-    @validate(link1 = VByName('id'),
-              link2 = VLink('id', redirect = False))
-    def GET_goto(self, link1, link2):
-        """Support old /goto?id= urls. deprecated"""
-        link = link2 if link2 else link1
-        if link:
-            return self.redirect(add_vault("/tb/" + link._id36))
-        return self.abort404()
+class UrlLookupController(TipprController):
+    """/s/<url> and /<url>: the post for a URL, or the submit form for it."""
 
     @validate(urloid=nop('urloid'))
     def GET_s(self, urloid):
-        """/s/http://..., show a given URL with the toolbar. if it's
-           submitted, redirect to /tb/$id36"""
-        force_html()
-        path = demangle_url(request.fullpath)
+        # the target's extension (.png, .json) isn't a render style here
+        c.render_style = 'html'
+        c.extension = None
+        c.content_type = 'text/html; charset=UTF-8'
 
+        path = demangle_url(request.fullpath)
         if not path:
-            # it was malformed
             self.abort404()
 
-        # if the domain is shame-banned, bail out.
         if is_shamed_domain(path)[0]:
             self.abort404()
 
         listing = hot_links_by_url_listing(path, vault=c.site, num=1)
         link = listing.things[0] if listing.things else None
 
-        if link:
-            # we were able to find it, let's send them to the
-            # toolbar (if enabled) or comments (if not)
-            return self.redirect(add_vault("/tb/" + link._id36))
-        else:
-            # It hasn't been submitted yet. Give them a chance to
-            qs = utils.query_string({"url": path})
-            return self.redirect(add_vault("/submit" + qs))
-
-    def GET_redirect(self):
-        return self.redirect('/', code=301)
+        if link and link.vault_slow.can_view(c.user):
+            return self.redirect(link.make_permalink_slow())
+        qs = utils.query_string({"url": path})
+        return self.redirect(add_vault("/submit" + qs))

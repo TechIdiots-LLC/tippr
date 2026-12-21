@@ -411,14 +411,10 @@ def make_map(config):
     mc('/help/*page', controller='wiki', action='wiki_redirect')
     mc('/w/*page', controller='wiki', action='wiki_redirect')
 
-    mc('/goto', controller='toolbar', action='goto')
-    mc('/tb/:link_id', controller='front', action='link_id_redirect')
-    mc('/toolbar/*frame', controller='toolbar', action='redirect')
-
     mc('/c/:comment_id', controller='front', action='comment_by_id')
 
-    mc('/s/*urloid', controller='toolbar', action='s')
-    # additional toolbar-related rules just above the catchall
+    # the post for a URL, or the submit form for it (and /<url> below)
+    mc('/s/*urloid', controller='urllookup', action='s')
 
     mc('/resetpassword/:key', controller='forms',
        action='resetpassword')
@@ -575,7 +571,7 @@ def make_map(config):
     # tippr.net/http://... and tippr.net/34fr
     mc('/:link_id', controller='front', action='link_id_redirect',
        requirements=dict(link_id='[0-9a-z]{1,6}'))
-    mc('/:urloid', controller='toolbar', action='s',
+    mc('/:urloid', controller='urllookup', action='s',
        requirements=dict(urloid=r'(\w+\.\w{2,}|https?).*'))
 
     mc("/*url", controller='front', action='catchall')
