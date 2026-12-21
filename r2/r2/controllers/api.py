@@ -7230,12 +7230,9 @@ class ApiController(TipprController):
         if not vaultnames:
             return
 
+        # the front page's campaigns are kept under Frontpage.name
+        # (PromotionWeights), as keywords_from_context sends it
         vaultnames = vaultnames.split('+')
-        try:
-            vaultnames.remove(Frontpage.name)
-            vaultnames.append('')
-        except ValueError:
-            pass
 
         promo_tuples = promote.lottery_promoted_links(vaultnames, n=10)
         builder = CampaignBuilder(promo_tuples,
