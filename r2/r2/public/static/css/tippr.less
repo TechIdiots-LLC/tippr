@@ -5182,9 +5182,9 @@ ul.tabmenu.formtab {
         left: unit(@margin-small, px);
         top: 50%;
         .transform(translateY(-50%));
-        .hdpi-bg-image(@1x: url(../mod-action-icon-confirm.png),
-                       @2x: url(../mod-action-icon-confirm_2x.png),
-                       @2x-bg-size: @icon-size);
+        .hdpi-bg-image(@image: url(../mod-action-icon-confirm.png),
+                       @image-2x: url(../mod-action-icon-confirm_2x.png),
+                       @image-2x-size: @icon-size);
     }
 }
 
@@ -7575,7 +7575,7 @@ dd { margin-left: 20px;  }
         @columns: 3;
         @column-spacing: 3px;
         display: inline-block;
-        width: 288px / @columns - @column-spacing;
+        width: (288px / @columns - @column-spacing);
         margin-right: @column-spacing;
         text-overflow: ellipsis;
         overflow: hidden;
@@ -10119,7 +10119,7 @@ body.with-listing-chooser {
                 height: 100%;
                 background: url(../sidebar-grippy-hide.png) fixed no-repeat;
                 background-position: (@lc-width + (@lc-grippy-width - @grippy-image-width) / 2) center;
-                margin-left: (@lc-grippy-width - @grippy-image-width) / 2;
+                margin-left: ((@lc-grippy-width - @grippy-image-width) / 2);
                 opacity: .5;
             }
 
@@ -10179,7 +10179,7 @@ body.with-listing-chooser {
                 &:before {
                     background-image: url(../sidebar-grippy-show.png);
                     background-position: ((@lc-grippy-width - @grippy-image-width) / 2 + 1) center;
-                    margin-left: (@lc-grippy-width - @grippy-image-width) / 2;
+                    margin-left: ((@lc-grippy-width - @grippy-image-width) / 2);
                     width: @lc-grippy-width;
                 }
 
@@ -11353,8 +11353,8 @@ body.with-listing-chooser {
 
     .action-icon-info {
         .hdpi-bg-image(
-            @1x: url(../action-icon-info-color.png),
-            @2x: url(../action-icon-info-color_2x.png)
+            @image: url(../action-icon-info-color.png),
+            @image-2x: url(../action-icon-info-color_2x.png)
         );
     }
 
@@ -11592,31 +11592,31 @@ body:not(.loggedin) .report-button {
     height: 16px;
 
     &.vault-type-icon-banned {
-        .hdpi-bg-image(@1x: url(../sr-type-icon-banned.png), @2x: url(../sr-type-icon-banned_2x.png));
+        .hdpi-bg-image(@image: url(../sr-type-icon-banned.png), @image-2x: url(../sr-type-icon-banned_2x.png));
     }
 
     &.vault-type-icon-moderator {
-        .hdpi-bg-image(@1x: url(../sr-type-icon-moderator.png), @2x: url(../sr-type-icon-moderator_2x.png));
+        .hdpi-bg-image(@image: url(../sr-type-icon-moderator.png), @image-2x: url(../sr-type-icon-moderator_2x.png));
     }
 
     &.vault-type-icon-approved {
-        .hdpi-bg-image(@1x: url(../sr-type-icon-approved.png), @2x: url(../sr-type-icon-approved_2x.png));
+        .hdpi-bg-image(@image: url(../sr-type-icon-approved.png), @image-2x: url(../sr-type-icon-approved_2x.png));
     }
 
     &.vault-type-icon-restricted {
-        .hdpi-bg-image(@1x: url(../sr-type-icon-restricted.png), @2x: url(../sr-type-icon-restricted_2x.png));
+        .hdpi-bg-image(@image: url(../sr-type-icon-restricted.png), @image-2x: url(../sr-type-icon-restricted_2x.png));
     }
 
     &.vault-type-icon-private {
-        .hdpi-bg-image(@1x: url(../sr-type-icon-private.png), @2x: url(../sr-type-icon-private_2x.png));
+        .hdpi-bg-image(@image: url(../sr-type-icon-private.png), @image-2x: url(../sr-type-icon-private_2x.png));
     }
 
     &.vault-type-icon-quarantined {
-        .hdpi-bg-image(@1x: url(../sr-type-icon-quarantined.png), @2x: url(../sr-type-icon-quarantined_2x.png));
+        .hdpi-bg-image(@image: url(../sr-type-icon-quarantined.png), @image-2x: url(../sr-type-icon-quarantined_2x.png));
     }
 
     &.vault-type-icon-nsfw {
-        .hdpi-bg-image(@1x: url(../sr-type-icon-nsfw.png), @2x: url(../sr-type-icon-nsfw_2x.png));
+        .hdpi-bg-image(@image: url(../sr-type-icon-nsfw.png), @image-2x: url(../sr-type-icon-nsfw_2x.png));
     }
 }
 

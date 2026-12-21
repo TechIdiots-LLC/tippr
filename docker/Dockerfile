@@ -83,10 +83,9 @@ COPY install/requirements.txt /tmp/requirements.txt
 # packages declare)
 RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt
 
-# LESS 1.4 and uglify-js 1.x, the versions the stylesheets and scripts were
-# written for (as install/tippr.sh uses)
+# less (lessc) and terser for the static build, as install/tippr.sh pins them
 RUN npm install --no-audit --no-fund --prefix /opt/tippr/node-tools \
-        less@1.4.2 uglify-js@1.3.5
+        less@4.9.1 terser@5.51.4
 
 COPY --from=i18n / /opt/tippr/src/i18n
 COPY --from=websockets / /opt/tippr/src/websockets
@@ -102,16 +101,14 @@ RUN sed -i 's/baseplate\.integration\./baseplate.frameworks./g' \
     && cd /opt/tippr/src/websockets && pip install --no-cache-dir --no-build-isolation --no-deps -e . \
     && cd /opt/tippr/src/activity && pip install --no-cache-dir --no-build-isolation --no-deps -e .
 
-ENV PYTHONPATH=/opt/tippr/src/tippr:/opt/tippr/src/tippr/r2 \
-    NODE_PATH=/opt/tippr/node-tools/node_modules
+ENV PYTHONPATH=/opt/tippr/src/tippr:/opt/tippr/src/tippr/r2
 RUN make -C /opt/tippr/src/i18n clean all
 WORKDIR /opt/tippr/src/tippr/r2
 # a throwaway ini: Makefile.py loads r2's config to find plugins
 RUN cp example.ini run.ini \
     && make clean pyx \
     && make clean_static \
-    && (make static LESSC="node /opt/tippr/src/tippr/scripts/lessc.js" \
-        || make static LESSC="node /opt/tippr/src/tippr/scripts/lessc.js") \
+    && (make static || make static) \
     && test -s "$(readlink -f build/public/static/tippr.css)" \
     && rm -f run.ini \
     && for step in i18n pyx static; do \

@@ -49,14 +49,15 @@ script_tag = '<script type="text/javascript" src="{src}"></script>\n'
 inline_script_tag = '<script type="text/javascript">{content}</script>'
 
 
-class Uglify:
-    # uglify-js 1.x ("-nc" = no copyright comments); the installer provides
-    # it on PATH. TIPPR_UGLIFYJS overrides the executable.
-    command = os.environ.get("TIPPR_UGLIFYJS", "uglifyjs")
+class Terser:
+    # terser 5 (the installer and the Docker image put it on PATH; TIPPR_TERSER
+    # overrides the executable). It keeps the libraries' licence comments
+    # (/*! ... */, @license).
+    command = os.environ.get("TIPPR_TERSER", "terser")
 
     def compile(self, data, dest):
         process = subprocess.Popen(
-            [self.command, "-nc"],
+            [self.command, "--compress", "--mangle"],
             stdin=subprocess.PIPE,
             stdout=dest,
         )
@@ -66,7 +67,7 @@ class Uglify:
         process.communicate(input=data)
 
         if process.returncode != 0:
-            raise subprocess.CalledProcessError(process.returncode, "uglifyjs")
+            raise subprocess.CalledProcessError(process.returncode, "terser")
 
 
 class Source:
@@ -704,7 +705,7 @@ module["messagecompose"] = Module("messagecompose.js",
     "messagecompose.js")
 
 module["less"] = Module('less.js',
-    'lib/less-1.4.2.js',
+    'lib/less-4.9.1.js',
     should_compile=False,
 )
 
@@ -771,7 +772,7 @@ def enumerate_outputs(*names):
 
 @build_command
 def build_module(name):
-    minifier = Uglify()
+    minifier = Terser()
     module[name].build(minifier)
 
 

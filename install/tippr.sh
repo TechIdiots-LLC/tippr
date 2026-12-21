@@ -1364,21 +1364,21 @@ else
     sudo -u $TIPPR_USER chown $TIPPR_USER run.ini || true
 fi
 
-# Production serves pre-built, minified CSS and JS from r2/build/public. Build
-# them with the tool versions the stylesheets and scripts were written for:
-# LESS 1.4 and uglify-js 1.x (r2/lib/js.py uses its -nc flag).
+# Production serves pre-built, minified CSS and JS from r2/build/public,
+# built with less (lessc) and terser (r2/lib/js.py), at these versions.
 if [ "$TIPPR_ENVIRONMENT" = "production" ]; then
     TIPPR_NODE_TOOLS=$TIPPR_HOME/node-tools
+    # (an install from before 0.42.0 has less 1.4, which this replaces, and
+    # uglify-js 1.x, which the uninstall removes)
     sudo -u $TIPPR_USER -H npm install --no-audit --no-fund \
-        --prefix "$TIPPR_NODE_TOOLS" less@1.4.2 uglify-js@1.3.5
-    # LESSC: less 1.4's own lessc prints nothing on current Node, so use
-    # scripts/lessc.js, which calls the library directly.
+        --prefix "$TIPPR_NODE_TOOLS" less@4.9.1 terser@5.51.4
+    sudo -u $TIPPR_USER -H npm uninstall --no-audit --no-fund \
+        --prefix "$TIPPR_NODE_TOOLS" uglify-js >/dev/null 2>&1 || true
     function make_static {
         sudo -u $TIPPR_USER \
             PATH="$TIPPR_NODE_TOOLS/node_modules/.bin:$TIPPR_VENV/bin:/usr/bin:/bin" \
             PYTHONPATH="$TIPPR_SRC/tippr:$TIPPR_SRC/tippr/r2" \
-            NODE_PATH="$TIPPR_NODE_TOOLS/node_modules" \
-            make static LESSC="node $TIPPR_SRC/tippr/scripts/lessc.js"
+            make static
     }
     if built_already static; then
         echo "Static files: already built for this code and these translations"
