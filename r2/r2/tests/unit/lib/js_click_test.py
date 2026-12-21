@@ -34,3 +34,16 @@ class TestJsClick(unittest.TestCase):
 
     def test_a_function_alone(self):
         self.assertEqual(js_fn("hide_thing"), {"fn": "hide_thing"})
+
+    def test_a_change(self):
+        from r2.lib.template_helpers import js_change
+        self.assertEqual(str(js_change("pick", 1)),
+                         'data-change="pick" data-change-args="[1]"')
+
+    def test_a_js_button(self):
+        from r2.lib.menus import JsButton
+        button = JsButton("tab", tab_name="t", click=("select_tab_menu", "t"),
+                          data={"x": "1"})
+        self.assertEqual(button.data, {"x": "1", "click": "select_tab_menu",
+                                       "click-args": '["t"]'})
+        self.assertIsNone(JsButton("plain").data)

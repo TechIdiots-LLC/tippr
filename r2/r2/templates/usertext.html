@@ -27,6 +27,7 @@
    from r2.lib.filters import unsafe, safemarkdown, keep_space
    from r2.lib.strings import strings
    from r2.lib.utils import randstr
+   from r2.lib.template_helpers import js_click
 %>
 
 <%namespace file="printablebuttons.html" import="toggle_button" />
@@ -179,8 +180,9 @@
   </div>
 </%def>
 
-<%def name="action_button(name, btn_type, onclick, display)">
-  <button type="${btn_type}" onclick="${onclick}" class="${name}"
+## click: the tippr.js function the button runs (js_click), if any
+<%def name="action_button(name, btn_type, click, display)">
+  <button type="${btn_type}" ${js_click(click) if click else ""} class="${name}"
           ${"style='display:none'" if not display else ""}>
     ${name}
   </button>
@@ -248,9 +250,9 @@
           ${error_field("MUTED_FROM_VAULT", "parent", "span")}
         %endif
         <div class="usertext-buttons">
-          ${action_button("save", "submit", "",
+          ${action_button("save", "submit", None,
                           thing.creating and thing.have_form)}
-          ${action_button("cancel", "button", "return cancel_usertext(this);", False)}
+          ${action_button("cancel", "button", "cancel_usertext", False)}
           %if thing.have_form:
             <span class="status"></span>
           %endif

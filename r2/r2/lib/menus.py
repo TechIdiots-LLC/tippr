@@ -29,7 +29,7 @@ from pylons.i18n import N_, _
 
 from r2.config import feature
 from r2.lib.db import operators
-from r2.lib.filters import _force_unicode
+from r2.lib.filters import _force_unicode, json_dumps
 from r2.lib.strings import StringHandler, plurals
 from r2.lib.utils import class_property, query_string, timeago
 from r2.lib.wrapped import Styled
@@ -507,10 +507,15 @@ class JsButton(NavButton):
 
     _style = "js"
 
-    def __init__(self, title, tab_name=None, onclick='', css_class='',
+    def __init__(self, title, tab_name=None, click=None, css_class='',
                  data=None):
+        """click: (tippr.js function, *arguments) the button runs, as
+        template_helpers.js_click."""
         self.tab_name = tab_name
-        self.onclick = onclick
+        if click:
+            data = dict(data or {}, click=click[0])
+            if len(click) > 1:
+                data["click-args"] = json_dumps(list(click[1:]))
         dest = '#'
         NavButton.__init__(self, title, dest, vault_path=False,
                            css_class=css_class, data=data)
@@ -532,7 +537,6 @@ class JsButton(NavButton):
             ('css_class', self.css_class),
             ('_id', self._id),
             ('tab_name', self.tab_name),
-            ('onclick', self.onclick),
             ('data', self.data),
         ]
 

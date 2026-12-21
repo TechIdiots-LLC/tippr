@@ -184,15 +184,24 @@ def _switch_providers():
             for p in linked_logins.enabled_providers()]
 
 
+def _js_handler(event, name, args):
+    attrs = 'data-%s="%s"' % (event, websafe(name))
+    if args:
+        attrs += ' data-%s-args="%s"' % (event, websafe(json_dumps(list(args))))
+    return unsafe(attrs)
+
+
 def js_click(name, *args):
     """The attributes for a link or button that tippr.js's click handler
     runs name(this, *args) for, in place of an inline onclick (which a
     Content Security Policy blocks). name and any js_fn() among args must
     be in tippr.js's CLICK_FUNCTIONS."""
-    attrs = 'data-click="%s"' % websafe(name)
-    if args:
-        attrs += ' data-click-args="%s"' % websafe(json_dumps(list(args)))
-    return unsafe(attrs)
+    return _js_handler("click", name, args)
+
+
+def js_change(name, *args):
+    """js_click for a change (in place of an inline onchange)."""
+    return _js_handler("change", name, args)
 
 
 def js_fn(name, *args):

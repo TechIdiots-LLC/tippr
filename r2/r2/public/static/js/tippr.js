@@ -124,16 +124,19 @@ $(document).on('post-form-sent', '#promotion-history', function() {
 
 // <a data-click="name" data-click-args="[...]"> (template_helpers.js_click)
 // runs name(this, ...args), in place of an inline onclick (which a Content
-// Security Policy blocks); false from it cancels the click, as "return
-// name(this)" did. Only these
+// Security Policy blocks), and data-change the same on a change; false
+// from it cancels the event, as "return name(this)" did. Only these
 // names: an argument {"fn": name} is that function, {"fn": name, "args":
 // [...]} what it returns when called with them, and null is undefined
 // (change_state's "keep" goes by whether it's defined).
 var CLICK_FUNCTIONS = [
     // what links run
-    'togglecomment', 'reply', 'edit_usertext', 'clear_clicked_items',
-    'toggle', 'change_state', 'set_distinguish', 'toggle_distinguish_span',
-    'show_replies', 'toggle_sibling_form', 'submit_closest_form',
+    'togglecomment', 'reply', 'edit_usertext', 'cancel_usertext',
+    'clear_clicked_items', 'toggle', 'change_state', 'set_distinguish',
+    'toggle_distinguish_span', 'show_replies', 'toggle_sibling_form',
+    'submit_closest_form', 'submit_parent', 'alert_text',
+    'morechildren', 'moremessages', 'togglemessage', 'show_all_messages',
+    'hide_all_messages', 'fetch_parent', 'select_form_tab', 'select_tab_menu',
     // what they're given to call
     'hide_thing', 'unread_thing', 'deleteRow', 'delete_img',
     'helpon', 'helpoff', 'r.wiki.helpon', 'r.wiki.helpoff',
@@ -168,17 +171,20 @@ function click_argument(arg) {
     return arg;
 }
 
-$(document).on('click', '[data-click]', function(e) {
-    var name = this.getAttribute('data-click');
-    var fn = click_function(name);
-    if (!fn) {
-        r.sendError('data-click: no function', name);
-        return;
-    }
-    var args = JSON.parse(this.getAttribute('data-click-args') || '[]');
-    if (fn.apply(this, [this].concat(args.map(click_argument))) === false) {
-        e.preventDefault();
-    }
+['click', 'change'].forEach(function(type) {
+    var attr = 'data-' + type;
+    $(document).on(type, '[' + attr + ']', function(e) {
+        var name = this.getAttribute(attr);
+        var fn = click_function(name);
+        if (!fn) {
+            r.sendError(attr + ': no function', name);
+            return;
+        }
+        var args = JSON.parse(this.getAttribute(attr + '-args') || '[]');
+        if (fn.apply(this, [this].concat(args.map(click_argument))) === false) {
+            e.preventDefault();
+        }
+    });
 });
 
 // the pages' javascript: links are all void (the click is a script's to
@@ -206,6 +212,15 @@ function toggle_sibling_form(elem) {
 function submit_closest_form(elem) {
     $(elem).closest('form').submit();
     return false;
+}
+
+function submit_parent(elem) {
+    $(elem).parent().submit();
+    return false;
+}
+
+function alert_text(elem, text) {
+    alert(text);
 }
 
 function get_form_fields(form, fields, filter_func) {

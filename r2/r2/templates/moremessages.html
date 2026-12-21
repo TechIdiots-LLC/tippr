@@ -23,6 +23,9 @@
 ## TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 
+<%!
+   from r2.lib.template_helpers import js_click
+%>
 <%inherit file="message.html"/>
 
 <%def name="thing_css_class(what)" buffered="True">
@@ -36,7 +39,7 @@ message ${parent.thing_css_class(what)} message-parent
 <span class="head">
   <a style="font-size: smaller; font-weight: bold" 
      id="more_${thing._fullname}" href="javascript:void(0)"
-     onclick="return moremessages(this)"
+     ${js_click("moremessages")}
      >
     ${_("[+] load the full conversation.")}
   </a>

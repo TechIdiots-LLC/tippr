@@ -3744,13 +3744,13 @@ class NewLink(Templated):
             for tab_name, parts in tabs:
                 to_show = ','.join('#' + p for p in parts)
                 to_hide = ','.join('#' + p for p in all_fields if p not in parts)
-                onclick = "return select_form_tab(this, '%s', '%s');"
-                onclick = onclick % (to_show, to_hide)
                 if tab_name == self.default_tab:
                     self.default_show = to_show
                     self.default_hide = to_hide
 
-                buttons.append(JsButton(tab_name, onclick=onclick, css_class=tab_name + "-button"))
+                buttons.append(JsButton(
+                    tab_name, click=("select_form_tab", to_show, to_hide),
+                    css_class=tab_name + "-button"))
 
             self.formtabs_menu = JsNavMenu(buttons, type = 'formtab')
 
@@ -5715,8 +5715,8 @@ class TabbedPane(Templated):
         render. Tabs is a list of tuples (tab_name, tab_pane)."""
         buttons = []
         for tab_name, title, pane in tabs:
-            onclick = "return select_tab_menu(this, '%s')" % tab_name
-            buttons.append(JsButton(title, tab_name=tab_name, onclick=onclick))
+            buttons.append(JsButton(title, tab_name=tab_name,
+                                    click=("select_tab_menu", tab_name)))
 
         self.tabmenu = JsNavMenu(buttons, type = 'tabmenu')
         self.tabs = tabs

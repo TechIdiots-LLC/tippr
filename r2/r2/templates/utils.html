@@ -176,8 +176,7 @@ ${first_defined(kw[1:])}
     href = add_vault(redir_path, vault_path=_vault_path)
     if target:
         kw['target'] = target
-    onclick = "$(this).parent().submit(); return false;"
-    link = _a_buffered(link_text, href=href, onclick=onclick, **kw)
+    link = _a_buffered(link_text, href=href, data={"click": "submit_parent"}, **kw)
   %>
   <form method="POST" action="${action}">
     %for k, v in params.items():
@@ -646,7 +645,7 @@ ${unsafe(txt)}
       <input type="hidden" name="dest" value="${dest}"/>
     %endif
     
-    <a href="javascript:void(0)" onclick="$(this).parent().submit()"
+    <a href="javascript:void(0)" data-click="submit_parent"
        %if a_class:
          class="${a_class}" 
        %endif
