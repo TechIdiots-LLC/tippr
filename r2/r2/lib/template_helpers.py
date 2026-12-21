@@ -132,6 +132,12 @@ def make_url_protocol_relative(url):
     return urllib.parse.urlunsplit(("", netloc, path, query, fragment))
 
 
+def embed_scheme():
+    """The scheme for addresses in code other sites embed: https when the site
+    has it, since an http script or image is blocked on an https page."""
+    return "https" if g.https_endpoint else g.default_scheme
+
+
 def make_url_https(url):
     if not url or url.startswith("https://"):
         return url

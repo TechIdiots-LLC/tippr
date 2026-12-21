@@ -59,10 +59,10 @@ var buttonEmbed = (function() {
   }
 
   function loadSubmission() {
-    var script = document.createElement('script');
-    script.type = 'text/javascript';
-    script.src = apiUrl + '/button_info.json?jsonp=buttonEmbed.parseSubmission&url=' + encodeURIComponent(query.url);
-    document.body.appendChild(script);
+    fetch(apiUrl + '/api/info.json?limit=1&url=' + encodeURIComponent(query.url))
+      .then(function(r) { return r.json() })
+      .then(parseSubmission)
+      .catch(function() { submission.innerHTML = 'submit' })
   }
 
   function safeColor(colorString) {
@@ -100,8 +100,7 @@ var buttonEmbed = (function() {
   }
 
   return {
-    init: init,
-    parseSubmission: parseSubmission
+    init: init
   }
 }())
 

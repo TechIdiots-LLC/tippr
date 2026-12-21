@@ -27,7 +27,7 @@
 
 <%!
    from pylons.i18n import _, ungettext
-   from r2.lib.template_helpers import get_domain
+   from r2.lib.template_helpers import embed_scheme, get_domain
 %>
 <%inherit file="printable.htmllite" />
 
@@ -50,9 +50,8 @@
 <% 
    from r2.lib.strings import Score
    domain = get_domain(vault=False)
-   permalink = "%s://%s%s" % (g.default_scheme, domain, thing.permalink)
+   permalink = "%s://%s%s" % (embed_scheme(), domain, thing.permalink)
    expanded = request.GET.get("expanded")
-   two_col = request.GET.has_key("twocolumn") if l else False
  %>
   ${self.arrows(thing)}
   <div class="tippr-entry entry ${thing.like_cls}" 
@@ -66,7 +65,7 @@
       ${flair()}
     %endif
     <a class="tippr-link-title may-blank"
-      ${optionalstyle("text-decoration:none;color:#336699;font-size:small;")}
+      ${optionalstyle("text-decoration:none;color:#0b7a87;font-size:small;")}
        %if thing.is_self:
          href="${permalink}"
        %else:

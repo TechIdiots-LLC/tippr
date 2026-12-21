@@ -154,7 +154,7 @@ $(function() {
 <%def name="drawbadge(image)">
   <a href="//${domain}/submit"
     onclick="window.location = '//${domain}/submit?url=' + encodeURIComponent(window.location); return false">
-   <img src="${static('sptippr%s.gif' % image)}"
+   <img src="${static('sptippr%s.gif' % image, absolute=True)}"
         alt="submit to tippr" border="0" />
    </a>
 </%def>

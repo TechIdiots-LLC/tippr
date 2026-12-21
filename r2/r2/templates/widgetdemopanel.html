@@ -24,12 +24,13 @@
 ###############################################################################
 
 <%!
-   from r2.lib.template_helpers import get_domain, _wsf
+   from r2.lib.template_helpers import embed_scheme, get_domain, _wsf
 %>
 
-<% 
+<%
    domain = get_domain(vault=False)
    sr_domain = get_domain(vault=True)
+   scheme = embed_scheme()
  %>
 
 <script type="text/javascript">
@@ -54,20 +55,20 @@ function update() {
     f = document.forms.widget;
     which = getrval(f.which);
     if (which == "all") {
-        url = "${g.default_scheme}://${sr_domain}/" + f.what.value + "/.embed?limit=" +
+        url = "${scheme}://${sr_domain}/" + f.what.value + "/.embed?limit=" +
                       f.num.value + "&t=" + f.when.value;
         if(f.what.value == "new") {
            url += "&sort=new";
         }
     } else if (which == "one") {
         if (!f.who.value) return;
-        url = "${g.default_scheme}://${domain}/user/"+f.who.value+"/"+
+        url = "${scheme}://${domain}/user/"+f.who.value+"/"+
                       f.where2.value+".embed?limit=" + f.num.value + 
                       "&sort="+f.what.value;
 
     } else if (which == "two") {
         if(!f.domain.value) return;
-         url = "${g.default_scheme}://${domain}/domain/" + f.domain.value + "/" +
+         url = "${scheme}://${domain}/domain/" + f.domain.value + "/" +
                       f.what.value + "/.embed?limit=" 
                       + f.num.value  + "&t=" + f.when.value;
         if(f.what.value == "new") {
@@ -112,7 +113,7 @@ function update() {
   <div id="preview">
     <span>preview</span>
     <div id="previewbox">
-      <script src="${g.default_scheme}://${sr_domain}/.embed?limit=5" type="text/javascript"></script>
+      <script src="${scheme}://${sr_domain}/.embed?limit=5" type="text/javascript"></script>
     </div>
   </div>
 
@@ -260,7 +261,7 @@ function update() {
 
   <p>
     <textarea rows="5" cols="50" id="codebox">
-      &lt;script src="${g.default_scheme}://${domain}/.embed?limit=5" type="text/javascript">&lt;/script>
+      &lt;script src="${scheme}://${domain}/.embed?limit=5" type="text/javascript">&lt;/script>
     </textarea>
   </p>
 </div>
