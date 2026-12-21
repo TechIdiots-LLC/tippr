@@ -46,8 +46,8 @@
     ${self.robots()}
     ${self.pagemeta()}
     ${self.stylesheet()}
-    ${self.javascript()}
     ${js_setup(getattr(thing, "extra_js_config", None))}
+    ${self.javascript()}
 
     ##things here may depend on globals, or included js, so we run them last
     <style type="text/css">
