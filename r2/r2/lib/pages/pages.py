@@ -3997,10 +3997,13 @@ class AdminPrivacy(Templated):
 
 
 class AdminErrors(Templated):
-    """Recent unhandled errors (r2.lib.error_log)."""
+    """Recent unhandled errors (r2.lib.error_log), and what browsers report
+    the Content Security Policy would block (r2.lib.csp)."""
     def __init__(self):
-        from r2.lib import error_log
+        from r2.lib import csp, error_log
         self.errors = error_log.recent()
+        self.csp_mode = csp.mode()
+        self.csp_reports = csp.recent()
         Templated.__init__(self)
 
 

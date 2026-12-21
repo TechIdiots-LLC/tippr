@@ -6301,6 +6301,16 @@ class ApiController(TipprController):
     @validatedForm(
         VAdmin(),
         VModhash(),
+    )
+    def POST_clear_csp_reports(self, form, jquery):
+        """Empty the Content Security Policy reports on /admin/errors."""
+        from r2.lib import csp
+        csp.clear()
+        jquery.refresh()
+
+    @validatedForm(
+        VAdmin(),
+        VModhash(),
         request_id=VLength("request_id", max_length=64),
         action=VOneOf("action", ("retry", "cancel")),
     )

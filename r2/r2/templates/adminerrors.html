@@ -60,4 +60,49 @@
 %else:
   <p>${_("No errors recorded.")}</p>
 %endif
+
+<h2>${_("content security policy")}</h2>
+%if thing.csp_mode == "off":
+  <p>${_("The policy is off (csp_mode = off in the ini).")}</p>
+%else:
+  <p>
+    ${_("What the policy would block if it were enforced, as browsers report it. It only limits where scripts come from; it blocks nothing yet (csp_mode = report-only), and a share of pages carry it (csp_report_sample; admins' pages always do). Inline scripts and onclick handlers are listed by the start of their code.")}
+  </p>
+%endif
+
+%if thing.csp_reports:
+  <form action="/api/clear_csp_reports" method="post" class="pretty-form"
+        onsubmit="return post_form(this, 'clear_csp_reports');">
+    <button class="btn" type="submit">${_("clear the reports")}</button>
+    <span class="status"></span>
+  </form>
+
+  <table class="lined-table error-list csp-reports">
+    <tr>
+      <th>${_("blocked")}</th><th>${_("count")}</th>
+      <th>${_("last seen")}</th><th>${_("first seen")}</th>
+    </tr>
+    %for r in thing.csp_reports:
+      <tr>
+        <td>
+          <code>${r["directive"]}: ${r["blocked"]}</code><br>
+          %if r.get("sample"):
+            <code>${r["sample"]}</code><br>
+          %endif
+          %if r.get("source"):
+            <small>${r["source"]}${(":%d" % r["line"]) if r.get("line") else ""}</small><br>
+          %endif
+          %if r.get("document"):
+            <small>${_("last on %(page)s") % dict(page=r["document"])}</small>
+          %endif
+        </td>
+        <td>${r["count"]}</td>
+        <td>${utc(r["last"])}</td>
+        <td>${utc(r["first"])}</td>
+      </tr>
+    %endfor
+  </table>
+%elif thing.csp_mode != "off":
+  <p>${_("No reports yet.")}</p>
+%endif
 </div>

@@ -955,6 +955,9 @@ class MinimalController(BaseController):
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-XSS-Protection'] = '1; mode=block'
 
+        from r2.lib import csp
+        csp.add_header(response)
+
     def post(self):
         if not c.request_ready:
             # pre() stopped before the request was set up: only the headers

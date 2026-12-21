@@ -74,6 +74,8 @@ def make_map(config):
     mc('/ads.txt', controller='robots', action='ads')
     # another tippr server copying this one's backups (r2.lib.backups)
     mc('/backup_transfer/:action', controller='backuptransfer')
+    # r2.lib.csp: browsers' Content Security Policy reports
+    mc('/csp-report', controller='cspreport', action='report')
     mc('/backup_transfer/:action/:name', controller='backuptransfer')
     mc('/crossdomain', controller='robots', action='crossdomain')
 

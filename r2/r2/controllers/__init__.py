@@ -94,6 +94,7 @@ def load_controllers():
     )
     from .redirect import RedirectController
     from .backup_transfer import BackupTransferController
+    from .csp_report import CspReportController
     from .robots import RobotsController
     from .url_lookup import UrlLookupController
     from .web import WebLogController
