@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **reddit's one-time data migrations are removed:** scripts/migrate (Hadoop and Pig jobs, SSTable dumps, 2012–2015 backfills) and r2/lib/migrate. The hourly time listings (scripts/compute_time_listings, r2/lib/mr_top.py) are unchanged.
 - **The Fastly CDN provider is removed.** It only understood reddit's own Fastly setup (a signed `CF-CIP-Tag` header), so it never worked for another site; `cdn_provider = fastly` is gone.
 - **The Solr search provider is removed.** OpenSearch is tippr's search (docs/SEARCH.md); `search_provider = solr` and the solr/ schemas are gone.
 - **reddit's old phone site is gone.** The compact interface (.compact, .i, i.<domain>, /try) and the older mobile one (.mobile, m.<domain>, simple.<domain>) send people to the same page on the normal site, which works on phones; /api/v1/authorize.compact goes to /api/v1/authorize, and .json-compact gives the same JSON as .json. Their 53 templates, stylesheets and scripts are removed, and a build no longer makes compact.css or mobile.css.
