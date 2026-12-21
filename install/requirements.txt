@@ -46,7 +46,7 @@ linkify-it-py==2.2.2
 lxml==6.2.1
 Mako==1.4.3
 manhole==1.8.1
-markdown-it-py==4.3.0
+markdown-it-py==4.4.0
 MarkupSafe==3.0.4
 mdurl==0.1.2
 mock==5.2.0
