@@ -40,12 +40,11 @@ requires r.ui.TextCounter
       this.formTemplate = options.formTemplate;
     },
 
-    delegateEvents: function() {
-      VaultRuleBaseView.__super__.delegateEvents.apply(this, arguments);
-
+    // called at the end of initialize, once this.model exists
+    bindListeners: function() {
       this.listenTo(this.model, 'request', this.disableForm);
+      // a save that fails validation leaves the model unchanged
       this.listenTo(this.model, 'invalid', function(model, error) {
-        this.model.revert();
         this.showErrors([error]);
       });
       this.listenTo(this.model, 'error', function(model, errors) {
@@ -143,10 +142,11 @@ requires r.ui.TextCounter
     initialize: function(options) {
       VaultRuleView.__super__.initialize.apply(this, arguments);
       this.ruleTemplate = options.ruleTemplate;
+      this.bindListeners();
     },
 
-    delegateEvents: function() {
-      VaultRuleView.__super__.delegateEvents.apply(this, arguments);
+    bindListeners: function() {
+      VaultRuleView.__super__.bindListeners.apply(this, arguments);
       this.listenTo(this.model, 'sync:update', this.cancel);
       this.listenTo(this.model, 'sync:delete', this.remove);
     },
@@ -209,6 +209,7 @@ requires r.ui.TextCounter
       AddVaultRuleView.__super__.initialize.apply(this, arguments);
       this.collection = options.collection;
       this.initializeNewModel();
+      this.bindListeners();
       this.$collapsedDisplay = this.$el.find('.vault-rule-add-form-buttons');
       this.$maxRulesNotice = this.$collapsedDisplay.find('.vault-rule-too-many-notice');
 
@@ -219,8 +220,8 @@ requires r.ui.TextCounter
       }
     },
 
-    delegateEvents: function() {
-      AddVaultRuleView.__super__.delegateEvents.apply(this, arguments);
+    bindListeners: function() {
+      AddVaultRuleView.__super__.bindListeners.apply(this, arguments);
       this.listenTo(this.collection, 'enabled', function() {
         if (this.state === this.DISABLED_STATE) {
           this.setState(this.DEFAULT_STATE);
@@ -238,9 +239,9 @@ requires r.ui.TextCounter
     },
 
     _handleRuleCreated: function(model) {
-      this.undelegateEvents();
+      this.stopListening();
       this.initializeNewModel();
-      this.delegateEvents();
+      this.bindListeners();
       this.cancel();
       this.trigger('success', model);
     },
@@ -315,10 +316,6 @@ requires r.ui.TextCounter
       r.hooks.get('new-report-form').register(function() {
         this._updateRuleCache();
       }.bind(this));
-    },
-
-    delegateEvents: function() {
-      VaultRulesPage.__super__.delegateEvents.apply(this, arguments);
 
       this.listenTo(this.newRuleForm, 'success', function(model) {
         var props = model.toJSON();
@@ -326,7 +323,8 @@ requires r.ui.TextCounter
         this.addNewRule(newModel);
       });
 
-      this.listenTo(this.collection, 'sync', function() {
+      // a deleted rule leaves the collection before its request's sync
+      this.listenTo(this.collection, 'sync remove', function() {
         this._updateRuleCache();
       });
     },

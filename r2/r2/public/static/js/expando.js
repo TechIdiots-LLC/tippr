@@ -19,7 +19,8 @@
       this.afterInitialize();
     },
 
-    initialize: function() {
+    initialize: function(options) {
+      this.options = options || {};
       this.$button = this.$el.find(this.buttonSelector);
       this.$expando = this.$el.find(this.expandoSelector);
     },
@@ -63,7 +64,7 @@
     }),
 
     initialize: function() {
-      Expando.prototype.initialize.call(this);
+      Expando.prototype.initialize.apply(this, arguments);
 
       this.cachedHTML = this.$expando.data('cachedhtml');
       this.loaded = !!this.cachedHTML;

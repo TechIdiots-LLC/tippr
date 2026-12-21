@@ -598,7 +598,7 @@ module["expando-nsfw-flow"] = Module("expando-nsfw-flow.js",
 
 module["tippr"] = LocalizedModule("tippr.js",
     "lib/jquery.url.js",
-    "lib/backbone-1.0.0.js",
+    "lib/backbone-1.6.1.js",
     "frames.js",
     "embed/comment-embed.js",
     "google-tag-manager/gtm.js",
@@ -661,7 +661,7 @@ module["modtools"] = Module("modtools.js",
 
 module["admin"] = Module("admin.js",
     # include Backbone and timings so they are available early to render admin bar fast.
-    "lib/backbone-1.0.0.js",
+    "lib/backbone-1.6.1.js",
     "timings.js",
     "adminbar.js",
 )

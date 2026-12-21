@@ -171,7 +171,8 @@
       'click .c-close': 'close',
     },
 
-    initialize: function() {
+    initialize: function(options) {
+      this.options = options;
       var $thing = this.options.$thing;
 
       var fullname = $thing.data('fullname');

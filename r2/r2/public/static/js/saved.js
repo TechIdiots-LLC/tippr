@@ -47,7 +47,7 @@ r.saved.SaveDialog = r.ui.Bubble.extend({
     initialize: function(options) {
         this.options = options
         this.options.trackHover = false
-        r.ui.Bubble.prototype.initialize.apply(this)
+        r.ui.Bubble.prototype.initialize.apply(this, arguments)
         r.saved.categories.fetchOnce().then(_.bind(this.show, this))
         $('body').on('click.savedialog', _.bind(this.hideNow, this))
     },

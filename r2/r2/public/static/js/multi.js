@@ -46,14 +46,19 @@ r.multi = {
 }
 
 r.multi.MultiVaultList = Backbone.Collection.extend({
-    model: Backbone.Model.extend({
-        initialize: function() {
-            this.id = this.get('name').toLowerCase()
-        }
-    }),
+    model: Backbone.Model.extend({idAttribute: 'name'}),
+
+    initialize: function(models, options) {
+        this.url = options && options.url
+    },
+
+    // vault names match in any case
+    modelId: function(attrs) {
+        return attrs && attrs.name ? attrs.name.toLowerCase() : undefined
+    },
 
     comparator: function(model) {
-        return model.id
+        return model.get('name').toLowerCase()
     },
 
     getByName: function(name) {
@@ -231,6 +236,10 @@ r.multi.MultiVaultItem = Backbone.View.extend({
         'click .remove-vault': 'removeVault'
     },
 
+    initialize: function(options) {
+        this.options = options
+    },
+
     render: function() {
         this.$el.append(this.template({
             vault_name: this.model.get('name'),
@@ -265,7 +274,8 @@ r.multi.VaultList = Backbone.View.extend({
         'submit .add-vault': 'addVault'
     },
 
-    initialize: function() {
+    initialize: function(options) {
+        this.options = options || {}
         this.listenTo(this.model.vaults, 'add', this.addOne)
         this.listenTo(this.model.vaults, 'remove', this.removeOne)
         this.listenTo(this.model.vaults, 'sort', this.resort)
@@ -292,19 +302,19 @@ r.multi.VaultList = Backbone.View.extend({
             multi: this.model,
             bubbleGroup: this.bubbleGroup
         })
-        this.itemViews[vault.id] = view
+        this.itemViews[vault.cid] = view
         this.$('.vaults').append(view.render().$el)
     },
 
     resort: function() {
         this.model.vaults.each(function(vault) {
-            this.itemViews[vault.id].$el.appendTo(this.$('.vaults'))
+            this.itemViews[vault.cid].$el.appendTo(this.$('.vaults'))
         }, this)
     },
 
     removeOne: function(vault) {
-        this.itemViews[vault.id].remove()
-        delete this.itemViews[vault.id]
+        this.itemViews[vault.cid].remove()
+        delete this.itemViews[vault.cid]
     },
 
     addVault: function(ev) {
@@ -524,6 +534,10 @@ r.multi.SubscribeButton = Backbone.View.extend({
         'mouseenter': 'createBubble'
     },
 
+    initialize: function(options) {
+        this.options = options || {}
+    },
+
     createBubble: function() {
         if (this.bubble) {
             return
@@ -555,10 +569,10 @@ r.multi.MultiSubscribeBubble = r.ui.Bubble.extend({
         'click .add-to-multi': 'toggleSubscribed'
     },
 
-    initialize: function() {
+    initialize: function(options) {
         this.listenTo(this, 'show', this.load)
         this.listenTo(r.multi.mine, 'reset add', _.debounce(this.render, 100))
-        r.ui.Bubble.prototype.initialize.apply(this)
+        r.ui.Bubble.prototype.initialize.apply(this, arguments)
     },
 
     load: function() {
@@ -610,6 +624,10 @@ r.multi.MultiSubscribeBubble = r.ui.Bubble.extend({
 r.multi.MultiCreateForm = Backbone.View.extend({
     events: {
         'submit': 'createMulti'
+    },
+
+    initialize: function(options) {
+        this.options = options || {}
     },
 
     createMulti: function(ev) {

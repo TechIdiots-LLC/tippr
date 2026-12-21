@@ -341,7 +341,8 @@ r.ui.ReadNext = Backbone.View.extend({
         'click .read-next-dismiss': 'dismiss',
     },
 
-    initialize: function() {
+    initialize: function(options) {
+        this.options = options || {};
         this.$readNext = this.$el.find('.read-next');
         this.$links = this.$readNext.find('.read-next-link');
         this.numLinks = this.$links.length;
@@ -661,7 +662,8 @@ r.ui.Bubble = Backbone.View.extend({
     hideDelay: 750,
     animateDuration: 150,
 
-    initialize: function() {
+    initialize: function(options) {
+        this.options = options || {}
         this.$parent = this.options.parent || this.$el.parent()
         if (this.options.trackHover != false) {
             this.$el.hover($.proxy(this, 'queueShow'), $.proxy(this, 'queueHide'))

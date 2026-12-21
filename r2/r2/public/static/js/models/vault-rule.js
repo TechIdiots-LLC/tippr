@@ -23,7 +23,7 @@
   function ValidRule(attrName) {
     var vLength = r.models.validators.StringLength(attrName, 1, SHORT_NAME_MAX_LENGTH);
 
-    return function validate(model) {
+    return function validate(model, attrs) {
       var collection = model.collection;
       var isNew = model.isNew();
 
@@ -36,17 +36,17 @@
         }
       }
 
-      var lengthError = vLength(model, attrName);
+      var lengthError = vLength(model, attrs);
 
       if (lengthError) {
         return lengthError;
       }
 
       if (collection) {
-        var query = {};
-        query[model.idAttribute] = model.get(model.idAttribute);
-        var matches = collection.where(query);
-        var isDuplicate = matches && matches.length > (isNew ? 0 : 1);
+        var name = attrs[model.idAttribute];
+        var isDuplicate = collection.some(function(other) {
+          return other !== model && other.get(model.idAttribute) === name;
+        });
 
         if (isDuplicate) {
           return r.errors.createAPIError(attrName, 'SR_RULE_EXISTS');
@@ -174,7 +174,7 @@
     },
 
     validate: function(attrs) {
-      return r.models.validators.validate(this, this.validators);
+      return r.models.validators.validate(this, this.validators, attrs);
     },
   });
 

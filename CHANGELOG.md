@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **Backbone is 1.6.1**, from 1.0.0 (2013). The scripts built on it (multis, vault rules, the admin bar, sharing, expandos and the hover bubbles) are updated for it.
 - **The static build uses current tools:** less 4.9 and terser 5, in place of less 1.4.2 and uglify-js 1.3.5 (2013), which needed a wrapper script to run on current Node and could only minify old JavaScript. The built CSS draws the same, except the checkered background behind /admin/images previews, which less 1.4 got wrong; the minified scripts keep the libraries' licence comments. Updating installs the new tools and removes uglify-js; `TIPPR_UGLIFYJS` is now `TIPPR_TERSER`, and scripts/lessc.js is gone.
 - **React is no longer loaded.** Only the sponsored-post campaign form used it (React 0.11, from 2014), for a few pieces that draw the campaign options; they're plain DOM now and draw the same, and the form's script is about 600 KB smaller before minifying.
 - **/admin/user can mark a member's email address verified** (a quick tool, for when their verification mail doesn't arrive), logged with the other admin actions; scripts/verify_email.py, which did it from the command line, is removed.
@@ -22,6 +23,8 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **Removing a vault from a multi on its page sticks.** For the vaults the multi had when the page loaded, the request went to the wrong address and failed, so the vault came back on the next visit.
+- **The report form stops offering a vault rule its moderator just deleted.** Deleting a rule on the rules page left it in the list the report form uses until the browser closed, and after a rule was renamed, deleting another could take the wrong one off that list.
 - **"reply" on a comment asks signed-out visitors to log in.** It failed with a script error instead (there's no reply form to copy when nobody's signed in), so nothing happened.
 - **jQuery is 3.7.1**, from 2.1.1, which had cross-site scripting holes (CVE-2015-9251, CVE-2019-11358, CVE-2020-11022, CVE-2020-11023).
 - **jQuery UI's datepicker is 1.13.3**, from 1.10.4, whose options could run injected code (CVE-2021-41182, CVE-2021-41183, CVE-2021-41184, CVE-2022-31160); only the modules the sponsored-post form uses are loaded.

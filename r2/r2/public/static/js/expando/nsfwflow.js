@@ -81,8 +81,8 @@
       style: 'interstitial',
     },
 
-    initialize: function() {
-      this.render(this.options);
+    initialize: function(options) {
+      this.render(_.clone(options || {}));
     },
 
     render: function(templateProps) {
@@ -118,7 +118,8 @@
       alwaysAskLabel: r._('Hide NSFW'),
     },
 
-    initialize: function() {      
+    initialize: function(options) {
+      this.options = options || {};
       var width = this.options.width;
       var height = this.options.height;
       var isOverlay = this.options.isOverlay;
