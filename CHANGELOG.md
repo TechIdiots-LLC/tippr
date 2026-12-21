@@ -25,6 +25,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **Changes to shared templates show up after an update.** The render cache knew a template by its own file only, so a change to one it builds on (printable.html under every post and comment, utils.html under nearly everything) left visitors seeing the old markup until the cached copies expired; it now goes by the template and every template it inherits, imports or includes.
 - **Removing a vault from a multi on its page sticks.** For the vaults the multi had when the page loaded, the request went to the wrong address and failed, so the vault came back on the next visit.
 - **The report form stops offering a vault rule its moderator just deleted.** Deleting a rule on the rules page left it in the list the report form uses until the browser closed, and after a rule was renamed, deleting another could take the wrong one off that list.
 - **"reply" on a comment asks signed-out visitors to log in.** It failed with a script error instead (there's no reply form to copy when nobody's signed in), so nothing happened.
