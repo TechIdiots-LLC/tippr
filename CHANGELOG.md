@@ -20,6 +20,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **Underscore is 1.13**, from 1.4.4, whose templates could run injected code (CVE-2021-23358).
 - **Bootstrap's modal and tooltip scripts are 3.4.1**, from 3.2, which had cross-site scripting holes in the tooltip (CVE-2018-14040, CVE-2018-14042, CVE-2019-8331); 3.4.1 sanitizes tooltip HTML.
 - **Google Tag Manager waits for visitors' consent.** With a `googletagmanager` container set, its frame loaded for everyone who hadn't turned on Do Not Track, whatever /admin/site's consent setting said; it now loads, like Google Analytics, only once the visitor allows analytics (or where the site doesn't ask), and never with Do Not Track or Global Privacy Control on.
 - **Importing a feed list that changes a feed's note to the model shows its preview.** The preview and the import's results failed with an error when a line changed a feed's AI note.

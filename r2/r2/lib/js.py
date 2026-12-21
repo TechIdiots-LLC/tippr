@@ -540,7 +540,7 @@ module["comment-embed"] = Module("comment-embed.js",
 
 module["tippr-init-base"] = LocalizedModule("tippr-init-base.js",
     "lib/modernizr.js",
-    "lib/underscore-1.4.4-1.js",
+    "lib/underscore-1.13.8.js",
     "lib/store.js",
     "lib/jed.js",
     "lib/bootstrap.modal.js",
