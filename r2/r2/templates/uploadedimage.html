@@ -23,18 +23,15 @@
 ## TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 
-<%! 
-   import json
- %>
+<%!
+   from r2.lib import js
+   from r2.lib.filters import scriptsafe_dumps, unsafe
+%>
+## the upload's frame hands this to the page that sent it (upload-answer.js)
 <html>
   <head>
-    <script type="text/javascript">
-      <%
-         errors = json.dumps(thing.errors)
-       %>
-      parent.completedUploadImage('${thing.status}','${thing.img_src or ""}',
-                                  '${thing.name or ""}', ${unsafe(errors)},'${thing.form_id}');    
-    </script>
+    <script type="application/json" id="upload-answer">${scriptsafe_dumps({"image": [thing.status or "", thing.img_src or "", thing.name or "", thing.errors, thing.form_id or ""]})}</script>
+    ${unsafe(js.use('upload-frame'))}
   </head>
   <body>
     you shouldn't be here

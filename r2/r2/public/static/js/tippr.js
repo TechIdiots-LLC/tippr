@@ -137,7 +137,11 @@ var CLICK_FUNCTIONS = [
     'submit_closest_form', 'submit_parent', 'alert_text',
     'morechildren', 'moremessages', 'togglemessage', 'show_all_messages',
     'hide_all_messages', 'fetch_parent', 'select_form_tab', 'select_tab_menu',
-    'admincheck',
+    'admincheck', 'post_own_form', 'post_pseudo_form_of', 'paste_url',
+    'remove_related_vault', 'select_stylesheet_line', 'file_changed',
+    'submit_selector', 'mark_parent_edited', 'unmark_parent_edited',
+    'show_more_karmas', 'r.wiki.goCompare', 'toggleSrQuarantine', 'fetch_title',
+    'set_suggested_sort', 'toggle_clear_suggested_sort',
     // what they're given to call
     'hide_thing', 'unread_thing', 'deleteRow', 'delete_img',
     'helpon', 'helpoff', 'r.wiki.helpon', 'r.wiki.helpoff',

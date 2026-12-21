@@ -6,10 +6,10 @@ r.vaultAutocomplete = {};
 
 /**** vault completing ****/
 function vault_cache() {
-    if (!$.defined(r.config.vault_cache)) {
-        r.vaultAutocomplete.vault_cache = new Array();
-    } else {
-        r.vaultAutocomplete.vault_cache = r.config.vault_cache;
+    if (!r.vaultAutocomplete.vault_cache) {
+        // the popular searches the page came with (vaultselector.html)
+        var el = document.getElementById('vault-searches');
+        r.vaultAutocomplete.vault_cache = el ? JSON.parse(el.textContent) : {};
     }
     return r.vaultAutocomplete.vault_cache;
 }
@@ -110,3 +110,37 @@ function set_vault_name(link) {
     $("#vault-autocomplete").trigger('focus').val(name);
     $("#vault-autocomplete").trigger("vault-changed");
 }
+
+// the box and its list (vaultselector.html), bound here rather than inline;
+// false from a function cancels the event, as "return f(event)" did
+!function($) {
+  function cancelIfFalse(e, result) {
+    if (result === false) {
+      e.preventDefault();
+    }
+  }
+
+  $(document).on('keyup', '#vault-autocomplete[data-search]', function(e) {
+    vault_name_up(e);
+  });
+  $(document).on('keydown', '#vault-autocomplete', function(e) {
+    cancelIfFalse(e, vault_name_down(e));
+  });
+  $(document).on('blur', '#vault-autocomplete', function() {
+    hide_vault_name_list();
+  });
+  $(document).on('mouseover', '#vault-drop-down .vault-name-row', function() {
+    highlight_vault(this);
+  });
+  // cancelled, so the box keeps its focus until the click's done
+  $(document).on('mousedown', '#vault-drop-down .vault-name-row', function(e) {
+    cancelIfFalse(e, vault_dropdown_mdown(this));
+  });
+  $(document).on('mouseup', '#vault-drop-down .vault-name-row', function() {
+    vault_dropdown_mup(this);
+  });
+  $(document).on('click', '#suggested-vaults a', function(e) {
+    e.preventDefault();
+    set_vault_name(this);
+  });
+}(jQuery);

@@ -445,11 +445,16 @@ def validatedMultipartForm(self, self_method, responder, simple_vals,
         if val:
             return val
         else:
-            data = json.dumps(responder.make_response())
+            # the frame the form was sent into hands it to the page
+            # (upload-answer.js), not an inline script, which a Content
+            # Security Policy blocks
+            from r2.lib import js
             response.content_type = "text/html"
-            return ('<html><head><script type="text/javascript">\n'
-                    'parent.$.handleResponse()(%s)\n'
-                    '</script></head></html>') % filters.websafe_json(data)
+            return ('<html><head><script type="application/json" '
+                    'id="upload-answer">%s</script>%s</head></html>') % (
+                        filters.scriptsafe_dumps(
+                            {"response": responder.make_response()}),
+                        js.use("upload-frame"))
     return _validatedForm(self, wrapped_self_method, responder, simple_vals,
                           param_vals, *a, **kw)
 

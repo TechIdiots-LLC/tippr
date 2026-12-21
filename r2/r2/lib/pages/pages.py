@@ -6705,11 +6705,9 @@ class VaultSelector(Templated):
         self.default_vault = default_vault
         self.required = required
         if include_searches:
-            self.vault_searches = json.dumps(
-                popular_searches(include_over_18=c.over18)
-            )
+            self.vault_searches = popular_searches(include_over_18=c.over18)
         else:
-            self.vault_searches = json.dumps({})
+            self.vault_searches = {}
         self.include_searches = include_searches
 
     @property

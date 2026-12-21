@@ -245,10 +245,12 @@ ${unsafe(txt)}
   </input>
 </%def>
 
+## a form whose file goes to a frame; the answer comes back through
+## upload-frame.js (completedUploadImage in vault-settings.js shows errors)
 <%def name="ajax_upload(target, form_id)">
   <form method="post" enctype="multipart/form-data" target="${form_id}-iframe"
         id="${form_id}" class="ajax-upload-form pretty-form" action="${target}"
-        onsubmit="return post_multipart_form(this, '${target}')">
+        data-post-multipart>
     <input type="hidden" name="id" value="#${form_id}" />
     <input type="hidden" name="uh" value="${c.modhash}" />
     <input type="file" name="file" />
@@ -260,45 +262,11 @@ ${unsafe(txt)}
       ${caller.body()}
     %endif
     <span class="status"></span>
-    <script type="text/javascript">
-      function completedUploadImage (status, img_src, name, errors, form_id) {
-        /* should only be called when the uploaded file is too large */
-        form_id = $.with_default(form_id, "${form_id}");
-        if (status == "failed") {
-          $("#${form_id}").find(".status").html("");
-          for (var i in errors) {
-            $("#${form_id}").find(".error." + errors[i][0])
-                .show().text(errors[i][1]);
-          }
-        }
-      }
-    </script>
     <iframe src="about:blank" name="${form_id}-iframe" id="${form_id}-iframe">
     </iframe>
   </form>
 </%def>
 
-
-<%def name="image_upload_inline(form_id='file', field_id='inline-file')">
-  <div id="${field_id}">
-    <input type="file" name="${form_id}" id="${form_id}">
-    ${error_field("IMAGE_ERROR", "span")}
-    <script>
-      function completedUploadImage (status, img_src, name, errors, form_id) {
-        if (status == 'failed') {
-          var $form = $('#${field_id}');
-          $form.find('.status').html('');
-          for (var i in errors) {
-            $form.find('.error.' + errors[i][0])
-                .show().text(errors[i][1]);
-          }
-          var top = $form.position().top;
-          $(window).scrollTop(top);
-        }
-      }
-    </script>
-  </div>
-</%def>
 
 <%def name="s3_image_upload(id, width, height, src=None, data=None)">
   <form
@@ -333,15 +301,14 @@ ${unsafe(txt)}
   %endif
 </%def>
 
-<%def name="image_upload(post_target, current_image = None, onsubmit = '', 
-                         onchange = '', label = '', form_id = 'image-upload',
+## change: a tippr.js function to run when a file is chosen (js_change);
+## the upload's answer comes back through vault-settings.js
+<%def name="image_upload(post_target, current_image = None,
+                         change = None, label = '', form_id = 'image-upload',
                          ask_type = False, hidden_data=None)">
   <form id="${form_id}" enctype="multipart/form-data"
         class="image-upload"
         target="upload-iframe"
-        %if onsubmit:
-           onsubmit="${onsubmit}"
-        %endif
         action="${post_target}" method="post">
       %if label:
          <label for="file">${label}</label>
@@ -364,49 +331,15 @@ ${unsafe(txt)}
             <label><input type="radio" name="img_type" checked value="png" />PNG</label>
             <br/>
           %endif
-          <input type="file" name="file" id="file" 
-                 onchange="$(this).next().prop('disabled', false); ${onchange}"/>
+          <input type="file" name="file" id="file"
+                 ${js_change(change) if change else ""}/>
           <button id="submit-img" class="submit-img primary-button"
-                  type="submit" name="upload" 
-                  onclick="$(this).parent().addClass('uploading').find('.img-status').show().text('${jssafe(_('uploading'))}'); return true;"
-                  disabled>
+                  type="submit" name="upload" disabled>
             ${_('upload')}
           </button>
 
           <span style="display: none;" class="error img-status"></span>
           ${error_field("IMAGE_ERROR", "span")}
-          <script type="text/javascript">
-       function on_image_success(img) {}
-       function create_new_image(name) {}
-
-       function completedUploadImage(status, img_src, name, errors, form_id) {
-           var form = form_id ? $("#" + form_id) : $('form.image-upload.uploading');
-           form.removeClass('uploading');
-
-           if (status) 
-               form.find(".img-status").show().html(status);
-           else
-               form.find(".img-status").hide().html("");
-           $.map(errors, function(e) {
-                   if(e[1]) 
-                       form.find("." + e[0]).html(e[1]).show();
-                   else
-                       form.find("." + e[0]).html('').hide();
-               });
-           if(img_src) {
-              form.get(0).reset();
-              var img = (name) ? $("#img-preview-" + name) :
-                  form.find("img.img-preview:first");
-              if(!$.defined(img) || img.length == 0) 
-                  img = create_new_image(name);
-              if(img)
-                  img.attr("src", "").attr("src", img_src);
-              img.show().parent().show();
-              form.find(".delete-img").show();
-              on_image_success(img);
-          }
-       }
-          </script>
           
           <iframe src="about:blank" width="600" height="200" 
                   style="display: none;"

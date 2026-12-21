@@ -34,6 +34,22 @@
     post_form($('#seconds_visibility_form'), 'server_seconds_visibility');
   });
 
+  // small things links and boxes do (data-click, data-change)
+  window.submit_selector = function(elem, selector) {
+    $(selector).submit();
+  };
+  window.mark_parent_edited = function(elem) {
+    $(elem).parent().addClass('edited');
+  };
+  window.unmark_parent_edited = function(elem) {
+    $(elem).parent().removeClass('edited');
+  };
+  window.show_more_karmas = function(elem) {
+    $('.more-karmas').show();
+    $(elem).hide();
+    return false;
+  };
+
   // the message form's notice when it's to an admin (messagecompose.html)
   window.admincheck = function(elem, admins) {
     if ($.inArray(elem.value, admins) >= 0) {

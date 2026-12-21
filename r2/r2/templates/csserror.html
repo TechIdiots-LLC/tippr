@@ -27,7 +27,7 @@
 <li>
   %if hasattr(error,'line'):
     <a href="javascript:void(0)"
-       onclick="$('#stylesheet_contents').select_line(${error.line}); return false;">
+       data-click="select_stylesheet_line" data-click-args="[${int(error.line)}]">
       [line ${error.line}]
   %endif
 

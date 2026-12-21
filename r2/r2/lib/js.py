@@ -514,6 +514,11 @@ _submodule["archived"] = Module("_archived.js",
     "archived.js",
 )
 
+# the page an upload's frame gets back (upload-answer.js)
+module["upload-frame"] = Module("upload-frame.js",
+    "upload-answer.js",
+)
+
 module["gtm-jail"] = Module("gtm-jail.js",
     "frames.js",
     "google-tag-manager/gtm-jail-listener.js",
@@ -650,6 +655,7 @@ module["tippr"] = LocalizedModule("tippr.js",
     "scales.js",
     "admin-servers.js",
     "enhancements.js",
+    "vault-settings.js",
     # what the pages' inline scripts did; last, as it looks at the page
     "page-setup.js",
     PermissionsDataSource({

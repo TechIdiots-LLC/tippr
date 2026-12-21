@@ -1,3 +1,6 @@
+<%!
+   from r2.lib.filters import scriptsafe_dumps
+%>
 <%namespace file="utils.html" import="error_field"/>
 
 <%doc>
@@ -9,10 +12,8 @@
   <input id="vault-autocomplete" name="vault" type="text"
          autocomplete="off"
          %if thing.include_searches:
-           onkeyup="vault_name_up(event)"
+           data-search
          %endif
-         onkeydown="return vault_name_down(event)"
-         onblur="hide_vault_name_list()"
          % if thing.default_vault:
            value="${thing.default_vault.name}"
          % endif
@@ -30,15 +31,11 @@
     <button class="add">${_("add")}</button>
   % endif
   <ul id="vault-drop-down">
-    <li class="vault-name-row"
-        onmouseover="highlight_vault(this)"
-        onmousedown="return vault_dropdown_mdown(this)"
-        onmouseup="vault_dropdown_mup(this)">nothin</li>
+    <li class="vault-name-row">nothin</li>
   </ul>
 </div>
-<script type="text/javascript">
-  r.config.vault_cache = ${unsafe(thing.vault_searches)};
-</script>
+## what vault-autocomplete.js suggests before it asks
+<script type="application/json" id="vault-searches">${scriptsafe_dumps(thing.vault_searches)}</script>
 ${error_field("VAULT_NOEXIST", "vault", "div")}
 ${error_field("VAULT_NOTALLOWED", "vault", "div")}
 ${error_field("VAULT_REQUIRED", "vault", "div")}
@@ -49,7 +46,7 @@ ${error_field("VAULT_REQUIRED", "vault", "div")}
     <ul>
       %for name in vaults:
       <li>
-        <a href="#" tabindex="100" onclick="set_vault_name(this); return false">${name}</a>&#32;
+        <a href="#" tabindex="100">${name}</a>&#32;
       </li>
       %endfor
     </ul>
