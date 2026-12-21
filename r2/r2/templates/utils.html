@@ -433,24 +433,6 @@ ${unsafe(txt)}
   </script>
 </%def>
 
-<%def name="googletagmanager()">
-  %if g.googletagmanager and thing.site_tracking and thing.dnt_enabled:
-    <script>
-      if (!window.DO_NOT_TRACK) {
-        var frame = document.createElement('iframe');
-
-        frame.style.display = 'none';
-        frame.referrer = 'no-referrer';
-        frame.id = 'gtm-jail';
-        frame.name = JSON.stringify({ vault: r.config.post_site });
-        frame.src = '//' + ${scriptsafe_dumps(g.media_domain)} + '/gtm/jail';
-
-        document.body.appendChild(frame);
-      }
-    </script>
-  %endif
-</%def>
-
 ## Google Analytics 4, when /admin/site has a measurement ID (G-…). Not
 ## for visitors whose browser asks not to be tracked (Do Not Track, Global
 ## Privacy Control), and with IP addresses anonymized. (reddit's ga.js and
@@ -464,13 +446,18 @@ ${unsafe(txt)}
 ## come from a shared cache. With "ask where it's required", the script asks
 ## POST /api/analytics_consent_region whether this visitor's country needs
 ## asking (r2.lib.site_info.CONSENT_COUNTRIES).
+##
+## Google Tag Manager (the ini's googletagmanager container, with the
+## do_not_track feature on) goes by the same answer: its container loads,
+## in a frame on the media domain (/gtm/jail), only once it's allowed.
 <%def name="googleanalytics(uitype, is_gold_page=False)">
   <%
     from r2.lib import site_info
     ga_id = getattr(g, "google_analytics_id", None)
+    gtm = bool(g.googletagmanager and getattr(thing, "dnt_enabled", False))
     member_choice = (c.user.pref_analytics_consent or None) if c.user_is_loggedin else None
   %>
-  %if ga_id and thing.site_tracking:
+  %if (ga_id or gtm) and thing.site_tracking:
   <script type="text/javascript">
     (function() {
       var nav = window.navigator || {};
@@ -478,7 +465,8 @@ ${unsafe(txt)}
           nav.globalPrivacyControl === true) {
         return;
       }
-      var id = ${scriptsafe_dumps(ga_id)};
+      var id = ${scriptsafe_dumps(ga_id or None)};
+      var gtmJail = ${scriptsafe_dumps(("//%s/gtm/jail" % g.media_domain) if gtm else None)};
       var mode = ${scriptsafe_dumps(site_info.analytics_consent_mode())};
       var member = ${scriptsafe_dumps(bool(c.user_is_loggedin))};
       var saved = ${scriptsafe_dumps(member_choice)};
@@ -504,7 +492,27 @@ ${unsafe(txt)}
         xhr.send('consent=' + choice + '&uh=' + encodeURIComponent(${scriptsafe_dumps(c.modhash or "")}));
       }
 
+      function loadTagManager() {
+        var frame = document.createElement('iframe');
+        frame.style.display = 'none';
+        frame.referrerPolicy = 'no-referrer';
+        frame.id = 'gtm-jail';
+        frame.name = JSON.stringify({ vault: (window.r && r.config) ? r.config.post_site : null });
+        frame.src = gtmJail;
+        document.body.appendChild(frame);
+      }
+
       function load() {
+        if (gtmJail) {
+          if (document.body) {
+            loadTagManager();
+          } else {
+            document.addEventListener('DOMContentLoaded', loadTagManager);
+          }
+        }
+        if (!id) {
+          return;
+        }
         var s = document.createElement('script');
         s.async = true;
         s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);

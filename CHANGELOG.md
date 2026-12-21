@@ -19,6 +19,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **Google Tag Manager waits for visitors' consent.** With a `googletagmanager` container set, its frame loaded for everyone who hadn't turned on Do Not Track, whatever /admin/site's consent setting said; it now loads, like Google Analytics, only once the visitor allows analytics (or where the site doesn't ask), and never with Do Not Track or Global Privacy Control on.
 - **Importing a feed list that changes a feed's note to the model shows its preview.** The preview and the import's results failed with an error when a line changed a feed's AI note.
 - **/api/filter/ and /api/multi/ with no path answer "not found".** They failed with an error, which showed up at /admin/errors.
 - **Errors reach Sentry again, when it's set up.** With `sentry.dsn` (and optionally `sentry.environment`) in the ini, the site's unhandled errors are sent to Sentry, or a Sentry-compatible service such as GlitchTip, as well as kept at /admin/errors, with the page's controller, vault and language and the member's id, but no cookies, IP addresses, form data or stack variables; `tippr-run` scripts report theirs too. The old raven client, which only scripts used and which failed on Python 3, is replaced by sentry-sdk, and `REDDIT_ERRORS_TO_SENTRY` is no longer needed.

@@ -28,7 +28,7 @@
    from r2.lib.template_helpers import static
    from r2.models import Link, Comment, Vault
 %>
-<%namespace file="utils.html" import="js_setup, googleanalytics, googletagmanager, classes"/>
+<%namespace file="utils.html" import="js_setup, googleanalytics, classes"/>
 <html xmlns="http://www.w3.org/1999/xhtml" lang="${c.lang}"
       xml:lang="${c.lang}">
   <head>
@@ -61,7 +61,6 @@
   </head>
 
   <body ${classes(*thing.page_classes())}>
-    ${googletagmanager()}
     ${self.bodyContent()}
     ${self.javascript_bottom()}
   </body>
