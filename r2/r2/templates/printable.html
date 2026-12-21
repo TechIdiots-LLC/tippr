@@ -169,7 +169,7 @@ ${self.RenderPrintable()}
     %if not getattr(thing, 'deleted', False) or getattr(thing, 'can_ban', False):
       id="thing_${thing._fullname}"
     %endif
-    ${thing.display} onclick="click_thing(this)"
+    ${thing.display}
     ${unsafe(self.thing_data_attributes(thing))}>
   <p class="parent">
     ${self.ParentDiv()}

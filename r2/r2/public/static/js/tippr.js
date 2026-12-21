@@ -9,6 +9,15 @@ function open_menu(menu) {
         .addClass("active inuse");
 };
 
+// a nav menu's dropdown (navmenu.html data-open-menu): before the body's
+// close_menus, which leaves a menu opened by the same click open
+document.addEventListener('click', function(e) {
+    var menu = e.target.closest && e.target.closest('[data-open-menu]');
+    if (menu) {
+        open_menu(menu);
+    }
+}, true);
+
 function close_menu(item) {
     $(item).closest('.drop-choices')
         .removeClass('active inuse');
@@ -180,6 +189,11 @@ function post_multipart_form(form, where) {
     return true;
 }
 
+$(document).on('click', '[data-show-lang]', function(e) {
+    e.preventDefault();
+    showlang();
+});
+
 function showlang() {
     var content = $('#lang-popup').prop('innerHTML');
     var popup = new r.ui.Popup({
@@ -244,6 +258,16 @@ function read_thing(elem) {
 
     $.request("read_message", {"id": $(t).thing_id()});
 }
+
+// a click anywhere in a post, comment or message, innermost first. Not a
+// jQuery handler: one of those returning false would skip it.
+document.addEventListener('click', function(e) {
+    for (var el = e.target; el && el !== document; el = el.parentNode) {
+        if (el.nodeName === 'ARTICLE' && el.classList.contains('thing')) {
+            click_thing(el);
+        }
+    }
+});
 
 function click_thing(elem) {
     var t = $(elem);

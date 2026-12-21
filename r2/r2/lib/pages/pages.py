@@ -950,8 +950,8 @@ class Tippr(Templated):
             lang_name = g.lang_name.get(lang) or [lang, '']
             lang_name = "".join(lang_name)
             buttons += [JsButton(lang_name,
-                                 onclick = "return showlang();",
-                                 css_class = "pref-lang")]
+                                 css_class = "pref-lang",
+                                 data={"show-lang": "1"})]
         return NavMenu(buttons, base_path = "/", type = "flatlist")
 
     def build_toolbars(self):
