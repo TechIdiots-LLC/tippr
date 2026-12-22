@@ -2052,6 +2052,33 @@ a.star { text-decoration: none; color: @tp-upvote }
     font-weight: normal;
 }
 
+// 24px targets (WCAG 2.5.8) on wider screens; responsive.less has the
+// phones' bigger ones
+@media (min-width: 769px) {
+    .entry .buttons li a {
+        display: inline-block;
+        line-height: 24px;
+    }
+
+    // the arrows are cut from a sprite sheet, so the 15 by 14 image box
+    // stays and padding makes the target
+    .comment .midcol .arrow {
+        margin-top: 0;
+        padding: 5px 0;
+        background-origin: content-box;
+        background-clip: content-box;
+    }
+
+    .comment .midcol .arrow + .arrow {
+        margin-top: 1px;
+    }
+
+    // room between the up arrow and [–]
+    .comment .tagline .expand {
+        margin-left: 2px;
+    }
+}
+
 .entry .buttons a:hover {text-decoration: underline}
 
 .entry .buttons .status-msg {
