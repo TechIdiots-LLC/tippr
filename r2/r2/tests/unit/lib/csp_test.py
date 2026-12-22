@@ -68,11 +68,15 @@ class TestPolicy(CspTestCase):
         self.g.google_analytics_id = "G-1"
         self.spam = {"captcha_provider": "turnstile", "cleantalk_enabled": True}
         self.ads = True
-        self.assertEqual(csp.script_sources(), [
-            "'self'", "static.tippr.test", "https://challenges.cloudflare.com",
-            "https://moderate.cleantalk.org",
-            "https://pagead2.googlesyndication.com",
-            "https://www.googletagmanager.com"])
+        self.assertEqual(csp.script_sources(),
+            ["'self'", "static.tippr.test", "https://challenges.cloudflare.com",
+             "https://moderate.cleantalk.org"] + csp.ADSENSE_SOURCES +
+            ["https://www.googletagmanager.com"])
+
+    def test_a_captcha_and_what_it_loads(self):
+        self.spam = {"captcha_provider": "hcaptcha", "cleantalk_enabled": False}
+        self.assertEqual(csp.script_sources(),
+                         ["'self'", "https://js.hcaptcha.com", "https://*.hcaptcha.com"])
 
 
 class TestHeader(CspTestCase):
@@ -94,6 +98,13 @@ class TestHeader(CspTestCase):
         self.assertEqual(self.header(), {})
         self.g.config["csp_report_sample"] = "1"
         self.assertIn("Content-Security-Policy-Report-Only", self.header())
+
+    def test_enforced_on_every_page(self):
+        self.g.config["csp_mode"] = "enforce"
+        self.g.config["csp_report_sample"] = "0"
+        headers = self.header()
+        self.assertIn("script-src 'self'", headers["Content-Security-Policy"])
+        self.assertNotIn("Content-Security-Policy-Report-Only", headers)
 
     def test_not_in_development(self):
         self.g.config["csp_report_sample"] = "1"

@@ -16,13 +16,17 @@
 about it, for /admin/errors.
 
 The policy limits where scripts may come from: this site, its static
-domain and the outside services it's set up to use. With `csp_mode =
-report-only` (the default) it's sent as Content-Security-Policy-Report-Only,
-which blocks nothing: browsers report to /csp-report what it would have
-blocked, such as the pages' inline scripts and onclick handlers, so they
-can be moved into the static scripts before the policy is enforced.
-`csp_report_sample` is the share of pages that carry it (admins' pages
-always do); `csp_mode = off` sends nothing.
+domain and the outside services it's set up to use; the pages have no
+inline scripts or handlers (data-click, page-setup.js and JSON blocks
+instead) and nothing evals. `csp_mode`:
+
+- report-only (the default): Content-Security-Policy-Report-Only, which
+  blocks nothing; browsers report to /csp-report what it would have
+  blocked. `csp_report_sample` is the share of pages that carry it
+  (admins' pages always do).
+- enforce: Content-Security-Policy on every page, still reporting what
+  it blocks. Once a site's reports are quiet.
+- off: nothing.
 
 Reports are grouped by what was blocked and where, with a count, when they
 were first and last seen and the last page, in the hardcache, capped at
@@ -48,14 +52,31 @@ MAX_BODY = 64 * 1024
 FLUSH_SECONDS = 30
 DEFAULT_SAMPLE = 0.1
 
+MODES = ("off", "report-only", "enforce")
 CLEANTALK_ORIGIN = "https://moderate.cleantalk.org"
-ADSENSE_ORIGIN = "https://pagead2.googlesyndication.com"
 GOOGLE_TAG_ORIGIN = "https://www.googletagmanager.com"
+# a captcha's widget script, and what it loads in turn
+CAPTCHA_SOURCES = {
+    "turnstile": ["https://challenges.cloudflare.com"],
+    "hcaptcha": ["https://js.hcaptcha.com", "https://*.hcaptcha.com"],
+    "recaptcha": ["https://www.google.com/recaptcha/",
+                  "https://www.gstatic.com/recaptcha/"],
+}
+# AdSense's loader and the scripts it adds (the reports on /admin/errors
+# show any it adds that these miss)
+ADSENSE_SOURCES = [
+    "https://pagead2.googlesyndication.com",
+    "https://*.googlesyndication.com",
+    "https://*.doubleclick.net",
+    "https://*.googleadservices.com",
+    "https://adservice.google.com",
+    "https://*.adtrafficquality.google",
+]
 
 
 def mode():
     value = (g.config.get("csp_mode") or "report-only").strip().lower()
-    return value if value in ("off", "report-only") else "report-only"
+    return value if value in MODES else "report-only"
 
 
 def _sample():
@@ -64,10 +85,6 @@ def _sample():
     except (TypeError, ValueError):
         return DEFAULT_SAMPLE
 
-
-def _origin(url):
-    parts = urlsplit(url)
-    return "%s://%s" % (parts.scheme, parts.netloc)
 
 
 def script_sources():
@@ -79,14 +96,12 @@ def script_sources():
         sources.append(g.static_domain)
 
     spam = antispam.settings()
-    widget = antispam.PROVIDERS[spam["captcha_provider"]][1]
-    if widget:
-        sources.append(_origin(widget))
+    sources += CAPTCHA_SOURCES.get(spam["captcha_provider"], [])
     if spam["cleantalk_enabled"]:
         sources.append(CLEANTALK_ORIGIN)
 
     if ad_settings.adsense_configured():
-        sources.append(ADSENSE_ORIGIN)
+        sources += ADSENSE_SOURCES
     if getattr(g, "google_analytics_id", None):
         sources.append(GOOGLE_TAG_ORIGIN)
     return sources
@@ -116,14 +131,19 @@ def add_header(response):
         return
     if not (response.content_type or "").startswith("text/html"):
         return
-    if not (getattr(c, "user_is_admin", False) or random.random() < _sample()):
+    enforce = mode() == "enforce"
+    # (enforced, every page has it; reported only, a share of them)
+    if not (enforce or getattr(c, "user_is_admin", False) or
+            random.random() < _sample()):
         return
     try:
         value = policy()
     except Exception:
         g.log.exception("csp: couldn't build the policy")
         return
-    response.headers["Content-Security-Policy-Report-Only"] = value
+    name = ("Content-Security-Policy" if enforce else
+            "Content-Security-Policy-Report-Only")
+    response.headers[name] = value
 
 
 def _without_query(url):
