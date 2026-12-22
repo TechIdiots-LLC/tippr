@@ -26,7 +26,8 @@
   ${_("Admins can also open any domain from the small \"d\" next to a post's domain.")}
 </small></p>
 
-<form method="get" class="pretty-form" onsubmit="var d = this.domain.value.trim(); if (d) { window.location = '/admin/domain/' + encodeURIComponent(d); } return false;">
+## (page-setup.js goes to /admin/domain/<domain>)
+<form method="get" class="pretty-form admin-domain-lookup">
   <input type="text" name="domain" size="30" placeholder="example.com">
   <button class="btn" type="submit">${_("look up a domain")}</button>
 </form>

@@ -129,7 +129,7 @@
             ${server_action(s['id'], 'test', _("test"))}
             <button type="button" class="btn"
                     aria-expanded="false" aria-controls="admin-llm-edit-${s['id']}"
-                    onclick="var row = document.getElementById('admin-llm-edit-${s['id']}'); row.hidden = !row.hidden; this.setAttribute('aria-expanded', String(!row.hidden));">${_("edit")}</button>
+                    data-click="toggle_controlled">${_("edit")}</button>
             %if s['key_set']:
               ${server_action(s['id'], 'forget_key', _("forget the key"))}
             %endif

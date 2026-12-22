@@ -51,6 +51,53 @@
     $(hide).hide();
     $(show).show();
   };
+  /* the admin pages */
+  // a row or form shown and hidden by its button's aria-controls
+  window.toggle_controlled = function(elem) {
+    var row = document.getElementById(elem.getAttribute('aria-controls'));
+    row.hidden = !row.hidden;
+    elem.setAttribute('aria-expanded', String(!row.hidden));
+  };
+  // an award's edit form, in its table cell (/admin/awards)
+  window.toggle_cell_form = function(elem) {
+    $(elem).parents('td').find('form').toggle();
+    return false;
+  };
+  window.show_selector = function(elem, selector) {
+    $(selector).show();
+  };
+  // importing a feed list that deletes the feeds left out asks first
+  window.confirm_if_removing = function(elem) {
+    return !(elem.form.remove && elem.form.remove.checked) ||
+        confirm(elem.getAttribute('data-confirm'));
+  };
+  // a file box that sends its form once a file's chosen
+  window.submit_own_form = function(elem) {
+    if (elem.value) {
+      elem.form.submit();
+    }
+  };
+  // /admin/cleanup's "tick them all"
+  window.tick_all_picks = function(elem) {
+    var on = elem.checked;
+    $(elem.form).find('input.admin-cleanup-pick').prop('checked', on);
+  };
+  // /admin/domains: look one up
+  $(document).on('submit', 'form.admin-domain-lookup', function(e) {
+    e.preventDefault();
+    var d = this.domain.value.trim();
+    if (d) {
+      window.location = '/admin/domain/' + encodeURIComponent(d);
+    }
+  });
+  // /admin/images: filter by name
+  $(document).on('input', '.images-filter', function() {
+    var q = this.value.toLowerCase();
+    $('.admin-images .image-card').each(function() {
+      $(this).toggle($(this).data('path').toLowerCase().indexOf(q) >= 0);
+    });
+  });
+
   // /admin/config's "use the ini's value"
   window.live_config_reset = function(elem, key) {
     var form = document.getElementById('live-config-reset');
@@ -82,6 +129,104 @@
       $('.details').slideUp();
       details.slideDown();
     }
+  });
+
+  /* /buttons: a demo's code shows and hides (buttondemopanel.html) */
+  $(document).on('click', '.button-demo .view-code', function() {
+    $(this).parent().addClass('show-demo');
+  });
+  $(document).on('click', '.button-demo .hide-code', function() {
+    $(this).parent().removeClass('show-demo');
+  });
+
+  /* /widget: the builder writes the widget's code and previews it
+     (widgetdemopanel.html; the form's data-base and data-sr-base are the
+     site's address and this vault's) */
+  function widgetEscapeHTML(text) {
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(text));
+    return div.innerHTML;
+  }
+
+  function widgetRadio(radios) {
+    for (var i = 0; i < radios.length; i++) {
+      if (radios[i].checked) {
+        return radios[i].value;
+      }
+    }
+  }
+
+  // the preview's /.embed?callback=showPreview calls this
+  window.showPreview = function(val) {
+    $("#previewbox").html(val);
+  };
+
+  function widgetUpdate() {
+    var f = document.forms.widget;
+    var base = f.getAttribute('data-base');
+    var srBase = f.getAttribute('data-sr-base');
+    var which = widgetRadio(f.which);
+    var url;
+    if (which == "all") {
+      url = srBase + "/" + f.what.value + "/.embed?limit=" +
+          f.num.value + "&t=" + f.when.value;
+      if (f.what.value == "new") {
+        url += "&sort=new";
+      }
+    } else if (which == "one") {
+      if (!f.who.value) return;
+      url = base + "/user/" + f.who.value + "/" +
+          f.where2.value + ".embed?limit=" + f.num.value +
+          "&sort=" + f.what.value;
+    } else if (which == "two") {
+      if (!f.domain.value) return;
+      url = base + "/domain/" + f.domain.value + "/" +
+          f.what.value + "/.embed?limit=" + f.num.value + "&t=" + f.when.value;
+      if (f.what.value == "new") {
+        url += "&sort=new";
+      }
+    } else {
+      return;
+    }
+    $("#preview").css("width", "");
+    if (f.expanded.checked) {
+      url += "&expanded=1";
+    }
+    if (f.nostyle.checked) {
+      url += "&style=off";
+      $("#css-options").hide();
+    } else {
+      $("#css-options").show();
+      if (f.border.checked && f.bord_color.value) {
+        url += "&bordercolor=" + f.bord_color.value;
+      }
+      if (f.background.checked && f.bg_color.value) {
+        url += "&bgcolor=" + f.bg_color.value;
+      }
+      if (f.twocol.checked) {
+        url += "&twocolumn=true";
+        $("#preview").css("width", "550px");
+      }
+    }
+
+    var script = '<script src="' +
+        widgetEscapeHTML(url).replace(/&amp;/g, '&') +
+        '" type="text/javascript"><' + '/script>';
+    $("#codebox").html(widgetEscapeHTML(script));
+    $.getScript(url + '&callback=showPreview');
+  }
+
+  $(document).on('submit', '#widget', function(e) {
+    e.preventDefault();
+    widgetUpdate();
+  });
+  $(document).on('change', '#widget select, #widget input[type=checkbox]', widgetUpdate);
+  $(document).on('focus', '#widget select[name=when]', widgetUpdate);
+  $(document).on('click', '#widget input[name=which]', widgetUpdate);
+  $(document).on('change blur', '#widget input[name=who], #widget input[name=domain]', widgetUpdate);
+  // typing in a choice's box (or picking its listing) chooses it
+  $(document).on('focus', '#widget select[name=where2], #widget input[name=who], #widget input[name=domain]', function() {
+    this.parentNode.firstChild.checked = 'checked';
   });
 
   // collapsible side boxes (sidecontentbox.html)

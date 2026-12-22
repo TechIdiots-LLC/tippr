@@ -98,7 +98,7 @@
       <table class="lined-table admin-cleanup-table">
         <tr>
           <th><input type="checkbox" checked aria-label="${_('tick them all')}"
-                     onclick="var on = this.checked; Array.prototype.forEach.call(this.form.querySelectorAll('input.admin-cleanup-pick'), function(b) { b.checked = on })"></th>
+                     data-click="tick_all_picks"></th>
           <th>${_("post")}</th><th>${_("vault")}</th><th>${_("posted by")}</th><th>${_("posted")}</th>
         </tr>
         %for link in thing.found:

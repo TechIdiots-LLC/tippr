@@ -152,7 +152,8 @@ var CLICK_FUNCTIONS = [
     'r.sponsored.country_changed', 'r.sponsored.region_changed',
     'r.sponsored.metro_changed', 'r.sponsored.toggleAuctionFields',
     'r.sponsored.submit_reporting_form', 'r.sponsored.submit_inventory_form',
-    'live_config_reset',
+    'live_config_reset', 'toggle_controlled', 'toggle_cell_form',
+    'show_selector', 'confirm_if_removing', 'submit_own_form', 'tick_all_picks',
     // what they're given to call
     'hide_thing', 'unread_thing', 'deleteRow', 'delete_img',
     'helpon', 'helpoff', 'r.wiki.helpon', 'r.wiki.helpoff',

@@ -181,7 +181,7 @@
     <button class="btn" type="submit" name="go" value="preview">${_("preview")}</button>
     <button class="btn" type="submit" name="go" value="import"
             data-confirm="${_("Delete the feeds that aren't in this list?")}"
-            onclick="return !(this.form.remove && this.form.remove.checked) || confirm(this.getAttribute('data-confirm'));">${_("import")}</button>
+            data-click="confirm_if_removing">${_("import")}</button>
   </form>
   %if bulk.get('error'):
     <p class="error">${bulk['error']}</p>
@@ -433,10 +433,10 @@
           %endif
           <button type="button" class="btn admin-feed-edit-toggle"
                   aria-expanded="${'true' if f['id'] == thing.edit else 'false'}" aria-controls="admin-feed-edit-${f['id']}"
-                  onclick="var row = document.getElementById('admin-feed-edit-${f['id']}'); row.hidden = !row.hidden; this.setAttribute('aria-expanded', String(!row.hidden));">${_("edit")}</button>
+                  data-click="toggle_controlled">${_("edit")}</button>
           <button type="button" class="btn admin-feed-edit-toggle"
                   aria-expanded="false" aria-controls="admin-feed-delete-${f['id']}"
-                  onclick="var row = document.getElementById('admin-feed-delete-${f['id']}'); row.hidden = !row.hidden; this.setAttribute('aria-expanded', String(!row.hidden));">${_("delete")}</button>
+                  data-click="toggle_controlled">${_("delete")}</button>
           </div>
           %endif
         </td>

@@ -52,8 +52,7 @@
 %endif
 
 <p>
-  <input type="search" class="images-filter" placeholder="${_('filter by name')}"
-         oninput="var q = this.value.toLowerCase(); $('.admin-images .image-card').each(function () { $(this).toggle($(this).data('path').toLowerCase().indexOf(q) >= 0) })">
+  <input type="search" class="images-filter" placeholder="${_('filter by name')}">
 </p>
 
 %if not thing.images:
@@ -85,7 +84,7 @@
       <input type="hidden" name="path" value="${image['path']}">
       <input type="hidden" name="show" value="${thing.show}">
       <input type="file" name="file" aria-label="${_('replace %(name)s') % dict(name=image['path'])}"
-             onchange="if (this.value) { this.form.submit(); }">
+             data-change="submit_own_form">
     </form>
     %if image['replacement']:
       <form action="/admin/images" method="post">

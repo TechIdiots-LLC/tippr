@@ -81,11 +81,8 @@ data-${name}="${value}"
 ## post: the API action the form is sent to by post_form (data-post);
 ## post_block: one at a time (data-post-block)
 ## data_attrs: data-* attributes for the form
-<%def name="submit_form(onsubmit='', action='', _class='', method='post', _id='', post='', post_block=False, data_attrs=None, **params)">
+<%def name="submit_form(action='', _class='', method='post', _id='', post='', post_block=False, data_attrs=None, **params)">
 <form class="${_class or ''}"
-      %if onsubmit:
-        onsubmit="${onsubmit}"
-      %endif
       %if post:
         data-post="${post}"
       %endif

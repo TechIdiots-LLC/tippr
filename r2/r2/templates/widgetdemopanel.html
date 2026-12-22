@@ -33,80 +33,6 @@
    scheme = embed_scheme()
  %>
 
-<script type="text/javascript">
-function escapeHTML(text) {
-  var div = document.createElement('div');
-  var text = document.createTextNode(text);
-  div.appendChild(text);
-  return div.innerHTML;
-}
-
-function getrval(r) {
-    for (var i=0; i < r.length; i++) {
-        if (r[i].checked) return r[i].value;
-    } 
-}
-
-function showPreview(val) {
-  $("#previewbox").html(val)
-}
-
-function update() {
-    f = document.forms.widget;
-    which = getrval(f.which);
-    if (which == "all") {
-        url = "${scheme}://${sr_domain}/" + f.what.value + "/.embed?limit=" +
-                      f.num.value + "&t=" + f.when.value;
-        if(f.what.value == "new") {
-           url += "&sort=new";
-        }
-    } else if (which == "one") {
-        if (!f.who.value) return;
-        url = "${scheme}://${domain}/user/"+f.who.value+"/"+
-                      f.where2.value+".embed?limit=" + f.num.value + 
-                      "&sort="+f.what.value;
-
-    } else if (which == "two") {
-        if(!f.domain.value) return;
-         url = "${scheme}://${domain}/domain/" + f.domain.value + "/" +
-                      f.what.value + "/.embed?limit=" 
-                      + f.num.value  + "&t=" + f.when.value;
-        if(f.what.value == "new") {
-           url += "&sort=new";
-        }
-    } else {
-        alert(which);
-    }
-    $("#preview").css("width", "");
-    if(f.expanded.checked) {
-      url += "&expanded=1";
-    }
-    if(f.nostyle.checked) {
-      url += "&style=off";
-      $("#css-options").hide();
-    }
-    else {
-      $("#css-options").show();
-      if(f.border.checked && f.bord_color.value) {
-        url += "&bordercolor=" + f.bord_color.value;
-      }
-      if(f.background.checked && f.bg_color.value) {
-        url += "&bgcolor=" + f.bg_color.value;
-      }
-      if(f.twocol.checked) {
-        url += "&twocolumn=true";
-        $("#preview").css("width", "550px");
-      }
-    }
-
-    script = '<script src="' + 
-                      escapeHTML(url).replace(/&amp;/g, '&') + 
-                      '" type="text/javascript"><'+'/script>';
-    $("#codebox").html(escapeHTML(script));
-    $.getScript(url+'&callback=showPreview');
-                      
-    }
-</script>
 
 <div class="instructions">
   
@@ -123,10 +49,11 @@ function update() {
 
   <h2>${_("which links do you want to display?")}</h2>
   
-  <form name="widget" action="" onsubmit="update(); return false" id="widget"
+  <form name="widget" action="" id="widget"
+        data-sr-base="${scheme}://${sr_domain}" data-base="${scheme}://${domain}"
         class="pretty-form">
     <%def name="when()" buffered="True">
-      <select name="when" onchange="update()" onfocus="update()">
+      <select name="when">
         <option value="hour">${_("this hour")}</option>
         <option value="day">${_("today")}</option>
         <option value="week">${_("this week")}</option>
@@ -135,8 +62,7 @@ function update() {
       </select>
     </%def>
     <%def name="where2()" buffered="True">
-      <select name="where2" onchange="update()"
-              onfocus="this.parentNode.firstChild.checked='checked'">
+      <select name="where2">
         <option value="submitted">${_("submitted by")}</option>
         <option value="saved">${_("saved by")}</option>
         <option value="liked">${_("upvoted by")}</option>
@@ -144,9 +70,7 @@ function update() {
       </select> 
     </%def>
     <%def name="text_input(name)" buffered="True">
-      <input type="text" name="${name}" value="" 
-             onfocus="this.parentNode.firstChild.checked='checked'"
-             onchange="update()" onblur="update()" />
+      <input type="text" name="${name}" value=""  />
     </%def>
    <table class="widget-preview preftable">
      <tr>
@@ -155,16 +79,15 @@ function update() {
        </th>
        <td class="prefright">
          <p>
-           <input type="radio" name="which" value="all" checked="checked" 
-                  onclick="update()" /> 
+           <input type="radio" name="which" value="all" checked="checked" /> 
            ${_("links from %(domain)s") % dict(domain = get_domain())}
          </p>
          <p>
-          <input type="radio" name="which" value="one" onclick="update()" /> 
+          <input type="radio" name="which" value="one" /> 
            ${_wsf("links %(submitted_by)s the user %(who)s", submitted_by=unsafe(where2()), who=unsafe(text_input("who")))}
          </p>
          <p>
-           <input type="radio" name="which" value="two" onclick="update()" /> 
+           <input type="radio" name="which" value="two" /> 
           ${_wsf("links from the domain %(domain)s", domain=unsafe(text_input("domain")))}
          </p>
        </td>
@@ -176,7 +99,7 @@ function update() {
        <td class="prefright">
          <p>
            <%def name="what()" buffered="True">
-           <select name="what" onchange="update()">
+           <select name="what">
              <option value="hot" selected="selected">${_("hottest")}</option>
              <option value="new">${_("newest")}</option>
              <option value="top">${_("top")}</option>
@@ -189,7 +112,7 @@ function update() {
          </p>
          <p>
            ${_("number of links to show")}:
-           <select name="num" onchange="update()">
+           <select name="num">
              <option value="5" selected="selected">5</option>
              <option value="10">10</option>
              <option value="20">20</option>
@@ -203,8 +126,7 @@ function update() {
        </th>
        <td class="prefright">
          <p>
-           <input name="nostyle" id="nostyle" type="checkbox"
-                  onchange="update()"/>
+           <input name="nostyle" id="nostyle" type="checkbox"/>
            <label for="nostyle">
              ${_("remove css styling")}  
              &#32;<span class="little gray">
@@ -213,8 +135,7 @@ function update() {
            </label>
          </p>
          <p>
-           <input name="expanded" id="expanded" type="checkbox"
-                  onchange="update()"/>
+           <input name="expanded" id="expanded" type="checkbox"/>
            <label for="expanded">
              ${_("enable in-widget voting")}  
              &#32;<span class="little gray">
@@ -224,15 +145,13 @@ function update() {
          </p>
          <div id="css-options">
          <p>
-           <input name="twocol" id="twocol" type="checkbox"
-                  onchange="update()"/>
+           <input name="twocol" id="twocol" type="checkbox"/>
            <label for="twocol">
              ${_("two columns")}
            </label>
          </p>
          <p>
-           <input name="background" id="background" type="checkbox"
-                  onchange="update()"/>
+           <input name="background" id="background" type="checkbox"/>
            <label for="background">
              ${_("background color")}
            </label>
@@ -242,8 +161,7 @@ function update() {
            </span>
          </p>
          <p>
-           <input name="border" id="border" type="checkbox" 
-                  onchange="update()"/>
+           <input name="border" id="border" type="checkbox"/>
            <label for="border"> 
              ${_("border color")}
            </label>
