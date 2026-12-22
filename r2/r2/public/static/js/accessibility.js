@@ -45,14 +45,14 @@
     });
   }
 
-  // the page's main heading, where it has none: a post's title on its own
-  // page, else the vault's name in the header
+  // the page's main heading: a post's title on its own page (the sidebar's
+  // h1s are the vault's), else the vault's name in the header if the page
+  // has none
   function markMainHeading() {
-    if (document.querySelector('h1, [role=heading][aria-level="1"]')) {
-      return;
+    var el = $('body.comments-page .linklisting .thing.link p.title')[0];
+    if (!el && !$('h1, [role=heading][aria-level="1"]').filter(':visible').length) {
+      el = $('#header .pagename')[0];
     }
-    var el = $('body.comments-page .linklisting .thing.link p.title')[0] ||
-      $('#header .pagename')[0];
     if (el) {
       el.setAttribute('role', 'heading');
       el.setAttribute('aria-level', '1');
