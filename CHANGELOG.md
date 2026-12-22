@@ -3,6 +3,7 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **The novelty languages are gone:** reddit's leet, LOL and pirate (tippr-i18n). Members who had chosen one see the site's default language, until they pick another.
 - **Accessibility.** Pages work from the keyboard and with screen readers, looking as before:
   - The Tab key moves through each page in reading order: post titles, the search box and the login forms no longer jump ahead of everything else, and "jump to content" is still the first stop. Where the keyboard is, an outline shows (the mouse doesn't draw it).
   - Enter and Space work the vote arrows (which say whether they're pressed), the sort and time menus, a post's preview button, comments' [–] and the grip of the pull-out list on the left (front page, multivaults, saved, ...), and each says whether it's open. Enter on a link follows it with the keyboard shortcuts on too (it opened the selected post).

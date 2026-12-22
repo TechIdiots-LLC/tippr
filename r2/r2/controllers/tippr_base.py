@@ -519,7 +519,8 @@ def set_iface_lang():
     try:
         set_lang(lang, fallback_lang=g.lang)
     except LanguageError:
-        lang = g.lang
+        # a language the site doesn't have (any more): its default
+        lang = c.lang = g.lang
         set_lang(lang, graceful_fail=True)
 
     try:
