@@ -108,6 +108,10 @@ def add_header(response):
     if mode() == "off":
         return
     _maybe_flush()
+    if g.uncompressedJS:
+        # development: each file's own script tag, the data and
+        # translations inline (r2.lib.js), and less.js in the browser
+        return
     if getattr(c, "csp_exempt", False):
         return
     if not (response.content_type or "").startswith("text/html"):

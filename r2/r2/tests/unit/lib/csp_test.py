@@ -43,7 +43,7 @@ class CspTestCase(unittest.TestCase):
         self.hardcache = FakeHardcache()
         self.g = SimpleNamespace(config={}, static_domain=None,
                                  hardcache=self.hardcache, log=MagicMock(),
-                                 google_analytics_id=None)
+                                 google_analytics_id=None, uncompressedJS=False)
         self.spam = {"captcha_provider": "builtin", "cleantalk_enabled": False}
         self.ads = False
         csp._pending.clear()
@@ -94,6 +94,11 @@ class TestHeader(CspTestCase):
         self.assertEqual(self.header(), {})
         self.g.config["csp_report_sample"] = "1"
         self.assertIn("Content-Security-Policy-Report-Only", self.header())
+
+    def test_not_in_development(self):
+        self.g.config["csp_report_sample"] = "1"
+        self.g.uncompressedJS = True
+        self.assertEqual(self.header(user_is_admin=True), {})
 
     def test_not_off_exempt_or_other_types(self):
         self.g.config["csp_report_sample"] = "1"
