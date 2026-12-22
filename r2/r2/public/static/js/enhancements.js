@@ -204,6 +204,10 @@ r.enhancements.keyboardNav = {
       return
     }
     var key = e.key === 'Enter' ? 'enter' : e.key
+    // Enter on a link or button presses it
+    if (key === 'enter' && $(e.target).closest('a[href], [role=button], [tabindex]').length) {
+      return
+    }
     if (key !== '?' && key !== 'enter') {
       key = key.toLowerCase()
     }

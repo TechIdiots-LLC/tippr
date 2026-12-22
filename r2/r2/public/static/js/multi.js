@@ -697,7 +697,7 @@ r.multi.MultiRenameForm = r.multi.MultiCopyForm.extend({
 r.multi.ListingChooser = Backbone.View.extend({
     events: {
         'click .create button': 'createClick',
-        'click .grippy': 'toggleCollapsed'
+        'click .grippy': 'grippyClick'
     },
 
     initialize: function() {
@@ -708,6 +708,7 @@ r.multi.ListingChooser = Backbone.View.extend({
             this.toggleCollapsed(true)
         }
         store.safeSet('ui.collapse.listingchooser')
+        r.multi.ListingChooser.updateExpanded()
 
         // HACK: fudge page heights for long lists of multis / short pages
         var thisHeight = this.$('.contents').height(),
@@ -729,8 +730,13 @@ r.multi.ListingChooser = Backbone.View.extend({
         }
     },
 
+    grippyClick: function() {
+        this.toggleCollapsed()
+    },
+
     toggleCollapsed: function(value) {
         $('body').toggleClass('listing-chooser-collapsed', value)
+        r.multi.ListingChooser.updateExpanded()
         // on phones it's opened and closed over the page; keep the saved
         // (desktop) preference as it is
         if (r.ui.mobileLayout && r.ui.mobileLayout.active) {
@@ -743,5 +749,11 @@ r.multi.ListingChooser = Backbone.View.extend({
                 'collapsed': $('body').is('.listing-chooser-collapsed')
             }
         })
+    }
+}, {
+    // the grippy says whether the list is open
+    updateExpanded: function() {
+        $('.listing-chooser .grippy').attr('aria-expanded',
+            String(!$('body').hasClass('listing-chooser-collapsed')))
     }
 })

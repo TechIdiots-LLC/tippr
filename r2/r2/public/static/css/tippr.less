@@ -10137,7 +10137,7 @@ body.with-listing-chooser {
                 z-index: -1;
             }
 
-            &:hover {
+            &:hover, &:focus-visible {
                 &:before {
                     opacity: 1;
                 }
@@ -10145,6 +10145,11 @@ body.with-listing-chooser {
                 &:after {
                     background: @tp-subtle;
                 }
+            }
+
+            &:focus-visible {
+                outline: 2px solid @tp-accent-strong;
+                outline-offset: -2px;
             }
         }
 
@@ -10174,6 +10179,12 @@ body.with-listing-chooser {
             width: 0;
             padding-right: @lc-grippy-width + @grippy-fudge;
             z-index: -1;
+
+            // out of the Tab order once it has slid shut
+            .contents {
+                visibility: hidden;
+                transition: visibility 0s linear .25s;
+            }
 
             .grippy {
                 z-index: 40;
@@ -11847,3 +11858,20 @@ body:not(.loggedin) .report-button {
 // the optional enhancements and night mode; after everything, so night mode
 // wins over the rules above
 @import "enhancements.less";
+
+// keyboard focus always shows, whatever the rules above say (outline: none
+// on titles, arrows, tabs); the mouse doesn't draw it
+:focus-visible {
+    outline: 2px solid @tp-accent-strong !important;
+    outline-offset: 1px;
+}
+
+// less movement for those who ask their system for it
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

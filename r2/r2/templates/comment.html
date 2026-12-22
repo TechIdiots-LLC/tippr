@@ -94,7 +94,9 @@ ${parent.midcol(cls = cls)}
        show = not thing.deleted
   %>
 
-  <a href="javascript:void(0)" class="expand" ${js_click("togglecomment")}>
+  <a href="javascript:void(0)" class="expand" role="button"
+     aria-expanded="${'false' if thing.collapsed else 'true'}"
+     aria-label="${_('show or hide this comment')}" ${js_click("togglecomment")}>
     ${"[%s]" % ("+" if thing.collapsed else "–")}
   </a>
 

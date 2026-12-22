@@ -7,6 +7,7 @@ function open_menu(menu) {
                                          $(menu).position().top) + "px");
                     })
         .addClass("active inuse");
+    menu.setAttribute('aria-expanded', 'true');
 };
 
 // a nav menu's dropdown (navmenu.html data-open-menu): before the body's
@@ -43,6 +44,12 @@ function close_menus(event) {
             $("#search_showmore").parent().show();
         }
     }
+
+    $('[data-open-menu][aria-expanded=true]').each(function() {
+        if (!$(this).siblings('.drop-choices').hasClass('inuse')) {
+            this.setAttribute('aria-expanded', 'false');
+        }
+    });
 };
 
 function select_tab_menu(tab_link, tab_name) {
@@ -619,6 +626,7 @@ function togglecomment(elem) {
   } else {
     expander.text("[–]")
   }
+  expander.attr("aria-expanded", String(isCollapsed))
 }
 
 function toggleSrQuarantine(elem) {

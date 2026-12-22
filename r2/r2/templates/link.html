@@ -143,10 +143,12 @@
   %if thing.link_child:
     %if not thing.link_child.expand and not selftext_hide:
       <div class="expando-button collapsed
-                  ${thing.link_child.css_style}"></div>
+                  ${thing.link_child.css_style}" role="button" tabindex="0"
+           aria-expanded="false" aria-label="${_('preview')}"></div>
     %elif thing.link_child.expand and not thing.link_child.position_inline:
       <div class="expando-button expanded
-                  ${thing.link_child.css_style}"></div>
+                  ${thing.link_child.css_style}" role="button" tabindex="0"
+           aria-expanded="true" aria-label="${_('preview')}"></div>
     %endif
   %endif
 

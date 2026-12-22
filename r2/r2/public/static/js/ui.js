@@ -172,6 +172,7 @@ r.ui.mobileLayout = {
         var $page = $(document.body);
         this.chooserWasCollapsed = $page.hasClass('listing-chooser-collapsed');
         $page.addClass('listing-chooser-collapsed');
+        r.multi && r.multi.ListingChooser && r.multi.ListingChooser.updateExpanded();
         // below the header, which is taller on phones than its desktop 67px
         var place = function() {
             var $header = $('#header');
@@ -190,6 +191,7 @@ r.ui.mobileLayout = {
         $chooser.css('top', '');
         $(document.body).toggleClass('listing-chooser-collapsed',
                                      !!this.chooserWasCollapsed);
+        r.multi && r.multi.ListingChooser && r.multi.ListingChooser.updateExpanded();
     },
 
     isOpen: function() {

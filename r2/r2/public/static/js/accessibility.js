@@ -5,6 +5,11 @@
 !function($) {
   var lastId = 0;
 
+  // jQuery's slides and fades too, for those who ask for less movement
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $.fx.off = true;
+  }
+
   function idFor(el) {
     if (!el.id) {
       el.id = 'a11y-' + (++lastId);
@@ -40,7 +45,34 @@
     });
   }
 
+  // the page's main heading, where it has none: a post's title on its own
+  // page, else the vault's name in the header
+  function markMainHeading() {
+    if (document.querySelector('h1, [role=heading][aria-level="1"]')) {
+      return;
+    }
+    var el = $('body.comments-page .linklisting .thing.link p.title')[0] ||
+      $('#header .pagename')[0];
+    if (el) {
+      el.setAttribute('role', 'heading');
+      el.setAttribute('aria-level', '1');
+    }
+  }
+
+  // Enter and Space press a role="button" that isn't a <button> (the vote
+  // arrows, the listing chooser's grippy)
+  $(document).on('keydown', '[role=button]', function(e) {
+    if (this.tagName === 'BUTTON' || e.target !== this ||
+        (e.key !== 'Enter' && e.key !== ' ') ||
+        e.ctrlKey || e.altKey || e.metaKey) {
+      return;
+    }
+    e.preventDefault();
+    this.click();
+  });
+
   $(function() {
     nameFields(document);
+    markMainHeading();
   });
 }(jQuery);

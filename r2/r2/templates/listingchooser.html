@@ -38,9 +38,10 @@
   %endfor
 </%def>
 
-<div class="listing-chooser">
-  <div class="grippy"></div>
-  <div class="contents">
+<nav class="listing-chooser" aria-label="${_('listings')}">
+  <div class="grippy" role="button" tabindex="0" aria-controls="listing-chooser-contents"
+       aria-label="${_('show or hide the list of listings')}"></div>
+  <div class="contents" id="listing-chooser-contents">
     <ul class="global">
       ${section_items(thing.sections['global'])}
     </ul>
@@ -66,7 +67,8 @@
       ${section_items(thing.sections['multi'])}
       <li class="create">
         <form>
-          <input type="text" class="multi-name" placeholder="${_('name')}"></input>
+          <input type="text" class="multi-name" placeholder="${_('name')}"
+                 aria-label="${_('name of the new multivault')}">
           <div class="error"></div>
           <button>${_('create')}</button><div class="throbber"></div>
         </form>
@@ -78,4 +80,4 @@
       ${section_items(thing.sections['other'])}
     </ul>
   </div>
-</div>
+</nav>

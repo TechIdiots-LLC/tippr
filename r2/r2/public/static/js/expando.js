@@ -37,7 +37,8 @@
 
     expand: function() {
       this.$button.addClass('expanded')
-                  .removeClass('collapsed');
+                  .removeClass('collapsed')
+                  .attr('aria-expanded', 'true');
       this.expanded = true;
       this.show();
     },
@@ -48,7 +49,8 @@
 
     collapse: function() {
       this.$button.addClass('collapsed')
-                  .removeClass('expanded');
+                  .removeClass('expanded')
+                  .attr('aria-expanded', 'false');
       this.expanded = false;
       this.hide();
     },

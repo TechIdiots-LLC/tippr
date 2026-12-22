@@ -229,6 +229,7 @@ ${self.RenderPrintable()}
        % else:
        aria-label="${_("downvote")}"
        % endif
+       aria-pressed="${'true' if mod else 'false'}"
        tabindex="0"
     %endif
     >
