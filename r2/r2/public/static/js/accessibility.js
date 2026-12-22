@@ -23,6 +23,7 @@
       var controls = $(this).children('.roundfield-content, .linefield-content')
         .find('input, textarea, select')
         .not('[type=hidden], [type=checkbox], [type=radio], [type=submit], [type=button], [type=file]')
+        .filter(':visible')
         .filter(function() {
           return !this.getAttribute('aria-label') && !this.getAttribute('aria-labelledby') &&
             !(this.id && document.querySelector('label[for="' + this.id + '"]')) &&

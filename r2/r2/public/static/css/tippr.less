@@ -84,6 +84,7 @@ address,caption,cite,code,dfn,em,strong,th,var { font-style:normal; font-weight:
 ol,ul { list-style:none; }
 caption,th { text-align:left; }
 h1,h2,h3,h4,h5,h6 { font-size:100%; }
+.search-header { color: @tp-text-grey; }
 q:before,q:after { content:''; }
 
 body {
@@ -2892,7 +2893,7 @@ textarea.gray { color: @tp-text-grey; }
 .status { margin: 5px 0 0 5px; font-size: small;}
 .error { color: red; font-size: small; }
 .red { color:red }
-.buygold { color: #9A7D2E; font-weight: bold; }
+.buygold { color: #856c27; font-weight: bold; }
 .line-through { text-decoration: line-through }
 
 #noresults { margin-right: 310px;  }
@@ -4376,7 +4377,7 @@ form input[type=radio] {margin: 2px .5em 0 0; }
     margin: 0;
 
     &.tippr-gold{
-        color: #9A7D2E;
+        color: #856c27;
     }
 }
 
@@ -5078,7 +5079,7 @@ ul.tabmenu.formtab {
 }
 
 .tabmenu.formtab .selected a {
-    color:white;
+    color: @tp-title;
     font-size: 130%;
     background-color: @tp-border-accent;
     border: none;
@@ -5680,7 +5681,7 @@ ul.colors {
 }
 
 .existing-campaigns > table > thead > tr > th {
-    @color: lighten(black, 45%);
+    @color: #696969;
     font-weight: bold;
     color: @color;
     border-bottom: 1px solid lighten(@color, 20%);
@@ -8482,7 +8483,7 @@ form#banned textarea {
 }
 
 .gold-accent.snoovatar-link {
-    color: #9A7D2E; 
+    color: #856c27; 
     display: block;
     padding: 0;
     margin: 3px 0;

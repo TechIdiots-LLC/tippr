@@ -461,7 +461,7 @@ action = add_vault(action, vault_path=False)
     <th>${_("comment options")}</th>
     <td class="prefright">
     <p>
-      ${_wsf("sort comments by %(sort)s", sort=unsafe(capture(comment_sort_options)))}
+      <label>${_wsf("sort comments by %(sort)s", sort=unsafe(capture(comment_sort_options)))}</label>
     </p>
     <p>
     ${checkbox(_(u"ignore suggested sorts"), "ignore_suggested_sort")}
