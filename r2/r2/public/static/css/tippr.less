@@ -3232,11 +3232,14 @@ label + #moresearchinfo {
     background-color: transparent;
     background-image: url(../search.png); /* SPRITE */
     background-repeat: no-repeat;
-    background-position: center;
-    // the 13px icon on a 24px target (WCAG 2.5.8)
+    // a 24px target (WCAG 2.5.8) around the 13px icon: it's cut from a
+    // sprite sheet, so padding makes the target and the image box stays
     height: 24px;
     width: 24px;
     .box-sizing(border-box);
+    padding: 5px 6px 6px 5px;
+    background-origin: content-box;
+    background-clip: content-box;
     border: none;
     margin: 0;
     margin-left: -27px; /* 24px target, its icon where the 13px one was */
@@ -3253,12 +3256,12 @@ label + #moresearchinfo {
     #search input[type=submit] {
         background-image: data-uri('../search-x2.png');
         background-size: 13px 13px;
-        background-position: center;
+        background-position: 0 0;
     }
 
     #search input[type=submit]:hover {
         background-image: data-uri('../search-mouseover-x2.png');
-        background-position: center;
+        background-position: 0 0;
     }
 }
 
