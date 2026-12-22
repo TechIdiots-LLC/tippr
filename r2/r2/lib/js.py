@@ -661,6 +661,7 @@ module["tippr"] = LocalizedModule("tippr.js",
     "admin-servers.js",
     "enhancements.js",
     "vault-settings.js",
+    "accessibility.js",
     # what the pages' inline scripts did; last, as it looks at the page
     "page-setup.js",
     PermissionsDataSource({

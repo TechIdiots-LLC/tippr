@@ -5901,9 +5901,16 @@ class UserText(CachedTemplate):
                  admin_takedown=False,
                  data_attrs={},
                  source=None,
+                 label=None,
                 ):
 
         css_class = "usertext"
+        # the textarea's name for screen readers; in a form field, its title
+        if label is None:
+            if post_form == 'comment' or isinstance(item, Comment):
+                label = _("comment")
+            elif isinstance(item, Link):
+                label = _("text")
         if cloneable:
             css_class += " cloneable"
         if extra_css:
@@ -5942,6 +5949,7 @@ class UserText(CachedTemplate):
                                 admin_takedown=admin_takedown,
                                 data_attrs=data_attrs,
                                 source=source,
+                                label=label,
                                )
 
 class MediaEmbedBody(CachedTemplate):

@@ -226,6 +226,9 @@
         <textarea rows="1" cols="1"
                   name="${thing.name}"
                   class="${thing.textarea_class}"
+                  %if thing.label:
+                    aria-label="${thing.label}"
+                  %endif
                   ${data(**thing.data_attrs)}
                   >${keep_space(thing.text)}</textarea>
       </div>

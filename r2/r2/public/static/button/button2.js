@@ -30,6 +30,7 @@
   }
   var frame = document.createElement('iframe');
   frame.src = src;
+  frame.title = 'votes for this page';
   frame.height = '69';
   frame.width = '51';
   frame.scrolling = 'no';

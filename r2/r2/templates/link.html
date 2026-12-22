@@ -50,7 +50,8 @@
   </span>
 </%def>
 
-<%def name="make_link(name, css_class)">
+## hidden: a copy of the title link, left out of screen readers and Tab
+<%def name="make_link(name, css_class, hidden=False)">
   <%
     media_override = thing.link_child and getattr(thing, 'media_override', False)
     if thing.is_self:
@@ -63,6 +64,9 @@
   <a class="${css_class} may-blank ${ c.user_is_loggedin and 'loggedin' or ''}
             ${ media_override and 'open-expando' or '' }"
      href="${url}"
+     %if hidden:
+       tabindex="-1" aria-hidden="true"
+     %endif
      %if thing.nofollow:
        rel="nofollow"
      %endif
@@ -281,7 +285,7 @@
 
 <%def name="thumbnail()">
   %if thing.thumbnail:
-  <%call expr="make_link('thumbnail', 'thumbnail ' + (thing.thumbnail if thing.thumbnail_sprited else ''))">
+  <%call expr="make_link('thumbnail', 'thumbnail ' + (thing.thumbnail if thing.thumbnail_sprited else ''), hidden=True)">
     ${thumbnail_img(thing)}
   </%call>
   %endif

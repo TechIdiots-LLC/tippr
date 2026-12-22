@@ -185,7 +185,7 @@ action = add_vault(action, vault_path=False)
   <input type="hidden" name="uh" value="${c.modhash}" />
 <table class="content preftable">
   <tr>
-    <th>${_("interface language")}</th>
+    <th><label for="lang">${_("interface language")}</label></th>
     <td class="prefright">
       ${language_tool(allow_blank = False, show_regions = True,
                       default_lang = c.user.pref_lang)}
@@ -333,10 +333,10 @@ action = add_vault(action, vault_path=False)
          <span class="details">${_("(except my own)")}</span>
       </p>
       <p>
-        ${_wsf("display %(num)s links at once", num=unsafe(capture(link_options)))}
+        <label>${_wsf("display %(num)s links at once", num=unsafe(capture(link_options)))}</label>
       </p>
       <p>
-        ${_wsf("sort posts by %(sort)s", sort=unsafe(capture(listing_sort_options)))}
+        <label>${_wsf("sort posts by %(sort)s", sort=unsafe(capture(listing_sort_options)))}</label>
         &#32;<span class="details">${_("(on the front page, and in vaults whose moderators haven't chosen; or everywhere, with \"ignore suggested sorts\")")}</span>
       </p>
       <%
@@ -344,7 +344,7 @@ action = add_vault(action, vault_path=False)
          'min_link_score'))
          %>
       <p>
-      ${_wsf("don't show me submissions with a score less than %(num)s", num=input)}
+      <label>${_wsf("don't show me submissions with a score less than %(num)s", num=input)}</label>
       &#32;<span class="details">${_("(leave blank to show all submissions)")}</span>
       </p>
     </td>
@@ -406,12 +406,12 @@ action = add_vault(action, vault_path=False)
         <span class="details">${_("(\"3 new\" by posts you've opened before, and the new comments highlighted when you go back; remembered in this browser)")}</span>
       </p>
       <p>
-        ${_("posts you've opened:")}
+        <label>${_("posts you've opened:")}
         <select name="visited_posts">
           %for value, label in (("show", _("show as usual")), ("fade", _("fade them")), ("hide", _("hide them"))):
             <option value="${value}" ${"selected" if c.user.pref_visited_posts == value else ""}>${label}</option>
           %endfor
-        </select>
+        </select></label>
         &#32;
         <span class="details">${_("(remembered in this browser)")}</span>
       </p>
@@ -476,7 +476,7 @@ action = add_vault(action, vault_path=False)
                               'min_comment_score'))
        %>
     <p>
-      ${_wsf("don't show me comments with a score less than %(num)s", num=input)}
+      <label>${_wsf("don't show me comments with a score less than %(num)s", num=input)}</label>
       &#32;<span class="details">${_("(leave blank to show all comments)")}</span>
     </p>
     <p>
@@ -485,7 +485,7 @@ action = add_vault(action, vault_path=False)
                               'num_comments'))
        %>
     <% s = c.user.pref_num_comments %>
-    ${_wsf("display %(num)s comments by default", num=input)}
+    <label>${_wsf("display %(num)s comments by default", num=input)}</label>
     &#32;
     <span class="details">
       (1 - ${g.max_comments});

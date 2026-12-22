@@ -31,7 +31,7 @@ from r2.lib.utils import timesince
 
 <div class="rounded gold-accent comment-visits-box">
   <div class="title">
-    ${_("Highlight comments posted since previous visit:")}&#32;
+    <label for="comment-visits">${_("Highlight comments posted since previous visit:")}</label>&#32;
     <select id="comment-visits">
       %for i, visit in enumerate(thing.visits):
         <option value="${visit.isoformat()}"
