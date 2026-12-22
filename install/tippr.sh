@@ -373,6 +373,16 @@ function record_built {
 function clone_tippr_service_repo {
     local name=$1
     local repo=${2:-tippr/tippr-service-$1}
+    local destination=$TIPPR_SRC/$name
+    # A checkout from an earlier install is brought up to date (fast-forward
+    # only): the tippr code it runs with may need its newer version, e.g. one
+    # without a package the venv no longer has (requirements-retired.txt). A
+    # release's copy (no .git) stays the version it was released with.
+    if [ -d "$destination/.git" ]; then
+        echo "Updating $destination"
+        sudo -u $TIPPR_USER -H git -C "$destination" pull --ff-only --quiet ||
+            echo "WARNING: couldn't update $destination (changed by hand, or no network?); keeping it as it is"
+    fi
     clone_tippr_repo $name "$repo"
 }
 
