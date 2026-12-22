@@ -5588,6 +5588,8 @@ class RenderableCampaign(Templated):
         self.is_live = is_live
         self.is_complete = is_complete
         self.is_edited_live = is_edited_live
+        # a live campaign edited so it needs approving again (POST_edit_campaign)
+        self.needs_approval = not getattr(campaign, "is_approved", True)
         self.needs_refund = (is_complete and c.user_is_sponsor and
                              (transaction and not transaction.is_refund()) and
                              self.spent < campaign.total_budget_dollars)

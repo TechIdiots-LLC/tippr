@@ -26,6 +26,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **A sponsored post's page opens once its campaign is live.** With pausing on (`feature_pause_ads`), the campaign list failed with an error as soon as a campaign went live, so its sponsor couldn't see, pause or end it.
 - **Sponsored posts show on the front page.** None ever did: the spotlight asked for the front page's campaigns under a name they aren't kept under (a leftover from 2013), and once one was found, signing its click link failed (a Python 3 leftover). Gold members still don't see them unless they turn "hide ads" off.
 - **Changes to shared templates show up after an update.** The render cache knew a template by its own file only, so a change to one it builds on (printable.html under every post and comment, utils.html under nearly everything) left visitors seeing the old markup until the cached copies expired; it now goes by the template and every template it inherits, imports or includes.
 - **Removing a vault from a multi on its page sticks.** For the vaults the multi had when the page loaded, the request went to the wrong address and failed, so the vault came back on the next visit.
