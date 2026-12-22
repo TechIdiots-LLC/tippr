@@ -236,7 +236,7 @@ label.disabled { color: gray; }
 .flat-list {list-style-type: none; display: inline;}
 .flat-list li, .flat-list form {display: inline; white-space: nowrap; }
 
-.flat-list li a.gold { color: #9a7d2e; font-weight: bold; }
+.flat-list li a.gold { color: #856c27; font-weight: bold; }
 .flat-list li.selected a { color: @tp-accent-strong; }
 
 .link .flat-list { display: block; padding: 1px 0; }
@@ -247,13 +247,13 @@ ul.flat-vert {text-align: left;}
 
 .flat-vert.title {
     font-family: @tp-font;
-    color: #777;
+    color: @tp-text-grey;
     font-size: 18px;
     font-weight: normal;
     margin-bottom: 5px;
  }
 
-.separator { color: gray; margin: 0px .7ex 0px .7ex; cursor: default; }
+.separator { color: @tp-text-grey; margin: 0px .7ex 0px .7ex; cursor: default; }
 
 .pref-lang { font-weight: bold; }
 .pref { font-weight: bold; }
@@ -346,7 +346,7 @@ ul.flat-vert {text-align: left;}
 #modmail.nohavemail {
     background-image: url(../modmailgray.png);  /* SPRITE */
 }
-.user {color: gray;}
+.user {color: @tp-text-grey;}
 .user .userkarma {
     font-weight: bold;
 }
@@ -430,7 +430,7 @@ ul.flat-vert {text-align: left;}
     background-image: url(../droparrowgray.gif);
     padding-right: 21px;
     text-decoration: underline;
-    color: gray; 
+    color: @tp-text-grey; 
  }
 
 .drop-choices.lightdrop {
@@ -572,7 +572,7 @@ ul.flat-vert {text-align: left;}
 
     border: 0;
     border-radius: 8px;
-    background: @tp-accent;
+    background: @tp-accent-button;
 
     font-size:150%;
     font-weight:bold;
@@ -666,7 +666,7 @@ ul.flat-vert {text-align: left;}
 }
 
 .sidebox.gold .morelink a, .sidebox.gold .morelink a:visited {
-    color:#9a7d2e;
+    color:#856c27;
 }
 
 .sidebox.gold .morelink:hover {
@@ -725,7 +725,7 @@ ul.flat-vert {text-align: left;}
 .infotable .small { font-size: smaller; }
 .infotable td { padding-right: 1em; }
 .infotable a:hover { text-decoration: underline }
-.infotable .state-button a {  background-color: #F0F0F0; color: gray; }
+.infotable .state-button a {  background-color: #F0F0F0; color: @tp-text-grey; }
 .infotable .bold { font-weight: bold; }
 .infotable .invalid-user { background-color: pink}
 .infotable .organic-vote { border: 1px solid green; }
@@ -811,9 +811,9 @@ body > .content .link.compressed .midcol {
     margin-left: 3px;
     opacity: 1;
 }
-.domain { color: #888; font-size:@tp-font-xs; white-space: nowrap; }
+.domain { color: @tp-text-grey; font-size:@tp-font-xs; white-space: nowrap; }
 .domain a {
-    color: #888;
+    color: @tp-text-grey;
     display: inline-block;
     overflow: hidden;
     white-space: nowrap;
@@ -837,7 +837,7 @@ body > .content .link.compressed .midcol {
 @admin-color: #ff0011;
 
 .user-distinction {
-  color: #888;
+  color: @tp-text-grey;
   font-size:@tp-font-xs;
   margin: 5px 5px 0px 5px;
 }
@@ -848,7 +848,7 @@ body > .content .link.compressed .midcol {
   font-weight: bold;
 }
 
-.tagline { color:#888; font-size:@tp-font-xs; }
+.tagline { color:@tp-text-grey; font-size:@tp-font-xs; }
 .tagline a {color: @tp-link; text-decoration: none; }
 .tagline .friend    { color: @tp-accent-strong }
 .tagline .submitter { color: #0055df }
@@ -864,7 +864,7 @@ body > .content .link.compressed .midcol {
 }
 
 .tagline .userattrs .bot {
-    color: gray;
+    color: @tp-text-grey;
     font-variant: small-caps;
 }
 
@@ -1125,7 +1125,7 @@ body.with-listing-chooser.explore-page #header .pagename {
     }
 
     .explore-vault-details {
-        color: #777;
+        color: @tp-text-grey;
         display: inline-block;
         font-size: @tp-font-xs;
         font-weight: normal;
@@ -1138,7 +1138,7 @@ body.with-listing-chooser.explore-page #header .pagename {
             background-color: transparent;
             background-image: none;
             border: none;
-            color: #aaa;
+            color: @tp-text-grey;
             border: 1px solid @tp-line;
             border-radius: 2px;
             margin-left: 10px;
@@ -1215,7 +1215,7 @@ body.with-listing-chooser.explore-page #header .pagename {
     }
     .comment {
         border-left: solid 2px @tp-line-soft;
-        color: #888;
+        color: @tp-text-grey;
         margin: -3px 0 3px 5px;
         max-height: 100px;
         overflow-x: hidden;
@@ -1240,7 +1240,7 @@ body.with-listing-chooser.explore-page #header .pagename {
         width: 100%;
     }
     .comment-link {
-        color: #888;
+        color: @tp-text-grey;
         display: inline-block;
         font-weight: bold;
         padding: 0 0 8px 5px;
@@ -1274,7 +1274,7 @@ body.with-listing-chooser.explore-page #header .pagename {
 .ajaxhook { position: absolute; top: -1000px; left: 0px; }
 
 .nextprev, .next-suggestions {
-    color: gray;
+    color: @tp-text-grey;
     font-size: larger;
     margin-top: 10px;
 
@@ -1327,7 +1327,7 @@ body.with-listing-chooser.explore-page #header .pagename {
 
 /* corner help */
 .help a.help {
-    color: #808080;
+    color: @tp-text-grey;
     text-decoration: underline;
 }
 
@@ -1692,7 +1692,7 @@ body.with-listing-chooser.explore-page #header .pagename {
 
 .promoted-list { font-size: larger; }
 .promoted-list .unpromote-button { display: inline }
-.promoted-list .unpromote-button a { color: gray; }
+.promoted-list .unpromote-button a { color: @tp-text-grey; }
 
 
 .help-cover.promoted {
@@ -1709,7 +1709,7 @@ body.with-listing-chooser.explore-page #header .pagename {
 }
 
 .sponsored-tagline {
-    color: #808080;
+    color: @tp-text-grey;
     bottom: 0;
     margin: 0 5px 5px 0;
     position: absolute;
@@ -1780,7 +1780,7 @@ body.with-listing-chooser.explore-page #header .pagename {
 .panestack-title a.title-button.gold {
     background-color: #fff088;
     color: #6a4d00;
-    border: 1px solid #9a7d2e;
+    border: 1px solid #856c27;
     padding: 1px 5px;
     border-radius: 3px;
 }
@@ -1789,7 +1789,7 @@ body.with-listing-chooser.explore-page #header .pagename {
     border: none;
     margin: 0 310px 10px 10px;
     padding: 0;
-    color: gray;
+    color: @tp-text-grey;
 
     form.toggle { margin-left: 8px; }
 }
@@ -1799,7 +1799,7 @@ body.with-listing-chooser.explore-page #header .pagename {
 }
 
 .commentarea .menuarea .toggle a {
-    color: gray;
+    color: @tp-text-grey;
     font-weight: bold;
     font-size: @tp-font-xs;
 }
@@ -1829,7 +1829,7 @@ body.with-listing-chooser.explore-page #header .pagename {
 .infobar.gold {
     background-color: #fffdcc;
     border: 1px solid #e1b000;
-    color: #9a7d2e;
+    color: #856c27;
 }
 
 .content .infobar.gold:before {
@@ -1880,7 +1880,7 @@ body.with-listing-chooser.explore-page #header .pagename {
 
 .infobar.welcome a {
     margin-left: 2%;
-    background: #e75018;
+    background: #c94515;
     font-size: 11px;
     font-weight: bold;
     color: white;
@@ -2008,7 +2008,7 @@ body.with-listing-chooser.explore-page #header .pagename {
     margin: 5px;
 
     .md, .md p, .options {
-        color: #888888;
+        color: @tp-text-grey;
         font-weight: bold;
         font-size: 11px;
         display: inline;
@@ -2041,7 +2041,7 @@ a.star { text-decoration: none; color: @tp-upvote }
 }
 
 .entry .buttons li a {
-    color: #888;
+    color: @tp-text-grey;
     font-weight: bold;
     padding: 0 1px;
 }
@@ -2105,7 +2105,7 @@ a.star { text-decoration: none; color: @tp-upvote }
 .link.compressed { margin-bottom: 5px; }
 .link.compressed .rank { margin-top: 10px; }
 .link.compressed .title { margin: -2px 0 3px }
-.link.compressed .score { color: #888888 }
+.link.compressed .score { color: @tp-text-grey }
 .link.compressed .score-placeholder { height: 3px }
 .link.compressed .vault { font-weight: bold }
 .link.compressed .tagline { display: inline; margin-right: 12px }
@@ -2144,7 +2144,7 @@ a.star { text-decoration: none; color: @tp-upvote }
   }
 
   small {
-    color: gray;
+    color: @tp-text-grey;
   }
 
   .tippr-entry {
@@ -2218,7 +2218,7 @@ body.show-controversial .comment.controversial > .entry .score:after {
     }
 
     .tagline, .tagline a {
-        color: gray;
+        color: @tp-text-grey;
 
         :not(.expand) {
             font-style: italic;
@@ -2238,7 +2238,7 @@ body.show-controversial .comment.controversial > .entry .score:after {
 
 .admin_takedown {
     background-color: @tp-subtle;
-    color: #888888;
+    color: @tp-text-grey;
     padding: 3px;
     
     a:link {
@@ -2290,7 +2290,7 @@ body.show-controversial .comment.controversial > .entry .score:after {
     padding: 5px;
 }
 
-textarea.gray { color: gray; }
+textarea.gray { color: @tp-text-grey; }
 
 .deepthread:after {
     background-image: url(../continue-thread.png);  /* SPRITE */
@@ -2307,7 +2307,7 @@ textarea.gray { color: gray; }
 .morecomments {font-size: larger}
 .morecomments a { color: @tp-link }
 .morecomments a:hover { text-decoration: underline}
-.morecomments .gray {font-weight: normal; color: gray}
+.morecomments .gray {font-weight: normal; color: @tp-text-grey}
 
 .expand-btn { 
     font-size: smaller;
@@ -2339,7 +2339,7 @@ textarea.gray { color: gray; }
 
     &.threaded {
         .tagline, .tagline a {
-            color: gray;
+            color: @tp-text-grey;
 
             :not(.expand) {
                 font-style: italic;
@@ -2365,7 +2365,7 @@ textarea.gray { color: gray; }
 }
 
 .message .collapsed .head { 
-    color: #888888;
+    color: @tp-text-grey;
     font-style: italic;
 }
 
@@ -2620,7 +2620,7 @@ textarea.gray { color: gray; }
         margin-top: 1em;
         font-style: italic;
         font-size: 0.8em;
-        color: #808080;
+        color: @tp-text-grey;
 
         p { margin: 2px; }
         strong { font-style: inherit; }
@@ -2696,7 +2696,7 @@ textarea.gray { color: gray; }
 
 .commentbody.border { background-color: #ffc; padding-left: 5px}
 .commentbody.grayed {
-    color: gray;
+    color: @tp-text-grey;
     background-color: @tp-gray-strong;
     padding-left: 5px;
 }
@@ -2741,7 +2741,7 @@ textarea.gray { color: gray; }
 }
 
 .footer {
-    color: gray;
+    color: @tp-text-grey;
     padding: 5px;
     margin: 15px auto;
     border:1px solid @tp-line-soft;
@@ -3234,7 +3234,7 @@ label + #moresearchinfo {
 
 
 
-.legal {color: #808080; font-family: serif; font-size: small; margin-top: 20px; }
+.legal {color: @tp-text-grey; font-family: serif; font-size: small; margin-top: 20px; }
 .legal a {text-decoration: underline}
 
 .divide { border-right: 2px solid #D3D3D3; margin-right: -2px; }
@@ -3276,7 +3276,7 @@ label + #moresearchinfo {
     width: 40%;
     min-width: 20em;
     margin-top: 1.25em;
-    color: #777;
+    color: @tp-text-grey;
 
     .md {
         font-size: 1.1em;
@@ -3577,7 +3577,7 @@ label + #moresearchinfo {
 
 .little a { font-size: @tp-font-xs;  }
 
-.oldbylink a {  background-color: #F0F0F0; margin: 2px; color: gray}
+.oldbylink a {  background-color: #F0F0F0; margin: 2px; color: @tp-text-grey}
 
 .error-log {
     clear: both;
@@ -3865,7 +3865,7 @@ label + #moresearchinfo {
     color: @tp-link;
 }
 .vote-invalid {
-    color: #888888 !important;
+    color: @tp-text-grey !important;
     font-style: italic;
 }
 
@@ -3879,8 +3879,8 @@ label + #moresearchinfo {
     display: none;
 }
 
-.bottommenu { color: gray; font-size: smaller; clear: both}
-.bottommenu a { color: gray; text-decoration: underline;   }
+.bottommenu { color: @tp-text-grey; font-size: smaller; clear: both}
+.bottommenu a { color: @tp-text-grey; text-decoration: underline;   }
 .bottommenu .updated {
     color: green;
 }
@@ -3888,7 +3888,7 @@ label + #moresearchinfo {
 .debuginfo {
     text-align: right;
     padding: 5px;
-    color: gray;
+    color: @tp-text-grey;
     font-size: smaller;
     clear: both;
 }
@@ -3902,7 +3902,7 @@ label + #moresearchinfo {
 
 .button {
     border-collapse: collapse;
-    color: gray;
+    color: @tp-text-grey;
     text-align: center;
     margin: 1px;
     color: @tp-link;
@@ -3949,14 +3949,14 @@ button.button[disabled] {
 }
 .button .blog {
     border: 1px solid #c7def7;
-    color: gray;
+    color: @tp-text-grey;
     text-align: center;
     margin: 0px;
     border-radius: 4px;
     background-color:@tp-surface;
 }
 
-.button .blog .r { color: gray;  }
+.button .blog .r { color: @tp-text-grey;  }
 .button .blog .score { white-space: nowrap; }
 
 .button a:hover { text-decoration: underline }
@@ -4372,7 +4372,7 @@ form input[type=radio] {margin: 2px .5em 0 0; }
 
 .preftable .details { 
     font-size: smaller ;
-    color: gray;
+    color: @tp-text-grey;
     margin: 0;
 
     &.tippr-gold{
@@ -4600,7 +4600,7 @@ form input[type=radio] {margin: 2px .5em 0 0; }
 }
 
 .little { font-size: smaller  }
-.gray { color: gray }
+.gray { color: @tp-text-grey }
 
 /* stats page */
 
@@ -4609,7 +4609,7 @@ form input[type=radio] {margin: 2px .5em 0 0; }
 .stats td.sec { padding-bottom: 7px; font-size : 18px; font-weight: normal }
 .stats a {color: @tp-link}
 .stats a:hover {text-decoration: underline;}
-.stats td.k { color: gray }
+.stats td.k { color: @tp-text-grey }
 .stats th { text-align: left; background-color: whitesmoke; 
             color: @tp-link; font-weight: bold;}
 .stats td.ri { padding-left: 20px; text-align: right}
@@ -4866,7 +4866,7 @@ ul#image-preview-list .description pre {
 
 .vault-bar .separator {color: gray; }
 .vault-bar a {color: black;} 
-.vault-bar a.gold { color: #9a7d2e; font-weight: bold; }
+.vault-bar a.gold { color: #856c27; font-weight: bold; }
 
 #vault-more-link {
     color: @tp-topbar-text;
@@ -5317,7 +5317,7 @@ ul.tabmenu.formtab {
 }
 
 .usertext.grayed .usertext-body {
-    color: gray;
+    color: @tp-text-grey;
     background-color: @tp-gray;
     padding-left: 5px;
     padding-right: 5px;
@@ -5789,7 +5789,7 @@ ul.colors {
 
 .geotargeting-disabled {
     font-size: 13px;
-    color: grey;
+    color: @tp-text-grey;
 }
 
 .collection-selector {
@@ -6243,7 +6243,7 @@ p.totals-are-preliminary {
 .award-square .winner-info {
     line-height: 15px;
     margin-top: 15px;
-    color: gray;
+    color: @tp-text-grey;
 }
 
 .award-square .winner-name {
@@ -6274,7 +6274,7 @@ table.lined-table {
 }
 
 .sponsorshipbox span { 
-    color: gray;
+    color: @tp-text-grey;
 }
 
 .sponsorshipbox div { 
@@ -6509,7 +6509,7 @@ table.lined-table {
 }
 
 .ui-datepicker-inline .ui-datepicker-calendar td span {
-    color: #888;
+    color: @tp-text-grey;
 }
 
 .ui-datepicker-inline .ui-datepicker-calendar td a.ui-state-hover  {
@@ -7340,7 +7340,7 @@ div #campaign-field {
             border: 0;
             background: transparent;
             font-style: italic;
-            color: grey;
+            color: @tp-text-grey;
             padding: 0;
             font-size: 13px;
             line-height: 20px;
@@ -7382,11 +7382,11 @@ div #campaign-field {
 
 .geotargeting-disabled {
     font-size: 12px;
-    color: grey;
+    color: @tp-text-grey;
 }
 
-.fancy-settings h1 { font-size: 200%; color: #999; margin:10px 5px; }
-.fancy-settings h2 { font-size: 200%; font-weight:normal; color: #999; margin:10px 5px; }
+.fancy-settings h1 { font-size: 200%; color: @tp-text-grey; margin:10px 5px; }
+.fancy-settings h2 { font-size: 200%; font-weight:normal; color: @tp-text-grey; margin:10px 5px; }
 .fancy-settings h1 strong { font-weight:bold; color: #666;  }
 
 .bidding-history { 
@@ -7557,7 +7557,7 @@ dd { margin-left: 20px;  }
     border-top: 1px solid gray;
     padding-top: 2px;
     font-size: 80%;
-    color: gray;
+    color: @tp-text-grey;
 }
 
 .titlebox .age {float: right;}
@@ -7606,7 +7606,7 @@ dd { margin-left: 20px;  }
         margin: 0;
         border: none;
         background: none;
-        color: #888;
+        color: @tp-text-grey;
         font-weight: bold;
 
         &:hover {
@@ -7657,7 +7657,7 @@ dd { margin-left: 20px;  }
 
     h3 {
         font-weight: normal;
-        color: #777;
+        color: @tp-text-grey;
         margin-bottom: 3px;
     }
 
@@ -7933,7 +7933,7 @@ dd { margin-left: 20px;  }
 
     p {
         font-size: 1.5em;
-        color: gray;
+        color: @tp-text-grey;
     }
 }
 
@@ -7956,14 +7956,14 @@ dd { margin-left: 20px;  }
 }
 
 .sidecontentbox .more a { 
-    color: gray; 
+    color: @tp-text-grey; 
 }
 
 .sidecontentbox .title h1 {
     display: inline;
     text-transform:uppercase;
     margin: 0;
-    color: gray;
+    color: @tp-text-grey;
     font-size: 130%;
 }
 
@@ -7994,7 +7994,7 @@ dd { margin-left: 20px;  }
     margin: 0;
     padding: 5px 0px;
     font-size: smaller;
-    color: gray;
+    color: @tp-text-grey;
     background: @tp-surface none no-repeat scroll center left;
 }
 
@@ -8333,7 +8333,7 @@ a.pretty-button:hover { text-decoration: none !important }
     padding: 0 10px 5px;
     background-color: #fffdcc;
     border: solid 1px #e1b000;
-    color: #9a7d2e;
+    color: #856c27;
     display: inline-block;
 }
 
@@ -8368,7 +8368,7 @@ body:not(.gold) .allminus-link {
 }
 
 .gilded-link a {
-    color: #9a7d2e;
+    color: #856c27;
     font-weight: bold;
     font-size: 1.15em;
 }
@@ -8477,7 +8477,7 @@ form#banned textarea {
 .gold-accent .pretty-form button {
     background-color: #fff088;
     color: #6a4d00;
-    border: 1px solid #9a7d2e;
+    border: 1px solid #856c27;
     border-radius: 3px;
 }
 
@@ -8525,7 +8525,7 @@ form#banned textarea {
     margin-bottom: 5px;
 }
 .giftgold a {
-    color: #9a7d2e;
+    color: #856c27;
     font-weight: bold;
 }
 .giftgold a:before,
@@ -9245,11 +9245,11 @@ form#banned textarea {
 }
 
 .api-help .toc > ul > li > strong {
-    color: #aaa;
+    color: @tp-text-grey;
 }
 
 .api-help .toc a.section {
-    color: #888;
+    color: @tp-text-grey;
     font-weight: bold;
 }
 
@@ -9385,7 +9385,7 @@ form#banned textarea {
 
 .api-help .endpoint .method, .api-help .endpoint .extensions {
     font-weight: normal;
-    color: gray;
+    color: @tp-text-grey;
 }
 
 .api-help .endpoint .extensions {
@@ -9623,7 +9623,7 @@ form#banned textarea {
 }
 
 .vault-interest-bar .results .random {
-    color: gray;
+    color: @tp-text-grey;
     font-weight: bold;
 }
 
@@ -9898,7 +9898,7 @@ body.post-under-6h-old .gilded-icon {
     }
 
     p.aside {
-        color: #777;
+        color: @tp-text-grey;
         font-style: italic;
 
         a {
@@ -10197,7 +10197,7 @@ body.with-listing-chooser {
 
 .listing-chooser {
     h3 {
-        color: #777;
+        color: @tp-text-grey;
         text-align: right;
         padding: 4px;
     }
@@ -10275,7 +10275,7 @@ body.with-listing-chooser {
             margin-right: 5px;
 
             .description {
-                color: gray;
+                color: @tp-text-grey;
                 font-size: .8em;
                 font-weight: normal;
                 white-space: nowrap;
@@ -10317,14 +10317,14 @@ body.with-listing-chooser {
         &.gold-perks {
             background: @tp-gray;
             a {
-                color: #9a7d2e;
+                color: #856c27;
             }
 
             &.selected {
                 border-color: lighten(#c4b487, 6%);
 
                 &:before {
-                    border-left-color: lighten(#9a7d2e, 15%);
+                    border-left-color: lighten(#856c27, 15%);
                 }
             }
         }
@@ -10565,7 +10565,7 @@ body.with-listing-chooser {
     }
 
     .comments {
-        color: #888;
+        color: @tp-text-grey;
         font-weight: bold;
         white-space: nowrap;
 
@@ -11158,7 +11158,7 @@ body.with-listing-chooser {
 /* Gold only vaults */
 
 .gold-only {
-  @gold: #9a7d2e;
+  @gold: #856c27;
   @light-gold: #faf1b3;
 
   #header {
@@ -11505,7 +11505,7 @@ ul.report-reasons {
 
 .more-actions {
     .title {
-        color: #888;
+        color: @tp-text-grey;
 
         &:hover {
             cursor: pointer;
@@ -11760,7 +11760,7 @@ body:not(.loggedin) .report-button {
         padding: 6px 14px;
         border: 1px solid @tp-accent-strong;
         border-radius: 4px;
-        background: @tp-accent;
+        background: @tp-accent-button;
         color: @tp-on-accent;
         font-weight: bold;
         cursor: pointer;

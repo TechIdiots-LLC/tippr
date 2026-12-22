@@ -29,12 +29,13 @@
     --tp-bg: #f2f6f7;              // page background
     --tp-surface: #ffffff;         // cards, boxes, the header
     --tp-text: #1d2a30;
-    --tp-text-muted: #6b7f86;
+    --tp-text-muted: #61747a;
+    --tp-text-grey: #707070;       // grey text: taglines, details (4.5:1 on the page)
     --tp-border: #dde7ea;
     --tp-panel: #e8eff1;           // side panels (the listing chooser)
-    --tp-link: #0b7a87;            // links (was reddit's #369)
+    --tp-link: #0a7480;            // links (was reddit's #369)
     --tp-accent: #12a4b5;          // brand teal
-    --tp-accent-strong: #0b7f8c;   // selected tabs and highlights (was orangered)
+    --tp-accent-strong: #0a7480;   // selected tabs and highlights (was orangered)
     --tp-tint: #e3f6f8;            // tinted areas (was #cee3f8)
     --tp-tint-soft: #f0f9fa;       // faintly tinted areas (was #eff7ff)
     --tp-border-accent: #8fd3db;   // tinted borders (was #5f99cf)
@@ -42,10 +43,11 @@
     --tp-topbar-text: #cfe9ee;
     --tp-topbar-highlight: #4fd6e6;
     --tp-title: #10303a;           // post titles
-    --tp-title-visited: #6b7f86;
+    --tp-title-visited: #61747a;
     --tp-upvote: #12a4b5;
     --tp-downvote: #8a6fd1;
     --tp-on-accent: #ffffff;       // text on teal buttons
+    --tp-accent-button: #0e828f;   // teal buttons with text (4.5:1 under white)
     --tp-subtle: #f7f7f7;          // faintly grey boxes (code, quotes, inputs)
     --tp-gray: #eeeeee;            // grey boxes and buttons
     --tp-gray-strong: #e0e0e0;     // darker grey panels (the vault search box)
@@ -56,12 +58,13 @@
 @tp-bg: var(--tp-bg, #f2f6f7);
 @tp-surface: var(--tp-surface, #ffffff);
 @tp-text: var(--tp-text, #1d2a30);
-@tp-text-muted: var(--tp-text-muted, #6b7f86);
+@tp-text-muted: var(--tp-text-muted, #61747a);
+@tp-text-grey: var(--tp-text-grey, #707070);
 @tp-border: var(--tp-border, #dde7ea);
 @tp-panel: var(--tp-panel, #e8eff1);
-@tp-link: var(--tp-link, #0b7a87);
+@tp-link: var(--tp-link, #0a7480);
 @tp-accent: var(--tp-accent, #12a4b5);
-@tp-accent-strong: var(--tp-accent-strong, #0b7f8c);
+@tp-accent-strong: var(--tp-accent-strong, #0a7480);
 @tp-tint: var(--tp-tint, #e3f6f8);
 @tp-tint-soft: var(--tp-tint-soft, #f0f9fa);
 @tp-border-accent: var(--tp-border-accent, #8fd3db);
@@ -69,10 +72,11 @@
 @tp-topbar-text: var(--tp-topbar-text, #cfe9ee);
 @tp-topbar-highlight: var(--tp-topbar-highlight, #4fd6e6);
 @tp-title: var(--tp-title, #10303a);
-@tp-title-visited: var(--tp-title-visited, #6b7f86);
+@tp-title-visited: var(--tp-title-visited, #61747a);
 @tp-upvote: var(--tp-upvote, #12a4b5);
 @tp-downvote: var(--tp-downvote, #8a6fd1);
 @tp-on-accent: var(--tp-on-accent, #ffffff);
+@tp-accent-button: var(--tp-accent-button, #0e828f);
 @tp-subtle: var(--tp-subtle, #f7f7f7);
 @tp-gray: var(--tp-gray, #eeeeee);
 @tp-gray-strong: var(--tp-gray-strong, #e0e0e0);
@@ -80,7 +84,7 @@
 @tp-line-soft: var(--tp-line-soft, #dddddd);
 
 // compile-time constants for LESS colour functions
-@tp-link-hex: #0b7a87;
+@tp-link-hex: #0a7480;
 @tp-accent-hex: #12a4b5;
 @tp-tint-hex: #e3f6f8;
 @tp-downvote-hex: #8a6fd1;
