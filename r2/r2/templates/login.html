@@ -59,7 +59,6 @@
     <%
       op = "reg" if register else "login"
       base = g.https_endpoint
-      tabindex = 2 if register else 3
     %>
     <form id="${'register' if register else 'login'}-form" method="post" 
           action="${add_vault(base + '/post/' + op)}"
@@ -77,7 +76,7 @@
                     show_errors=register)">
         <label for="user_${op}" class="screenreader-only">${_('username')}:</label>
         <input value="${user}" name="user" id="user_${op}" class="c-form-control"
-               type="text" maxlength="20" tabindex="${tabindex}"
+               type="text" maxlength="20"
                %if register:
                 placeholder="${_('choose a username')}"
                 data-validate-url="/api/check_username.json"
@@ -96,14 +95,14 @@
       <%call expr="form_group('passwd', 'BAD_PASSWORD', 'WRONG_PASSWORD', show_errors=True)">
         <label for="passwd_${op}" class="screenreader-only">${_('password')}:</label>
         <input id="passwd_${op}" class="c-form-control" name="passwd" type="password"
-               tabindex="${tabindex}" placeholder="${_('password')}"
+               placeholder="${_('password')}"
                ${"data-validate-url='/api/check_password.json'" if register else ''}>
       </%call>
       %if register:
         <%call expr="form_group('passwd2', 'BAD_PASSWORD_MATCH', show_errors=register)">
           <label for="passwd2_${op}" class="screenreader-only">${_('verify password')}:</label>
           <input name="passwd2" id="passwd2_${op}" class="c-form-control"
-                 type="password" tabindex="${tabindex}"
+                 type="password"
                  placeholder="${_('verify password')}">
         </%call>
         <%call expr="form_group('email', 'BAD_EMAIL', show_errors=register)">
@@ -111,14 +110,14 @@
             ${_('email')}: &nbsp;<i>(${_('optional')})
           </i></label>
           <input value="" name="email" id="email_${op}" class="c-form-control"
-                 type="text" tabindex="${tabindex}"
+                 type="text"
                  placeholder="${_('email (optional)')}"
                  data-validate-url="/api/check_email.json"
                  data-validate-on="change blur">
         </%call>
       %endif
       <div class="c-checkbox">
-        <input type="checkbox" name="rem" id="rem_${op}" tabindex="${tabindex}">
+        <input type="checkbox" name="rem" id="rem_${op}">
         <label for="rem_${op}">
           ${_('remember me')}
         </label>
@@ -137,7 +136,7 @@
                src="${"/captcha/%s.png" % signup_iden if signup_iden else static("kill.png")}"/>
           <input name="captcha" class="c-form-control" type="text"
                  placeholder="${_('type the letters from the image')}"
-                 autocomplete="off" tabindex="${tabindex}">
+                 autocomplete="off">
         %else:
           ${unsafe(antispam.widget_html())}
         %endif
@@ -151,7 +150,7 @@
       <% from r2.lib import newsletter %>
       %if register and newsletter.enabled():
       <div class="c-checkbox">
-        <input type="checkbox" name="newsletter_subscribe" id="newsletter_subscribe" tabindex="${tabindex}"
+        <input type="checkbox" name="newsletter_subscribe" id="newsletter_subscribe"
           data-validate-url="/api/check_email.json"
           data-validate-on="change blur"
           data-validate-with="email"
@@ -164,7 +163,7 @@
       %endif
       <div class="c-clearfix c-submit-group">
         <span class="c-form-throbber"></span>
-        <button type="submit" class="c-btn c-btn-primary c-pull-right" tabindex="${tabindex}">
+        <button type="submit" class="c-btn c-btn-primary c-pull-right">
           ${register and _("sign up") or _("log in")}
         </button>
       </div>
@@ -184,7 +183,6 @@
     <%
       op = "reg" if register else "login"
       base = g.https_endpoint
-      tabindex = 2 if register else 3
     %>
     <form id="login_${op}" method="post" 
           action="${add_vault(base + '/post/' + op)}"
@@ -198,7 +196,7 @@
           <li class="name-entry">
             <label for="user_${op}">${_('username')}:</label>
             <input value="${user}" name="user" id="user_${op}" 
-                   type="text" maxlength="20" tabindex="${tabindex}" autofocus />
+                   type="text" maxlength="20" autofocus />
             %if register:
               <span class="throbber"></span>
               <span class="notice-taken">${_('try another')}</span>
@@ -215,7 +213,7 @@
               ${_('account recovery email')}: &nbsp;<i>(${_('optional')})
             </i></label>
             <input value="" name="email" id="email_${op}" 
-                   type="email" maxlength="50" tabindex="${tabindex}"/>
+                   type="email" maxlength="50"/>
             <label for="email_${op}" class="note">${_('we only send email at your request')}</label>
             %if register:
               ${error_field("BAD_EMAILS", "email", kind="span")}
@@ -225,7 +223,7 @@
           <li>
             <label for="passwd_${op}">${_('password')}:</label>
             <input id="passwd_${op}" name="passwd" type="password" 
-                   tabindex="${tabindex}"/>
+                  />
             %if register:
               ${error_field("BAD_PASSWORD", "passwd", kind="span")}
             %else:
@@ -236,18 +234,18 @@
           <li>
             <label for="passwd2_${op}">${_('verify password')}:</label>
             <input name="passwd2" id="passwd2_${op}" 
-                   type="password" tabindex="${tabindex}"/>
+                   type="password"/>
             ${error_field("BAD_PASSWORD_MATCH", "passwd2", kind="span")}
           </li>
           <li>
             %if not g.disable_captcha:
             <% iden = hasattr(thing, "captcha") and thing.captcha.iden or '' %>
-            ${captchagen(iden, tabulate=True, label=False, size=30, tabindex=tabindex)}
+            ${captchagen(iden, tabulate=True, label=False, size=30)}
             %endif
           </li>
         %endif
         <li>
-          <input type="checkbox" name="rem" id="rem_${op}" tabindex="${tabindex}" />
+          <input type="checkbox" name="rem" id="rem_${op}" />
           <label for="rem_${op}" class="remember">
             ${_('remember me')}
           </label>
@@ -261,7 +259,7 @@
         %endif
       </ul>
         <p class="submit">
-          <button type="submit" class="button" tabindex="${tabindex}">
+          <button type="submit" class="button">
             ${register and _("sign up") or _("log in")}
           </button>
           <span class="throbber"></span>
