@@ -1884,6 +1884,9 @@ LETSENCRYPT_KEY=/etc/letsencrypt/live/$TIPPR_DOMAIN/privkey.pem
 # With a certificate: HTTPS on 443, port 80 redirecting to it (TRUSTED=1
 # adds HSTS, which must not be sent with a self-signed certificate).
 # Without (behind an external proxy): plain HTTP on port 80.
+# TIPPR_LISTEN_ADDRESS (CI): listen on that IPv4 address only, where another
+# program has the port on another one. The smoke check, the monitor and the
+# updater ask 127.0.0.1.
 function write_nginx_site {
     if [ -z "$1" ]; then
         cat > /etc/nginx/sites-available/tippr <<'SITE'
@@ -1932,6 +1935,11 @@ $hsts
     include snippets/tippr-locations.conf;
 }
 SITE
+    fi
+    if [ -n "${TIPPR_LISTEN_ADDRESS:-}" ]; then
+        sed -i -e '/^ *listen \[::\]:/d' \
+            -e "s/^\( *listen \)\([0-9]\)/\1$TIPPR_LISTEN_ADDRESS:\2/" \
+            /etc/nginx/sites-available/tippr
     fi
     ln -nsf /etc/nginx/sites-available/tippr /etc/nginx/sites-enabled/tippr
 }

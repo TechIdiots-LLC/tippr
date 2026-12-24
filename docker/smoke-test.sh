@@ -27,6 +27,8 @@ cd "$(dirname "$0")"
 domain=$(grep -E '^TIPPR_DOMAIN=' .env | cut -d= -f2 || true)
 https_port=$(grep -E '^TIPPR_HTTPS_PORT=' .env | cut -d= -f2 || true)
 https_port=${https_port:-443}
+# (it can be ADDRESS:PORT)
+https_port=${https_port##*:}
 address=${SMOKE_ADDRESS:-127.0.0.1}
 
 docker compose up -d
