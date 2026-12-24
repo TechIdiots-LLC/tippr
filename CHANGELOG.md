@@ -35,6 +35,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- **Docker builds take the current translations, websockets and activity services.** With a build cache (as CI and the release build have), the image could be built with an old copy of those repositories; the Dockerfile now checks for new commits on every build.
 - **Re-running the installer updates the websockets and activity services** where they're git checkouts (an install from the repository rather than a release), fast-forwarding them to their repository's branch; it left them as first cloned. A release's copy keeps its version, and a checkout changed by hand is kept, with a warning. Without it, such an install's websockets service would no longer start after this update, which removes raven, which its old code imported.
 - **A sponsored post's page opens once its campaign is live.** With pausing on (`feature_pause_ads`), the campaign list failed with an error as soon as a campaign went live, so its sponsor couldn't see, pause or end it.
 - **Sponsored posts show on the front page.** None ever did: the spotlight asked for the front page's campaigns under a name they aren't kept under (a leftover from 2013), and once one was found, signing its click link failed (a Python 3 leftover). Gold members still don't see them unless they turn "hide ads" off.

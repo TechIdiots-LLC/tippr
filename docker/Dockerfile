@@ -33,29 +33,21 @@ ARG UBUNTU=ubuntu:24.04
 ###############################################################################
 # Companion repositories (each can be replaced with --build-context NAME=DIR)
 ###############################################################################
-FROM alpine/git:latest AS git
-FROM git AS i18n-clone
+# ADD, not RUN git clone: ADD looks up the branch's commit on each build, so a
+# cached layer is only used while the branch hasn't moved. Each stage is the
+# repository at /, like a directory given with --build-context
+FROM scratch AS i18n
 ARG I18N_REPO=https://github.com/TechIdiots-LLC/tippr-i18n.git
 ARG I18N_REF=master
-RUN git clone --depth 1 --branch "$I18N_REF" "$I18N_REPO" /src && rm -rf /src/.git
-
-FROM git AS websockets-clone
+ADD ${I18N_REPO}#${I18N_REF} /
+FROM scratch AS websockets
 ARG WEBSOCKETS_REPO=https://github.com/TechIdiots-LLC/tippr-service-websockets.git
 ARG WEBSOCKETS_REF=master
-RUN git clone --depth 1 --branch "$WEBSOCKETS_REF" "$WEBSOCKETS_REPO" /src && rm -rf /src/.git
-
-FROM git AS activity-clone
+ADD ${WEBSOCKETS_REPO}#${WEBSOCKETS_REF} /
+FROM scratch AS activity
 ARG ACTIVITY_REPO=https://github.com/TechIdiots-LLC/tippr-service-activity.git
 ARG ACTIVITY_REF=master
-RUN git clone --depth 1 --branch "$ACTIVITY_REF" "$ACTIVITY_REPO" /src && rm -rf /src/.git
-
-# each is the repository at /, like a directory given with --build-context
-FROM scratch AS i18n
-COPY --from=i18n-clone /src /
-FROM scratch AS websockets
-COPY --from=websockets-clone /src /
-FROM scratch AS activity
-COPY --from=activity-clone /src /
+ADD ${ACTIVITY_REPO}#${ACTIVITY_REF} /
 
 ###############################################################################
 # Build: Python packages, Cython extensions, translations, static files
