@@ -38,7 +38,6 @@ from pylons import url
 from pylons.i18n.translation import _get_translator
 from routes.util import URLGenerator, url_for
 
-from r2.lib import eventcollector
 from r2.lib.utils import query_string
 
 __all__ = ['TipprTestCase', 'TipprControllerTestCase']
@@ -123,11 +122,7 @@ def assert_same_dict(data, expected_data):
 
 
 class MockAmqp:
-    """An amqp replacement, suitable for unit tests.
-    Besides providing a mock `queue` for storing all received events, this
-    class provides a set of handy assert-style functions for checking what
-    was previously queued.
-    """
+    """An amqp replacement for unit tests: keeps what was queued, by queue."""
     def __init__(self, test_cls):
         self.queue = defaultdict(list)
         self.test_cls = test_cls
@@ -136,64 +131,12 @@ class MockAmqp:
         self.queue[name].append((body, kw))
 
     def assert_item_count(self, name, count=None):
-        """Assert that `count` items have been queued in queue `name`.
-
-        If count is none, just asserts that at least one item has been added
-        to that queue
-        """
+        """Assert that `count` items (at least one if None) were queued in
+        queue `name`."""
         if count is None:
             self.test_cls.assertTrue(bool(self.queue.get(name)))
         else:
-            err = "expected %d events in queue, saw %d" % (
-                count, len(self.queue)
-            )
-            assert len(self.queue) == count, err
-
-    def assert_event_item(
-        self, expected_data, expected_num=1, name="event_collector"
-    ):
-        candidates = []
-
-        queue = self.queue[name]
-
-        # find candidate events that are of the same topic as the provided
-        # error.
-        for data, _ in queue:
-            data = data.copy()
-            # and do they have a timestamp, uuid, and payload?
-            assert data.pop("event_ts", None) is not None, \
-                "event_ts is missing"
-            assert data.pop("uuid", None) is not None, "uuid is missing"
-            # there is some variability, but this should at least be present
-            assert "event_topic" in data, "event_topic is missing"
-
-            if data['event_topic'] == expected_data['event_topic']:
-                candidates.append(data)
-
-        # No candidates when expecting some, fail early.
-        if not candidates and expected_num > 0:
-            raise AssertionError(
-                "No %r events found" % expected_data['event_topic']
-            )
-
-        # for each candidate, look for an exact dictionary match
-        diffs = []
-        nmatches = 0
-        for candidate in candidates:
-            diff = diff_dicts(candidate, expected_data)
-            if not diff:
-                nmatches += 1
-            diffs.append(diff)
-
-        # if no matches, present the closest match.
-        if nmatches == 0 and expected_num > 0:
-            raise DiffAssertionError(min(diffs, key=len))
-
-        # raise if we found matches, but not the correct number
-        if nmatches != expected_num:
-            raise AssertionError("Expected %d event, got %d of %r" % (
-                expected_num, nmatches, expected_data,
-            ))
+            self.test_cls.assertEqual(len(self.queue.get(name, [])), count)
 
 
 class TipprTestCase(TestCase):
@@ -230,33 +173,10 @@ class TipprTestCase(TestCase):
                     )
                 )
 
-    def mock_eventcollector(self):
-        """Mock out the parts of the event collector which write to the queue.
-
-        Also mocks `domain` and `to_epoch_milliseconds` as it makes writing
-        tests easier since we pass in mock data to the events as well.
-        """
-        # (the event collector's json only: patching json.dumps itself made
-        # it return dicts everywhere, Mako compiling templates included)
-        import json
-        p = patch.object(eventcollector, "json",
-                         MagicMock(dumps=lambda x: x, loads=json.loads))
-        p.start()
-        self.addCleanup(p.stop)
-
-        amqp = MockAmqp(self)
-        self.amqp = amqp
-        # g.events is the counting queue (r2.lib.activity_counter), which
-        # passes events on only with an events_collector_url: these test
-        # the events themselves, so the collector's queue, into amqp
-        self.patch_g(events=eventcollector.EventQueue(queue=amqp))
-
-        self.domain_mock = self.autopatch(eventcollector, "domain")
-
-        self.created_ts_mock = MagicMock(name="created_ts")
-        self.to_epoch_milliseconds = self.autopatch(
-            eventcollector, "to_epoch_milliseconds",
-            return_value=self.created_ts_mock)
+    def mock_events(self):
+        """g.events as a mock, to check which events were sent."""
+        self.events = MagicMock(name="events")
+        self.patch_g(events=self.events)
 
     def autopatch(self, obj, attr, *a, **kw):
         """Helper method to patch an object and automatically cleanup."""
@@ -355,7 +275,7 @@ class TipprControllerTestCase(TipprTestCase):
             memoizecache=NonCache(),
         )
 
-        self.mock_eventcollector()
+        self.mock_events()
 
         self.simple_event = self.autopatch(g.stats, "simple_event")
 

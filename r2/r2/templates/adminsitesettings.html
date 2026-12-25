@@ -45,7 +45,7 @@
         class="pretty-form medium-text">
     <input type="hidden" name="uh" value="${c.modhash}">
     <input type="hidden" name="kind" value="${kind}">
-    <input type="file" name="file" onchange="if (this.value) { this.form.submit(); }">
+    <input type="file" name="file" data-change="submit_own_form">
     <button class="btn" type="submit">${_("upload")}</button>
     <br><small>${thing.image_formats[kind]}, ${_("up to 1 MB.")} ${help}</small>
     %if thing.image_errors.get(kind):
@@ -71,7 +71,7 @@
 
 <form id="site-settings" action="/api/site_settings" method="post"
       class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'site_settings');">
+      data-post="site_settings">
   <h2>${_("the site")}</h2>
   <table class="lined-table borderless">
     ${text_row("site_name", _("site name"), _("In page titles and emails, and what links shared elsewhere say they're from."), 30)}

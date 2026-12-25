@@ -27,6 +27,14 @@ r.wiki = {
         $('body.wiki-page').on('click', '.revision_hide', this.toggleHide)
         $('body.wiki-page').on('click', '.revision_delete', this.toggleDelete)
         $('body.wiki-page').on('click', '.toggle-source', this.toggleSource)
+        // the page settings' "allow users to edit" and the editor
+        // (wikipagesettings.html, wikieditpage.html)
+        $(document).on('submit', '#WikiAllowEditor', function(e) {
+            r.wiki.addUser(e)
+        })
+        $(document).on('submit', '#editform', function(e) {
+            r.wiki.submitEdit(e)
+        })
     },
 
     toggleSource: function(event) {

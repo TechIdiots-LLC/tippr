@@ -23,6 +23,7 @@
 # TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 
+import decimal
 import json
 import re
 from collections import Counter
@@ -171,6 +172,22 @@ _json_escapes = {
 }
 
 
+def _json_default(o):
+    """What json can't encode itself and simplejson, which r2 used, did:
+    bytes (as UTF-8) and Decimals."""
+    if isinstance(o, bytes):
+        return o.decode('utf-8')
+    if isinstance(o, decimal.Decimal):
+        return int(o) if o == o.to_integral_value() else float(o)
+    raise TypeError(f'Object of type {o.__class__.__name__} is not JSON serializable')
+
+
+def json_dumps(obj, **kwargs):
+    """json.dumps that also encodes bytes and Decimals."""
+    kwargs.setdefault('default', _json_default)
+    return json.dumps(obj, **kwargs)
+
+
 def scriptsafe_dumps(obj, **kwargs):
     """
     Like `json.dumps()`, but safe for use in `<script>` blocks.
@@ -186,15 +203,12 @@ def scriptsafe_dumps(obj, **kwargs):
     </button>
     ```
     """
-    # Ensure bytes are converted to text when serializing. If the caller
-    # provided a `default` serializer, wrap it so bytes are handled first.
+    # bytes and Decimals are encoded first, then the caller's `default`
     user_default = kwargs.get('default')
     def _default(o):
-        if isinstance(o, bytes):
-            return o.decode('utf-8')
-        if user_default:
+        if user_default and not isinstance(o, (bytes, decimal.Decimal)):
             return user_default(o)
-        raise TypeError(f'Object of type {o.__class__.__name__} is not JSON serializable')
+        return _json_default(o)
 
     kwargs['default'] = _default
     text = _force_unicode(json.dumps(obj, **kwargs))
@@ -321,15 +335,6 @@ def wikimarkdown(text, include_toc=True, target=None):
     
     if images:
         [img_swap(image) for image in images]
-
-    def add_ext_to_link(link):
-        url = UrlParser(link.get('href'))
-        if url.is_tippr_url():
-            link['href'] = add_vault(link.get('href'), vault_path=False)
-
-    if c.render_style == 'compact':
-        links = soup.find_all('a')
-        [add_ext_to_link(a) for a in links]
 
     if include_toc:
         tocdiv = generate_table_of_contents(soup, prefix="wiki")

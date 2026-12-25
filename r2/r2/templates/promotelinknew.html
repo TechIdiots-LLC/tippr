@@ -62,7 +62,7 @@ ${unsafe(js.use('sponsored'))}
             ${error_field("RATELIMIT", "ratelimit")}
             <button
                 name="create" class="btn primary-button" type="button"
-                onclick="return post_pseudo_form('#promo-form', 'create_promo')">
+                data-click="post_pseudo_form_of" data-click-args="[&quot;#promo-form&quot;, &quot;create_promo&quot;]">
               ${_("next")}
             </button>
           </footer>
@@ -88,8 +88,5 @@ ${unsafe(js.use('sponsored'))}
   </%utils:line_field>
 </%def>
 
-<script type="text/javascript">
-  $(function() {
-    r.sponsored.initUploads();
-  });
-</script>
+## the page's setup (sponsored.js)
+<script type="application/json" id="sponsored-page">{"page": "new"}</script>

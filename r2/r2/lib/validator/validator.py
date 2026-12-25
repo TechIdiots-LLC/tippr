@@ -28,7 +28,7 @@ import json
 import re
 from copy import copy
 from curses.ascii import isprint
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from functools import wraps
 from itertools import chain
@@ -445,11 +445,16 @@ def validatedMultipartForm(self, self_method, responder, simple_vals,
         if val:
             return val
         else:
-            data = json.dumps(responder.make_response())
+            # the frame the form was sent into hands it to the page
+            # (upload-answer.js), not an inline script, which a Content
+            # Security Policy blocks
+            from r2.lib import js
             response.content_type = "text/html"
-            return ('<html><head><script type="text/javascript">\n'
-                    'parent.$.handleResponse()(%s)\n'
-                    '</script></head></html>') % filters.websafe_json(data)
+            return ('<html><head><script type="application/json" '
+                    'id="upload-answer">%s</script>%s</head></html>') % (
+                        filters.scriptsafe_dumps(
+                            {"response": responder.make_response()}),
+                        js.use("upload-frame"))
     return _validatedForm(self, wrapped_self_method, responder, simple_vals,
                           param_vals, *a, **kw)
 
@@ -615,7 +620,7 @@ class VLimit(Validator):
 
     def run(self, limit):
         default = c.user.pref_numsites
-        if not default or c.render_style in ("compact", api_type("compact")):
+        if not default:
             default = self.default_limit  # TODO: ini param?
 
         if limit is None:
@@ -1907,7 +1912,7 @@ class VThrottledLogin(VRequired):
                         if failed_logins >= max_requests:
                             self.seconds = time_slice.end - now
                             period_end = datetime.utcfromtimestamp(
-                                time_slice.end).replace(tzinfo=pytz.UTC)
+                                time_slice.end).replace(tzinfo=timezone.utc)
                             remaining_text = utils.timeuntil(period_end)
                             self.set_error(
                                 errors.RATELIMIT, {'time': remaining_text},
@@ -2424,7 +2429,7 @@ class VRatelimitImproved(Validator):
         # to add that here.
         if self.error == errors.RATELIMIT:
             period_end = datetime.utcfromtimestamp(
-                rate_limit.timeslice.end).replace(tzinfo=pytz.UTC)
+                rate_limit.timeslice.end).replace(tzinfo=timezone.utc)
             time = utils.timeuntil(period_end)
             self.set_error(errors.RATELIMIT, {'time': time},
                             field='ratelimit', code=429)
@@ -3315,6 +3320,8 @@ class VMultiByPath(Validator):
         self.kinds = tup(kinds or ('f', 'm'))
 
     def run(self, path):
+        if not path:
+            return self.set_error('MULTI_NOT_FOUND', code=404)
         path = VMultiPath.normalize(path)
         if not path.startswith('/user/'):
             return self.set_error('MULTI_NOT_FOUND', code=404)

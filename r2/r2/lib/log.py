@@ -23,18 +23,24 @@
 # TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 
-import sys
-from hashlib import md5
+import logging
 
-import raven
+import sentry_sdk
 from pylons import app_globals as g
 from pylons import request
-import pylons
 from pylons import tmpl_context as c
-from pylons.wsgiapp import _AttribSafeTmplContext, _DefaultTmplContext
-from raven.processors import Processor
 
-from r2.lib.app_globals import Globals
+# whether init_sentry found a DSN
+SENTRY_ENABLED = False
+
+# request headers sent with an error (no cookies or authorization)
+HEADER_ALLOWLIST = (
+    "user-agent",
+    "host",
+    "accept",
+    "accept-encoding",
+    "accept-language",
+)
 
 
 def get_operational_exceptions():
@@ -54,8 +60,7 @@ def get_operational_exceptions():
         r2.lib.lock.TimeoutExpired,
         sqlalchemy.exc.OperationalError,
         sqlalchemy.exc.IntegrityError,
-        # Cassandra unreachable or overloaded (pycassa's AllServersUnavailable
-        # and friends before)
+        # Cassandra unreachable or overloaded
         cassandra.cluster.NoHostAvailable,
         cassandra.OperationTimedOut,
         cassandra.Unavailable,
@@ -63,193 +68,102 @@ def get_operational_exceptions():
     )
 
 
-class SanitizeStackLocalsProcessor(Processor):
-    keys_to_remove = (
-        "self",
-        "__traceback_supplement__",
+def _before_send(event, hint):
+    """Drop outages (memcached, Cassandra, PostgreSQL down): they're
+    the journal's and the server monitoring's, not Sentry's."""
+    exc_info = hint.get("exc_info")
+    if exc_info and issubclass(exc_info[0], get_operational_exceptions()):
+        return None
+    return event
+
+
+def _sentry_options(config, release):
+    """sentry_sdk.init's options from the sentry.* settings."""
+    options = {
+        "dsn": config["sentry.dsn"],
+        "release": release,
+        "before_send": _before_send,
+        # no cookies, IP addresses or request bodies
+        "send_default_pii": False,
+    }
+    if config.get("sentry.environment"):
+        options["environment"] = config["sentry.environment"]
+    rate = (config.get("sentry.sample_rate") or "").strip()
+    if rate:
+        options["sample_rate"] = (float(rate[:-1]) / 100 if rate.endswith("%")
+                                  else float(rate))
+    ignore = (config.get("sentry.ignore_errors") or "").split(",")
+    options["ignore_errors"] = [name.strip() for name in ignore if name.strip()]
+    # stack frames' local variables can hold secrets: never send them
+    if int(str(sentry_sdk.VERSION).split(".", 1)[0]) >= 3:
+        options["data_collection"] = {"stack_frame_variables": False}
+    else:
+        options["include_local_variables"] = False
+    return options
+
+
+def init_sentry(config, release=None):
+    """Report errors to Sentry when sentry.dsn is set: the web app's
+    unhandled errors (report_exception) and tippr-run's uncaught ones.
+
+    Takes the sentry.* settings baseplate's services use (sentry.dsn,
+    sentry.environment, sentry.sample_rate, sentry.ignore_errors).
+    """
+    global SENTRY_ENABLED
+    if not config.get("sentry.dsn"):
+        return
+
+    from sentry_sdk.integrations.logging import LoggingIntegration
+
+    sentry_sdk.init(
+        # log records become breadcrumbs, not events of their own: an
+        # unhandled error is logged and then reported
+        integrations=[LoggingIntegration(event_level=None)],
+        **_sentry_options(config, release),
     )
-
-    # g, and c (the request's, and the one outside a request): the classes
-    # `c` really is (it was Pylons' ContextObj classes, which the shim never
-    # made, so c went to Sentry with everything on it)
-    classes_to_remove = (
-        Globals,
-        _AttribSafeTmplContext,
-        _DefaultTmplContext,
-        pylons._DefaultTmplContext,
-    )
-
-    def filter_stacktrace(self, data, **kwargs):
-        def remove_keys(obj):
-            if isinstance(obj, dict):
-                for k in list(obj.keys()):
-                    if k in self.keys_to_remove:
-                        obj.pop(k)
-                    elif isinstance(obj[k], self.classes_to_remove):
-                        obj.pop(k)
-                    elif isinstance(obj[k], str):
-                        contains_forbidden_repr = any(
-                            _cls.__name__ in obj[k]
-                            for _cls in self.classes_to_remove
-                        )
-                        if contains_forbidden_repr:
-                            obj.pop(k)
-                    elif isinstance(obj[k], (list, dict)):
-                        remove_keys(obj[k])
-            elif isinstance(obj, list):
-                for v in obj:
-                    if isinstance(v, (list, dict)):
-                        remove_keys(v)
-
-        for frame in data.get('frames', []):
-            if 'vars' in frame:
-                remove_keys(frame['vars'])
+    SENTRY_ENABLED = True
 
 
-class Reporter:
-    """Base class for the error reporters (it was WebError's Reporter,
-    whose behaviour the subclasses define entirely)."""
+def _request_context():
+    headers = {
+        k: v for k, v in request.headers.items()
+        if k.lower() in HEADER_ALLOWLIST
+    }
+    return {
+        "url": request.path,
+        "method": request.method,
+        "headers": headers,
+    }
 
 
-class RavenErrorReporter(Reporter):
-    @classmethod
-    def get_module_versions(cls):
-        return {
-            repo: commit_hash[:6]
-            for repo, commit_hash in g.versions.items()
-        }
-
-    @classmethod
-    def add_http_context(cls, client):
-        """Add request details to the 'request' context
-
-        These fields will be filtered by SanitizePasswordsProcessor
-        as long as they are one of 'data', 'cookies', 'headers', 'env', and
-        'query_string'.
-
-        """
-
-        HEADER_WHITELIST = (
-            "user-agent",
-            "host",
-            "accept",
-            "accept-encoding",
-            "accept-language",
-            "referer",
-        )
-        headers = {
-            k: v for k, v in request.headers.items()
-            if k.lower() in HEADER_WHITELIST
-        }
-
-        client.http_context({
-            "url": request.path,
-            "method": request.method,
-            "query_string": request.query_string,
-            "data": request.body,
-            "headers": headers,
-        })
-
-        if "app" in request.GET:
-            client.tags_context({"app": request.GET["app"]})
-
-    @classmethod
-    def add_tippr_context(cls, client):
-        tippr_context = {
-            "language": c.lang,
-            "render_style": c.render_style,
-        }
-
-        if c.site:
-            tippr_context["vault"] = c.site.name
-
-        client.extra_context(tippr_context)
-
-    @classmethod
-    def add_user_context(cls, client):
-        user_context = {}
-
-        if c.user_is_loggedin:
-            user_context["user"] = c.user._id
-
-        if c.oauth2_client:
-            user_context["oauth_client_id"] = c.oauth2_client._id
-            user_context["oauth_client_name"] = c.oauth2_client.name
-
-        client.user_context(user_context)
-
-    @classmethod
-    def get_raven_client(cls):
-        app_path_prefixes = [
-            "r2",
-            "reddit_",  # plugins such as 'reddit_liveupdate'
-            "/opt/",    # scripts may be run from /opt/REPO/scripts
-        ]
-        release_str = '|'.join(
-           "{}:{}".format(repo, commit_hash)
-           for repo, commit_hash in sorted(g.versions.items())
-        )
-        release_hash = md5(release_str).hexdigest()
-
-        RAVEN_CLIENT = raven.Client(
-            dsn=g.sentry_dsn,
-            # use the default transport to send errors from another thread:
-            transport=raven.transport.threaded.ThreadedHTTPTransport,
-            include_paths=app_path_prefixes,
-            processors=[
-                'raven.processors.SanitizePasswordsProcessor',
-                'r2.lib.log.SanitizeStackLocalsProcessor',
-            ],
-            release=release_hash,
-            environment=g.pool_name,
-            include_versions=False,     # handled by get_module_versions
-            install_sys_hook=False,
-        )
-        return RAVEN_CLIENT
-
-    @classmethod
-    def capture_exception(cls, exc_info=None):
-        if exc_info is None:
-            # if possible exc_info should be captured as close to the exception
-            # as possible and passed in because sys.exc_info() can give
-            # unexpected behavior
-            exc_info = sys.exc_info()
-
-        if issubclass(exc_info[0], get_operational_exceptions()):
-            return
-
-        client = cls.get_raven_client()
-
-        if g.running_as_script:
-            # scripts are run like:
-            # tippr-run -c "python code to execute"
-            # OR
-            # tippr-run script.py
-            # either way sys.argv[-1] will tell us the entry point to the error
-            culprit = 'script: "%s"' % sys.argv[-1]
-        else:
-            cls.add_http_context(client)
-            cls.add_tippr_context(client)
-            cls.add_user_context(client)
-
-            routes_dict = request.environ["pylons.routes_dict"]
-            controller = routes_dict.get("controller", "unknown")
-            action = routes_dict.get("action", "unknown")
-            culprit = "{}.{}".format(controller, action)
-
-        try:
-            client.captureException(
-                exc_info=exc_info,
-                data={
-                    "modules": cls.get_module_versions(),
-                    "culprit": culprit,
-                },
+def report_exception(exc):
+    """Send an unhandled web request error to Sentry, if it's set up.
+    Never raises."""
+    if not SENTRY_ENABLED:
+        return
+    try:
+        with sentry_sdk.new_scope() as scope:
+            routes_dict = request.environ.get("pylons.routes_dict", {})
+            scope.transaction = "{}.{}".format(
+                routes_dict.get("controller", "unknown"),
+                routes_dict.get("action", "unknown"),
             )
-        finally:
-            client.context.clear()
-
-    def report(self, exc_data):
-        self.capture_exception()
+            scope.set_context("request", _request_context())
+            scope.set_tag("render_style", c.render_style)
+            scope.set_tag("language", c.lang)
+            if "app" in request.GET:
+                scope.set_tag("app", request.GET["app"])
+            if c.site:
+                scope.set_tag("vault", c.site.name)
+            if c.user_is_loggedin:
+                scope.set_user({"id": c.user._id36})
+            if c.oauth2_client:
+                scope.set_tag("oauth_client_id", c.oauth2_client._id)
+            for repo, commit_hash in g.versions.items():
+                scope.set_tag("version." + repo, commit_hash[:7])
+            sentry_sdk.capture_exception(exc)
+    except Exception:
+        logging.getLogger(__name__).exception("couldn't report to Sentry")
 
 
 def write_error_summary(error):
@@ -258,21 +172,3 @@ def write_error_summary(error):
     uid = c.user._id if c.user_is_loggedin else '-'
     g.log.error("E: %s U: %s FP: %s", error, uid, fullpath)
 
-
-class LoggingErrorReporter(Reporter):
-    """ErrorMiddleware-compatible reporter that writes exceptions to g.log."""
-
-    def report(self, exc_data):
-        # exception_formatted is the output of traceback.format_exception_only
-        exception = exc_data.exception_formatted[-1].strip()
-
-        # First emit a single-line summary.  This is great for grepping the
-        # streaming log for errors.
-        write_error_summary(exception)
-
-        text, extra = self.format_text(exc_data)
-        # TODO: send this all in one burst so that error reports aren't
-        # interleaved / individual lines aren't dropped. doing so will take
-        # configuration on the syslog side and potentially in apptail as well
-        for line in text.splitlines():
-            g.log.warning(line)

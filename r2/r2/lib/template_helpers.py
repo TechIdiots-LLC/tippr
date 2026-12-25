@@ -30,19 +30,19 @@ import math
 import os.path
 import random
 import time
+from datetime import timezone
 import urllib.error
 import urllib.parse
 import urllib.request
 
 import babel.numbers
-import pytz
 from pylons import app_globals as g
 from pylons import request
 from pylons import tmpl_context as c
 from pylons.i18n import _, ungettext
 
 from r2.config import feature
-from r2.lib import hooks, js, site_images, tracking, user_tags
+from r2.lib import hooks, js, site_images, user_tags
 from r2.lib.cache_poisoning import make_poisoning_report_mac
 from r2.lib.static import static_mtime
 from r2.lib.utils import UrlParser, is_subdomain, timeago, timesince
@@ -52,6 +52,7 @@ from .filters import (
     _force_unicode,
     _force_utf8,
     conditional_websafe,
+    json_dumps,
     keep_space,
     unsafe,
     websafe,
@@ -132,6 +133,12 @@ def make_url_protocol_relative(url):
     return urllib.parse.urlunsplit(("", netloc, path, query, fragment))
 
 
+def embed_scheme():
+    """The scheme for addresses in code other sites embed: https when the site
+    has it, since an http script or image is blocked on an https page."""
+    return "https" if g.https_endpoint else g.default_scheme
+
+
 def make_url_https(url):
     if not url or url.startswith("https://"):
         return url
@@ -175,6 +182,35 @@ def _switch_providers():
     return [[p, _("sign in with %(provider)s") % dict(
                 provider=_(linked_logins.PROVIDERS[p]["name"]))]
             for p in linked_logins.enabled_providers()]
+
+
+def _js_handler(event, name, args):
+    attrs = 'data-%s="%s"' % (event, websafe(name))
+    if args:
+        attrs += ' data-%s-args="%s"' % (event, websafe(json_dumps(list(args))))
+    return unsafe(attrs)
+
+
+def js_click(name, *args):
+    """The attributes for a link or button that tippr.js's click handler
+    runs name(this, *args) for, in place of an inline onclick (which a
+    Content Security Policy blocks). name and any js_fn() among args must
+    be in tippr.js's CLICK_FUNCTIONS."""
+    return _js_handler("click", name, args)
+
+
+def js_change(name, *args):
+    """js_click for a change (in place of an inline onchange)."""
+    return _js_handler("change", name, args)
+
+
+def js_fn(name, *args):
+    """A function as an argument to js_click: the one named, or with args,
+    the one it returns when called with them (subscribe('t5_x'))."""
+    spec = {"fn": name}
+    if args:
+        spec["args"] = list(args)
+    return spec
 
 
 def js_config(extra_config=None):
@@ -239,15 +275,6 @@ def js_config(extra_config=None):
     elif isinstance(c.site, FakeVault):
         cur_listing = c.site.name
 
-    if g.debug:
-        events_collector_url = g.events_collector_test_url
-        events_collector_key = g.secrets['events_collector_test_js_key']
-        events_collector_secret = g.secrets['events_collector_test_js_secret']
-    else:
-        events_collector_url = g.events_collector_url
-        events_collector_key = g.secrets['events_collector_js_key']
-        events_collector_secret = g.secrets['events_collector_js_secret']
-
     switch_accounts = _switch_account_names() if logged else None
 
     config = {
@@ -295,16 +322,7 @@ def js_config(extra_config=None):
           "loading": _("loading...")
         },
         "is_fake": isinstance(c.site, FakeVault),
-        "tracker_url": "",  # overridden below if configured
-        "adtracker_url": g.adtracker_url,
         "clicktracker_url": g.clicktracker_url,
-        "uitracker_url": g.uitracker_url,
-        "eventtracker_url": g.eventtracker_url,
-        "anon_eventtracker_url": g.anon_eventtracker_url,
-        "events_collector_url": events_collector_url,
-        "events_collector_key": events_collector_key,
-        "events_collector_secret": events_collector_secret,
-        "feature_screenview_events": feature.is_enabled('screenview_events'),
         "static_root": static(''),
         # images replaced on /admin/images (r.utils.staticURL)
         "static_overrides": site_images.js_overrides(),
@@ -351,7 +369,6 @@ def js_config(extra_config=None):
                             if logged and (c.user.pref_user_tagger or
                                            c.user.pref_user_info_hover)
                             else {}),
-        "mweb_blacklist_expressions": g.live_config['mweb_blacklist_expressions'],
         "gold": gold,
         "has_subscribed": logged and c.user.has_subscribed,
         "is_sponsor": logged and c.user_is_sponsor,
@@ -364,8 +381,6 @@ def js_config(extra_config=None):
         "email_verified": logged and c.user.email and c.user.email_verified,
     }
 
-    if g.tracker_url:
-        config["tracker_url"] = tracking.get_pageview_pixel_url()
 
     if g.uncompressedJS:
         config["uncompressedJS"] = True
@@ -459,8 +474,6 @@ def replace_render(listing, item, render_func):
 
         if hasattr(item, "num_comments"):
             com_label, com_cls = comment_label(item.num_comments)
-            if style == "compact":
-                com_label = str(item.num_comments)
             replacements['numcomments'] = com_label
             replacements['commentcls'] = com_cls
 
@@ -550,8 +563,7 @@ def get_domain(cname=False, vault=True, no_www=False):
 
 def add_vault(
         path, vault_path=True, nocname=False, force_hostname=False,
-        retain_extension=True, force_https=False,
-        force_extension=None):
+        force_https=False, force_extension=None):
     """
     Given a path (which may be a full-fledged url or a relative path),
     parses the path and updates it to include the vault path
@@ -565,9 +577,6 @@ def add_vault(
      * force_hostname: if True, force the url's hostname to be updated
        even if it is already set in the path. If false, the path will still
        have its domain updated if no hostname is specified in the url.
-
-     * retain_extension: if True, sets the extention according to
-       c.render_style.
 
      * force_https: force the URL scheme to https
 
@@ -591,12 +600,6 @@ def add_vault(
 
     if force_extension is not None:
         u.set_extension(force_extension)
-    elif retain_extension:
-        if c.render_style == 'mobile':
-            u.set_extension('mobile')
-
-        elif c.render_style == 'compact':
-            u.set_extension('compact')
 
     return u.unparse()
 
@@ -786,7 +789,7 @@ def html_datetime(date):
     # Strip off the microsecond to appease the HTML5 gods, since
     # datetime.isoformat() returns too long of a microsecond value.
     # http://www.whatwg.org/specs/web-apps/current-work/multipage/common-microsyntaxes.html#times
-    return date.astimezone(pytz.UTC).replace(microsecond=0).isoformat()
+    return date.astimezone(timezone.utc).replace(microsecond=0).isoformat()
 
 
 def js_timestamp(date):

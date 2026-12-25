@@ -87,6 +87,9 @@ jobs:
           TIPPR_USER: "runner"
           # During CI, copy the checked-out workspace into the installer destination
           TIPPR_COPY_LOCAL: "${{ github.workspace }}"
+          # GitHub's runners have a proxy of their own on 127.0.0.2:443, so
+          # nginx can't have port 443 on every address
+          TIPPR_LISTEN_ADDRESS: "127.0.0.1"
         run: |
           # The installer expects to run as root; run it under sudo and
           # pipe a single 'Y' to answer the final confirmation prompt.

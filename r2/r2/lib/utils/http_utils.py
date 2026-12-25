@@ -23,9 +23,8 @@
 # TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 
-from datetime import datetime
+from datetime import datetime, timezone
 
-import pytz
 
 DATE_RFC822 = '%a, %d %b %Y %H:%M:%S %Z'
 DATE_RFC850 = '%A, %d-%b-%y %H:%M:%S %Z'
@@ -43,12 +42,12 @@ def read_http_date(date_str):
                 date = datetime.strptime(date_str, DATE_ANSI)
             except ValueError:
                 return None
-    date = date.replace(tzinfo = pytz.timezone('GMT'))
+    date = date.replace(tzinfo=timezone.utc)
     return date
 
 
 def http_date_str(date):
-    date = date.astimezone(pytz.timezone('GMT'))
+    date = date.astimezone(timezone.utc)
     return date.strftime(DATE_RFC822)
 
 

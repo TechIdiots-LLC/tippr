@@ -33,6 +33,7 @@
        add_moderator_distinguish,
    )
    from r2.models import Account
+   from r2.lib.template_helpers import js_click
 %>
 
 <%inherit file="comment_skeleton.html"/>
@@ -82,7 +83,7 @@
 </%def>
 
 <%def name="tagline()">
-  <a href="javascript:void(0)" class="expand" onclick="return togglemessage(this)">
+  <a href="javascript:void(0)" class="expand" ${js_click("togglemessage")}>
     ${"[%s]" % ("+" if thing.collapsed else "–")}
   </a>
 
@@ -174,10 +175,10 @@
     <a href="${thing.link_permalink}" class="title">${thing.link_title}</a>
   %elif getattr(thing, "is_parent", False):
     <br/>
-      <a class="expand-btn" href="#" onclick="return show_all_messages(this)">
+      <a class="expand-btn" href="#" ${js_click("show_all_messages")}>
         ${_("expand all")}
       </a>
-      <a class="expand-btn" href="#"  onclick="return hide_all_messages(this)">
+      <a class="expand-btn" href="#" ${js_click("hide_all_messages")}>
         ${_("collapse all")}
       </a>
   %endif
@@ -195,7 +196,7 @@ ${self.subject()}
  %if thing.was_comment and hasattr(thing, "parent"):
     <p>
       <a href="#" class="parent-link"
-         onclick="return fetch_parent(this, '${thing.parent_permalink}/.json', '${thing.parent}')">
+         ${js_click("fetch_parent", "%s/.json" % thing.parent_permalink, thing.parent)}>
         ${_("show parent")}
       </a>
     </p>

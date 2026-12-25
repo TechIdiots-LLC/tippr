@@ -40,7 +40,7 @@
         </td>
         <td>
           <form action="/api/support_staff" method="post" class="pretty-form support-staff-form"
-                onsubmit="return post_form(this, 'support_staff');">
+                data-post="support_staff">
             <input type="hidden" name="username" value="${a.name}">
             %for cat, label in thing.categories:
               <label class="support-staff-perm">

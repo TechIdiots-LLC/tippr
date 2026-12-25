@@ -739,8 +739,8 @@ class ApiController(TipprController):
 
         If a link with the same URL has already been submitted to the specified
         vault an error will be returned unless `resubmit` is true.
-        `extension` is used for determining which view-type (e.g. `json`,
-        `compact` etc.) to use for the redirect that is generated if the
+        `extension` is used for determining which view-type (e.g. `json`)
+        to use for the redirect that is generated if the
         `resubmit` error occurs.
 
         """
@@ -5485,7 +5485,8 @@ class ApiController(TipprController):
         username=nop("username"),
         do=VOneOf("do", ("timeout", "untimeout", "suspend", "unsuspend",
                          "remove_content", "spam_content", "delete_content",
-                         "reverify_email", "remove_email", "reset_2fa",
+                         "reverify_email", "verify_email", "remove_email",
+                         "reset_2fa",
                          "delete_account", "set_status", "set_staff",
                          "set_internal", "give_gold", "permanent_gold",
                          "remove_gold")),
@@ -5582,7 +5583,7 @@ class ApiController(TipprController):
         if do == "delete_account" and not posts:
             form.set_text(".status", _("choose whether to keep or delete their posts"))
             return
-        if do == "reverify_email" and not account.email:
+        if do in ("reverify_email", "verify_email") and not account.email:
             form.set_text(".status", _("they have no email address"))
             return
         if do == "timeout":
@@ -5601,6 +5602,8 @@ class ApiController(TipprController):
             user_admin.delete_content(account, c.user)
         elif do == "reverify_email":
             user_admin.require_email_verification(account, c.user)
+        elif do == "verify_email":
+            user_admin.mark_email_verified(account, c.user, reason)
         elif do == "remove_email":
             user_admin.remove_email(account, c.user, reason)
         elif do == "delete_account":
@@ -6293,6 +6296,16 @@ class ApiController(TipprController):
         """Empty the list on /admin/errors."""
         from r2.lib import error_log
         error_log.clear()
+        jquery.refresh()
+
+    @validatedForm(
+        VAdmin(),
+        VModhash(),
+    )
+    def POST_clear_csp_reports(self, form, jquery):
+        """Empty the Content Security Policy reports on /admin/errors."""
+        from r2.lib import csp
+        csp.clear()
         jquery.refresh()
 
     @validatedForm(
@@ -7217,12 +7230,9 @@ class ApiController(TipprController):
         if not vaultnames:
             return
 
+        # the front page's campaigns are kept under Frontpage.name
+        # (PromotionWeights), as keywords_from_context sends it
         vaultnames = vaultnames.split('+')
-        try:
-            vaultnames.remove(Frontpage.name)
-            vaultnames.append('')
-        except ValueError:
-            pass
 
         promo_tuples = promote.lottery_promoted_links(vaultnames, n=10)
         builder = CampaignBuilder(promo_tuples,

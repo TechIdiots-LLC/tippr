@@ -47,7 +47,7 @@
         <td class="privacy-actions">
           %for action, label in (("retry", _("send again")), ("cancel", _("cancel"))):
             <form action="/api/admin_privacy_request" method="post"
-                  onsubmit="return post_form(this, 'admin_privacy_request');">
+                  data-post="admin_privacy_request">
               <input type="hidden" name="request_id" value="${req._id}">
               <input type="hidden" name="action" value="${action}">
               <button class="btn" type="submit">${label}</button>
@@ -65,7 +65,7 @@
 <h2>${_("start an export for a member")}</h2>
 <p>${_("They get the usual message with the download link when it's ready.")}</p>
 <form action="/api/admin_privacy_export" method="post" class="pretty-form"
-      onsubmit="return post_form(this, 'admin_privacy_export');">
+      data-post="admin_privacy_export">
   <input type="text" name="user" placeholder="${_('username')}">
   <button class="btn" type="submit">${_("start export")}</button>
   <span class="status"></span>

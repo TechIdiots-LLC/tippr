@@ -13,7 +13,6 @@
 ## Copyright (c) 2026 TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 <%!
-   from r2.lib.filters import scriptsafe_dumps
    from r2.lib.payments import dollars
 %>
 <%namespace file="utils.html" import="error_field"/>
@@ -57,10 +56,9 @@
 ## which button was clicked)
 <%def name="row_action(payment, action, label, confirm=None)">
   <form action="/api/payment_action" method="post" class="pretty-form payment-row-action"
+        data-post="payment_action"
         %if confirm:
-          onsubmit="return window.confirm(${scriptsafe_dumps(confirm)}) && post_form(this, 'payment_action');"
-        %else:
-          onsubmit="return post_form(this, 'payment_action');"
+          data-confirm="${confirm}"
         %endif
         >
     <input type="hidden" name="payment_id" value="${payment['id']}">
@@ -101,7 +99,7 @@
 
 <form id="payment-settings" action="/api/payment_settings" method="post"
       class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'payment_settings');">
+      data-post="payment_settings">
   <table class="lined-table borderless payment-settings">
     <tr><th colspan="2">${_("what can be bought")}</th></tr>
     <tr>
@@ -220,7 +218,7 @@
   %for p in thing.providers:
     %if p["can_check"]:
       <form action="/api/payment_action" method="post" class="pretty-form payment-check"
-            onsubmit="return post_form(this, 'payment_action');">
+            data-post="payment_action">
         <input type="hidden" name="action" value="check">
         <input type="hidden" name="provider" value="${p['name']}">
         <button class="btn" type="submit" ${'' if p['configured'] else 'disabled'}>${p["title"]}</button>

@@ -30,6 +30,7 @@
    from r2.lib.pages import UserText
    from r2.lib.strings import strings
    from r2.lib import ai_content, default_sort
+   from r2.lib.template_helpers import js_click
 %>
 <%namespace file="utils.html" import="_md, error_field, language_tool, plain_link"/>
 <%namespace file="utils.html" import="image_upload"/>
@@ -516,7 +517,7 @@ try participating in other communities on tippr for a little while first before 
                       %if not thing.site.header:
                          style="display: none;"
                       %endif
-                      onclick="return post_form(this.form, 'delete_sr_header');">
+                      ${js_click("post_own_form", "delete_sr_header")}>
                 ${_('restore default header')}
               </button>
               <div class="clearleft"></div>
@@ -524,11 +525,6 @@ try participating in other communities on tippr for a little while first before 
               <input type="hidden" name="r"  value="${c.site.name}" />
               <input type="hidden" name="header" value="1" />
     
-              <script type="text/javascript">
-                function on_image_success(img) {
-                   $("#header-img").log().attr("src", img.attr("src"));
-                }
-              </script>
             </%utils:image_upload>
           </li>
         %endif
@@ -543,19 +539,19 @@ try participating in other communities on tippr for a little while first before 
       <ul id="related-vaults" class="vaults">
         <li id="vault-template" style="display:none">
           <a href=""></a>
-          <button class="remove-vault" onclick="remove_related_vault(this.parentNode)">${_('remove')}</button>
+          <button type="button" class="remove-vault" ${js_click("remove_related_vault")}>${_('remove')}</button>
         </li>
         %for vault in thing.site.related_vaults:
           %if vault:
             <li data-name="${vault.lower()}">
               <a href="/v/${vault}">/v/${vault}</a>
-              <button class="remove-vault" onclick="remove_related_vault(this.parentNode)">${_('remove')}</button>
+              <button type="button" class="remove-vault" ${js_click("remove_related_vault")}>${_('remove')}</button>
             </li>
           %endif
         %endfor
       </ul>
       %if hasattr(thing, 'Vault_selector'):
-      <form id="add-related-vault" onsubmit="return add_related_vault(this)">
+      <form id="add-related-vault">
         ${thing.Vault_selector}
       </form>
       %endif
@@ -565,51 +561,6 @@ try participating in other communities on tippr for a little while first before 
       ${error_field("BAD_VAULT_NAME", "related_Vaults")}
       ${error_field("TOO_MANY_VAULTS", "related_Vaults")}
       ${error_field("VAULT_NOEXIST", "related_Vaults")}
-      <script type="text/javascript">
-        function add_related_vault(form) {
-          $('.VAULT_NOEXIST.field-vault').hide();
-
-          var vault_name = form.vault.value.trim();
-          if (vault_name) {
-            $.post('/api/search_reddit_names.json', { query: vault_name, exact: true }, 'json')
-              .done(function(r) {
-              var vault_name = r.names[0];
-              var vault_path = '/v/' + vault_name;
-
-              var $vault_list = $('#related-vaults');
-              var $vault_item = $vault_list.find('[data-name=' + vault_name.toLowerCase() + ']');
-              if (!$vault_item.length) {
-                $vault_item = $('#vault-template').clone().removeAttr('id');
-                $vault_item.data('name', vault_name.toLowerCase()).show();
-                $vault_item.find('a').attr('href', vault_path).text(vault_path);
-              }
-              $vault_item.appendTo($vault_list);
-
-              var re = new RegExp('(^|\n)' + vault_name + '(\n|$)', 'gim');
-              var $input = $('#related_Vaults');
-              $input.val($input.val().replace(re, '').trim() + '\n' + vault_name);
-
-              $('#vault-autocomplete').val('');
-            })
-            .fail(function() {
-              $('.VAULT_NOEXIST.field-vault').text(r._("that vault doesn't exist")).show();
-            });
-          }
-
-          return false;
-        }
-
-        function remove_related_sr(item) {
-          var $sr_item = $(item);
-          var vault_name = $sr_item.data('name');
-
-          $sr_item.remove();
-
-          var re = new RegExp('(^|\n)' + vault_name + '(\n|$)', 'gim');
-          var $input = $('#related_Vaults');
-          $input.val($input.val().replace(re, '\n').trim());
-        }
-      </script>
     </div>
   </%utils:line_field>
 %endif
@@ -627,7 +578,7 @@ try participating in other communities on tippr for a little while first before 
                   %if not thing.site.icon_img:
                     style="display: none;"
                   %endif
-                  onclick="return post_form(this.form, 'delete_vault_icon');">
+                  ${js_click("post_own_form", "delete_vault_icon")}>
             ${_('remove custom icon image')}
           </button>
           <div class="clearleft"></div>
@@ -646,7 +597,7 @@ try participating in other communities on tippr for a little while first before 
                   %if not thing.site.banner_img:
                     style="display: none;"
                   %endif
-                  onclick="return post_form(this.form, 'delete_vault_banner');">
+                  ${js_click("post_own_form", "delete_vault_banner")}>
             ${_('remove custom header image')}
           </button>
           <div class="clearleft"></div>
@@ -694,7 +645,7 @@ try participating in other communities on tippr for a little while first before 
          text = _("create")
   %>
   <button name="${name}" class="btn" type="button"
-          onclick="return post_pseudo_form('#vault-form', 'site_admin')">
+          ${js_click("post_pseudo_form_of", "#vault-form", "site_admin")}>
     ${text}
   </button>
   &#32;
@@ -708,38 +659,4 @@ try participating in other communities on tippr for a little while first before 
 %endif
 
 %if thing.site:
-<script type="text/javascript">
-(function(){
-  var dirty = {};
-
-  $(window).on('beforeunload', function(e) {
-    if ($('#vault-form .status:visible').length) {
-      return;
-    }
-    for (field in dirty) {
-      if (dirty[field]) {
-        return r._('There are unsaved changes. Are you sure you want to leave this page?');
-      }
-    }
-  });
-
-  $('#vault-form').on('change', function(e) {
-    var input = e.target;
-    if (input.tagName == 'SELECT') {
-      var $default = $('option[selected]', input);
-      var $current = $('option:selected', input);
-      dirty[input.name] = !$default.is($current);
-    } else if (input.type == 'checkbox' || input.type == 'radio') {
-      dirty[input.name] = input.checked ? !input.defaultChecked : input.defaultChecked;
-    } else if (input.type == 'file') {
-      /* ignore */
-    } else {
-      dirty[input.name] = input.value != input.defaultValue;
-    }
-    if (!dirty[input.name]) {
-      delete dirty[input.name];
-    }
-  });
-})();
-</script>
 %endif

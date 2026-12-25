@@ -33,7 +33,7 @@ from r2.models import Account, NotFound
 class LoginRegBase:
     """Mixin for login-centered controller tests.
 
-    This class is (purposely) not a test case that'll be picked up by nose
+    This class is (purposely) not a test case that'll be picked up by pytest
     but rather should be added as a mixin on a TipprControllerTestCase
     subclass. The subclass needs to implement
 

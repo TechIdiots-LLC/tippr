@@ -7,7 +7,17 @@ function open_menu(menu) {
                                          $(menu).position().top) + "px");
                     })
         .addClass("active inuse");
+    menu.setAttribute('aria-expanded', 'true');
 };
+
+// a nav menu's dropdown (navmenu.html data-open-menu): before the body's
+// close_menus, which leaves a menu opened by the same click open
+document.addEventListener('click', function(e) {
+    var menu = e.target.closest && e.target.closest('[data-open-menu]');
+    if (menu) {
+        open_menu(menu);
+    }
+}, true);
 
 function close_menu(item) {
     $(item).closest('.drop-choices')
@@ -34,6 +44,12 @@ function close_menus(event) {
             $("#search_showmore").parent().show();
         }
     }
+
+    $('[data-open-menu][aria-expanded=true]').each(function() {
+        if (!$(this).siblings('.drop-choices').hasClass('inuse')) {
+            this.setAttribute('aria-expanded', 'false');
+        }
+    });
 };
 
 function select_tab_menu(tab_link, tab_name) {
@@ -73,6 +89,164 @@ function post_form(form, where, statusfunc, nametransformfunc, block) {
         return false;
     }
 };
+
+// <form data-post="action"> is sent by post_form, in place of an inline
+// onsubmit (which a Content Security Policy blocks). data-confirm asks
+// first, data-post-status is the "submitting..." text, data-post-block
+// sends one at a time. The form gets "post-form" first (preventDefault
+// there stops it) and "post-form-sent" after.
+$(document).on('submit', 'form[data-post]', function(e) {
+    e.preventDefault();
+    var form = this, $form = $(form);
+    var before = $.Event('post-form');
+    $form.trigger(before);
+    if (before.isDefaultPrevented()) {
+        return;
+    }
+    var question = form.getAttribute('data-confirm');
+    if (question && !window.confirm(question)) {
+        return;
+    }
+    var status = form.getAttribute('data-post-status');
+    post_form(form, form.getAttribute('data-post'),
+              status ? function() { return status; } : null, null,
+              form.hasAttribute('data-post-block'));
+    $form.trigger('post-form-sent');
+});
+
+// /admin/cleanup: the ticked posts go as one comma-separated field
+$(document).on('post-form', 'form.admin-cleanup-found', function(e) {
+    this.ids.value = $(this).find('input.admin-cleanup-pick:checked').map(function() {
+        return this.value;
+    }).get().join(',');
+    if (!this.ids.value) {
+        e.preventDefault();
+    }
+});
+
+// a sponsored post's history: the note box empties once it's sent
+$(document).on('post-form-sent', '#promotion-history', function() {
+    $('#promote_note').val('');
+});
+
+// <a data-click="name" data-click-args="[...]"> (template_helpers.js_click)
+// runs name(this, ...args), in place of an inline onclick (which a Content
+// Security Policy blocks), and data-change the same on a change; false
+// from it cancels the event, as "return name(this)" did. Only these
+// names: an argument {"fn": name} is that function, {"fn": name, "args":
+// [...]} what it returns when called with them, and null is undefined
+// (change_state's "keep" goes by whether it's defined).
+var CLICK_FUNCTIONS = [
+    // what links run
+    'togglecomment', 'reply', 'edit_usertext', 'cancel_usertext',
+    'clear_clicked_items', 'toggle', 'change_state', 'set_distinguish',
+    'toggle_distinguish_span', 'show_replies', 'toggle_sibling_form',
+    'submit_closest_form', 'submit_parent', 'alert_text',
+    'morechildren', 'moremessages', 'togglemessage', 'show_all_messages',
+    'hide_all_messages', 'fetch_parent', 'select_form_tab', 'select_tab_menu',
+    'admincheck', 'post_own_form', 'post_pseudo_form_of', 'paste_url',
+    'remove_related_vault', 'select_stylesheet_line', 'file_changed',
+    'submit_selector', 'mark_parent_edited', 'unmark_parent_edited',
+    'show_more_karmas', 'r.wiki.goCompare', 'toggleSrQuarantine', 'fetch_title',
+    'set_suggested_sort', 'toggle_clear_suggested_sort',
+    'big_mod_action', 'big_mod_toggle', 'redirect_to', 'show_hide_fields',
+    'campaign_do', 'create_campaign', 'cancel_edit_campaign', 'edit_promotion',
+    'cancel_edit_promotion', 'r.sponsored.toggleFrequency',
+    'r.sponsored.on_frequency_cap_change', 'r.sponsored.priority_changed',
+    'r.sponsored.on_cost_basis_change', 'r.sponsored.on_bid_change',
+    'r.sponsored.on_budget_change', 'r.sponsored.on_impression_change',
+    'r.sponsored.collection_targeting', 'r.sponsored.Vault_targeting',
+    'r.sponsored.country_changed', 'r.sponsored.region_changed',
+    'r.sponsored.metro_changed', 'r.sponsored.toggleAuctionFields',
+    'r.sponsored.submit_reporting_form', 'r.sponsored.submit_inventory_form',
+    'live_config_reset', 'toggle_controlled', 'toggle_cell_form',
+    'show_selector', 'confirm_if_removing', 'submit_own_form', 'tick_all_picks',
+    // what they're given to call
+    'hide_thing', 'unread_thing', 'deleteRow', 'delete_img',
+    'helpon', 'helpoff', 'r.wiki.helpon', 'r.wiki.helpoff',
+    'reject_promo', 'cancel_reject_promo', 'complete_reject_promo',
+    'friend', 'unfriend', 'subscribe', 'unsubscribe',
+    'r.apps.deleted', 'r.apps.revoked', '$.refresh'
+];
+
+function click_function(name) {
+    if (CLICK_FUNCTIONS.indexOf(name) === -1) {
+        return null;
+    }
+    var parts = name.split('.'), owner = window, fn = window;
+    for (var i = 0; i < parts.length && fn; i++) {
+        owner = fn;
+        fn = fn[parts[i]];
+    }
+    return typeof fn === 'function' ? fn.bind(owner) : null;
+}
+
+function click_argument(arg) {
+    if (arg === null) {
+        return undefined;
+    }
+    if (typeof arg === 'object' && !Array.isArray(arg) && arg.fn) {
+        var fn = click_function(arg.fn);
+        if (!fn) {
+            throw new Error('data-click: no function ' + arg.fn);
+        }
+        return arg.args ? fn.apply(null, arg.args) : fn;
+    }
+    return arg;
+}
+
+['click', 'change', 'keyup'].forEach(function(type) {
+    var attr = 'data-' + type;
+    $(document).on(type, '[' + attr + ']', function(e) {
+        var name = this.getAttribute(attr);
+        var fn = click_function(name);
+        if (!fn) {
+            r.sendError(attr + ': no function', name);
+            return;
+        }
+        var args = JSON.parse(this.getAttribute(attr + '-args') || '[]');
+        if (fn.apply(this, [this].concat(args.map(click_argument))) === false) {
+            e.preventDefault();
+        }
+    });
+});
+
+// the pages' javascript: links are all void (the click is a script's to
+// handle): never follow one, as a Content Security Policy refuses it.
+// Last on the way up, so the scripts' own handlers see the click first.
+document.addEventListener('click', function(e) {
+    var link = e.target.closest && e.target.closest('a[href]');
+    if (link && /^\s*javascript:/i.test(link.getAttribute('href'))) {
+        e.preventDefault();
+    }
+});
+
+// contest mode: a comment's replies, until asked for
+function show_replies(elem) {
+    $(elem).hide();
+    $(elem).parent().find('.noncollapsed').show();
+    return false;
+}
+
+function toggle_sibling_form(elem) {
+    $(elem).siblings('form').toggle();
+    return false;
+}
+
+function submit_closest_form(elem) {
+    $(elem).closest('form').submit();
+    return false;
+}
+
+function submit_parent(elem) {
+    $(elem).parent().submit();
+    return false;
+}
+
+function alert_text(elem, text) {
+    alert(text);
+    return false;
+}
 
 function get_form_fields(form, fields, filter_func) {
     fields = fields || {};
@@ -141,6 +315,11 @@ function post_multipart_form(form, where) {
     return true;
 }
 
+$(document).on('click', '[data-show-lang]', function(e) {
+    e.preventDefault();
+    showlang();
+});
+
 function showlang() {
     var content = $('#lang-popup').prop('innerHTML');
     var popup = new r.ui.Popup({
@@ -205,6 +384,16 @@ function read_thing(elem) {
 
     $.request("read_message", {"id": $(t).thing_id()});
 }
+
+// a click anywhere in a post, comment or message, innermost first. Not a
+// jQuery handler: one of those returning false would skip it.
+document.addEventListener('click', function(e) {
+    for (var el = e.target; el && el !== document; el = el.parentNode) {
+        if (el.nodeName === 'ARTICLE' && el.classList.contains('thing')) {
+            click_thing(el);
+        }
+    }
+});
 
 function click_thing(elem) {
     var t = $(elem);
@@ -309,7 +498,6 @@ function subscribe(reddit_name) {
             }
             $.things(reddit_name).find(".entry").addClass("likes");
             $.request("subscribe", {vault: reddit_name, action: "sub"});
-            r.analytics.fireUITrackingPixel("sub", reddit_name, {"has_subd": r.config.has_subscribed})
         }
     };
 };
@@ -322,7 +510,6 @@ function unsubscribe(reddit_name) {
             }
             $.things(reddit_name).find(".entry").removeClass("likes");
             $.request("subscribe", {vault: reddit_name, action: "unsub"});
-            r.analytics.fireUITrackingPixel("unsub", reddit_name)
         }
     };
 };
@@ -439,6 +626,7 @@ function togglecomment(elem) {
   } else {
     expander.text("[–]")
   }
+  expander.attr("aria-expanded", String(isCollapsed))
 }
 
 function toggleSrQuarantine(elem) {
@@ -753,6 +941,11 @@ function reply(elem) {
     if (r.access.isLinkRestricted(elem)) {
         return;
     }
+    // signed out there's no reply form to clone: the click goes on to the
+    // login popup (.login-required)
+    if (!r.config.logged) {
+        return;
+    }
 
     var form = comment_reply_for_elem(elem);
 
@@ -859,6 +1052,7 @@ function fetch_parent(elem, parent_permalink, parent_id) {
 }
 
 function big_mod_action(elem, dir) {
+   elem = $(elem);
    if ( ! elem.hasClass("pressed")) {
       elem.addClass("pressed");
 
@@ -886,6 +1080,7 @@ function big_mod_action(elem, dir) {
 }
 
 function big_mod_toggle(el, press_action, unpress_action) {
+    el = $(el)
     el.toggleClass('pressed')
     $.request(el.is('.pressed') ? press_action : unpress_action, {
         id: el.thing_id()

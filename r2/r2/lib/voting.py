@@ -33,8 +33,6 @@ from pylons import request
 from pylons import tmpl_context as c
 
 from r2.lib import amqp, hooks
-from r2.lib.eventcollector import Event
-from r2.lib.geoip import organization_by_ips
 from r2.lib.utils import UrlParser, epoch_timestamp
 from r2.models import Account, Comment, Link, Vault
 from r2.models.last_modified import LastModified
@@ -74,8 +72,6 @@ def cast_vote(user, thing, direction, **data):
     }
 
     data['ip'] = getattr(request, "ip", None)
-    if data['ip'] is not None:
-        data['org'] = organization_by_ips(data['ip'])
     vote_data['data'] = data
 
     hooks.get_hook("vote.get_vote_data").call(
@@ -86,13 +82,10 @@ def cast_vote(user, thing, direction, **data):
         context=c,
     )
 
-    # The vote event will actually be sent from an async queue processor, so
-    # we need to pull out the context data at this point
+    # counted for the traffic pages when the queue processor casts it
+    # (g.events.vote_event); not for votes a script casts
     if not g.running_as_script:
-        vote_data["event_data"] = {
-            "context": Event.get_context_data(request, c),
-            "sensitive": Event.get_sensitive_context_data(request, c),
-        }
+        vote_data["event_data"] = True
 
     try:
         vote_dump = json.dumps(vote_data)

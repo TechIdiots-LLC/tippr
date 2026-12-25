@@ -35,26 +35,25 @@ from r2.lib import embeds
 from r2.lib.base import abort
 from r2.lib.errors import ForbiddenError, errors
 from r2.lib.filters import _force_unicode, scriptsafe_dumps, websafe
-from r2.lib.template_helpers import format_html, make_url_https
-from r2.lib.utils import UrlParser, url_to_thing
+from r2.lib.template_helpers import embed_scheme, format_html
+from r2.lib.utils import url_to_thing
 from r2.lib.validator import VBoolean, VUrl, can_view_link_comments, validate
-from r2.models import Comment, Link, Vault
+from r2.models import Comment, Frontpage, Link, Vault
 
-_OEMBED_BASE = {
-    "version": "1.0",
-    "provider_name": "tippr",
-    "provider_url": make_url_https('/'),
-}
+def _site_url(path):
+    return "%s://%s%s" % (embed_scheme(), g.domain, path)
 
-EMBEDLY_SCRIPT = 'https://embed.tipprmedia.com/widgets/platform.js'
-SCRIPT_TEMPLATE = '<script async src="%(embedly_script)s" charset="UTF-8"></script>'
-POST_EMBED_TEMPLATE = """
-    <blockquote class="tippr-card" %(live_data_attr)s>
-      <a href="%(link_url)s">%(title)s</a> from
-      <a href="%(Vault_url)s">%(Vault_name)s</a>
-    </blockquote>
-    %(script)s
-"""
+
+def _oembed_base():
+    # (rich embeds must say a size: the frame resizes itself to fit)
+    return {
+        "version": "1.0",
+        "provider_name": g.site_name,
+        "provider_url": _site_url("/"),
+        "width": 800,
+        "height": 200,
+    }
+
 
 def _oembed_for(thing, **embed_options):
     """Given a Thing, return a dict of oEmbed data for that thing.
@@ -76,19 +75,8 @@ def _oembed_post(thing, **embed_options):
             vault.type in Vault.private_types):
         raise ForbiddenError(errors.POST_NOT_ACCESSIBLE)
 
-    live = ''
-    if embed_options.get('live'):
-        time = datetime.now(g.tz).isoformat()
-        live = 'data-card-created="{}"'.format(time)
-
-    script = ''
-    if not embed_options.get('omitscript', False):
-        script = format_html(SCRIPT_TEMPLATE,
-                             embedly_script=EMBEDLY_SCRIPT,
-                             )
-
-    link_url = UrlParser(thing.make_permalink_slow(force_domain=True))
-    link_url.update_query(ref='share', ref_source='embed')
+    if not thing.is_embeddable:
+        raise ForbiddenError(errors.POST_NOT_ACCESSIBLE)
 
     author_name = ""
     if not thing._deleted:
@@ -98,21 +86,25 @@ def _oembed_post(thing, **embed_options):
         else:
             author_name = author.name
 
-    html = format_html(POST_EMBED_TEMPLATE,
-                       live_data_attr=live,
-                       link_url=link_url.unparse(),
-                       title=websafe(thing.title),
-                       Vault_url=make_url_https(vault.path),
-                       Vault_name=vault.name,
-                       script=script,
-                       )
+    html = format_html(
+        embeds.get_inject_template(embed_options.get('omitscript'), post=True),
+        media=g.media_domain,
+        created=datetime.now(g.tz).isoformat(),
+        link=thing.make_permalink_slow(force_domain=True),
+        title=websafe(thing.title),
+        vault_url=_site_url(vault.path),
+        vault_name="v/" + vault.name,
+    )
 
-    oembed_response = dict(_OEMBED_BASE,
+    oembed_response = dict(_oembed_base(),
                            type="rich",
                            title=thing.title,
                            author_name=author_name,
                            html=html,
                            )
+
+    if author_name and not thing._deleted and not author._deleted:
+        oembed_response['author_url'] = _site_url('/user/' + author_name)
 
     return oembed_response
 
@@ -146,24 +138,26 @@ def _oembed_comment(thing, **embed_options):
                        created=datetime.now(g.tz).isoformat(),
                        comment=thing.make_permalink_slow(force_domain=True),
                        link=link.make_permalink_slow(force_domain=True),
-                       title=websafe(title),
+                       title=websafe(link.title),
                        )
 
-    oembed_response = dict(_OEMBED_BASE,
+    oembed_response = dict(_oembed_base(),
                            type="rich",
                            title=title,
                            author_name=author_name,
                            html=html,
                            )
 
-    if author_name:
-        oembed_response['author_url'] = make_url_https('/user/' + author_name)
+    if author_name and not author._deleted:
+        oembed_response['author_url'] = _site_url('/user/' + author_name)
 
     return oembed_response
 
 
 class OEmbedController(MinimalController):
     def pre(self):
+        # (MinimalController.pre isn't run: static addresses need a site)
+        c.site = Frontpage
         c.user = g.auth_provider.get_authenticated_account()
         if c.user and c.user._deleted:
             c.user = None

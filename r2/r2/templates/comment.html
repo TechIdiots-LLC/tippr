@@ -27,6 +27,7 @@
    from r2.config import feature
    from r2.lib.filters import unsafe
    from r2.lib.pages.things import CommentButtons
+   from r2.lib.template_helpers import js_click
    from r2.lib.pages import WrappedUser
 %>
 
@@ -93,7 +94,9 @@ ${parent.midcol(cls = cls)}
        show = not thing.deleted
   %>
 
-  <a href="javascript:void(0)" class="expand" onclick="return togglecomment(this)">
+  <a href="javascript:void(0)" class="expand" role="button"
+     aria-expanded="${'false' if thing.collapsed else 'true'}"
+     aria-label="${_('show or hide this comment')}" ${js_click("togglecomment")}>
     ${"[%s]" % ("+" if thing.collapsed else "–")}
   </a>
 
@@ -129,7 +132,7 @@ ${parent.midcol(cls = cls)}
   %endif
 
   &nbsp;
-  <a href="javascript:void(0)" class="numchildren" onclick="return togglecomment(this)">
+  <a href="javascript:void(0)" class="numchildren" ${js_click("togglecomment")}>
     (${thing.numchildren_text})
   </a>
 
@@ -145,7 +148,7 @@ ${parent.midcol(cls = cls)}
 <%def name="Child()">
 %if not c.profilepage and thing.link.contest_mode and hasattr(thing, "child") and not thing.parent_id:
   <a href="#" class="showreplies"
-     onclick="$(this).hide();$(this).parent().find('.noncollapsed').show();return false;">
+     ${js_click("show_replies")}>
     [${_("show replies")}]
   </a>
   <div class="child noncollapsed" style="display:none">

@@ -53,7 +53,6 @@
 }
 
 .c-form-control-feedback-wrapper {
-    width: calc(100% + 25px);
     width: 110%;
     position: absolute;
     left: 100%;
@@ -77,7 +76,7 @@
 
 .c-form-control-feedback-throbber,
 .c-form-throbber:after {
-    .hdpi-bg-image(@1x: data-uri('../throbber_v2.gif'); @2x: data-uri('../throbber_v2_2x.gif'));
+    .hdpi-bg-image(@image: data-uri('../throbber_v2.gif'); @image-2x: data-uri('../throbber_v2_2x.gif'));
 
     .cssanimations & {
         background: none;
@@ -91,14 +90,14 @@
 }
 
 .c-form-control-feedback-success {
-    .hdpi-bg-image(@1x: data-uri('../check.png'); @2x: data-uri('../check_2x.png'));
+    .hdpi-bg-image(@image: data-uri('../check.png'); @image-2x: data-uri('../check_2x.png'));
 }
 
 .c-form-control-feedback-error {
-    .hdpi-bg-image(@1x: data-uri('../alert.png'); @2x: data-uri('../alert_2x.png'));
+    .hdpi-bg-image(@image: data-uri('../alert.png'); @image-2x: data-uri('../alert_2x.png'));
 
     &:hover {
-        .hdpi-bg-image(@1x: data-uri('../alert_mouseover.png'); @2x: data-uri('../alert_mouseover_2x.png'));
+        .hdpi-bg-image(@image: data-uri('../alert_mouseover.png'); @image-2x: data-uri('../alert_mouseover_2x.png'));
 
         + .c-tooltip {
             .tooltip-inner {

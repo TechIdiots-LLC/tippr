@@ -92,9 +92,9 @@ clean_ini:
 	rm $(INIFILES)
 
 #################### CSS file lists
-SPRITED_STYLESHEETS += tippr.less compact.css modtools.less expando.less
+SPRITED_STYLESHEETS += tippr.less modtools.less expando.less
 LESS_STYLESHEETS := wiki.less adminbar.less policies.less tippr-embed.less
-OTHER_STYLESHEETS := mobile.css highlight.css
+OTHER_STYLESHEETS := highlight.css
 
 #################### Static Files
 STATIC_ROOT := r2/public
@@ -177,12 +177,6 @@ $(STATIC_BUILD_DIR)/sprite-%.png $(STATIC_BUILD_DIR)/%.css: $(CSS_SOURCE_DIR)/%.
 	$(LESSC) $(CSS_SOURCE_DIR)/$*.less.tmp > $(STATIC_BUILD_DIR)/$*.css.tmp
 	$(CSS_COMPRESS) < $(STATIC_BUILD_DIR)/$*.css.tmp | $(CSS_REBASE) > $(STATIC_BUILD_DIR)/$*.css
 	rm $(CSS_SOURCE_DIR)/$*.less.tmp $(STATIC_BUILD_DIR)/$*.css.tmp
-
-# deprecated; remove once compact.scss has been converted to LESS
-$(STATIC_BUILD_DIR)/sprite-%.png $(STATIC_BUILD_DIR)/%.css: $(CSS_SOURCE_DIR)/%.css $(STATIC_BUILDSTAMP)
-	# see above
-	rm -f $(STATIC_BUILD_DIR)/sprite-$*.png $(STATIC_BUILD_DIR)/$*.css
-	$(PYTHON) r2/lib/nymph.py $< $(STATIC_BUILD_DIR)/sprite-$*.png | $(CSS_COMPRESS) | $(CSS_REBASE) > $(STATIC_BUILD_DIR)/$*.css
 
 clean_css:
 	rm -f $(CSS_OUTPUTS) $(SPRITES:.png=.json)

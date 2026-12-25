@@ -33,29 +33,21 @@ ARG UBUNTU=ubuntu:24.04
 ###############################################################################
 # Companion repositories (each can be replaced with --build-context NAME=DIR)
 ###############################################################################
-FROM alpine/git:latest AS git
-FROM git AS i18n-clone
+# ADD, not RUN git clone: ADD looks up the branch's commit on each build, so a
+# cached layer is only used while the branch hasn't moved. Each stage is the
+# repository at /, like a directory given with --build-context
+FROM scratch AS i18n
 ARG I18N_REPO=https://github.com/TechIdiots-LLC/tippr-i18n.git
 ARG I18N_REF=master
-RUN git clone --depth 1 --branch "$I18N_REF" "$I18N_REPO" /src && rm -rf /src/.git
-
-FROM git AS websockets-clone
+ADD ${I18N_REPO}#${I18N_REF} /
+FROM scratch AS websockets
 ARG WEBSOCKETS_REPO=https://github.com/TechIdiots-LLC/tippr-service-websockets.git
 ARG WEBSOCKETS_REF=master
-RUN git clone --depth 1 --branch "$WEBSOCKETS_REF" "$WEBSOCKETS_REPO" /src && rm -rf /src/.git
-
-FROM git AS activity-clone
+ADD ${WEBSOCKETS_REPO}#${WEBSOCKETS_REF} /
+FROM scratch AS activity
 ARG ACTIVITY_REPO=https://github.com/TechIdiots-LLC/tippr-service-activity.git
 ARG ACTIVITY_REF=master
-RUN git clone --depth 1 --branch "$ACTIVITY_REF" "$ACTIVITY_REPO" /src && rm -rf /src/.git
-
-# each is the repository at /, like a directory given with --build-context
-FROM scratch AS i18n
-COPY --from=i18n-clone /src /
-FROM scratch AS websockets
-COPY --from=websockets-clone /src /
-FROM scratch AS activity
-COPY --from=activity-clone /src /
+ADD ${ACTIVITY_REPO}#${ACTIVITY_REF} /
 
 ###############################################################################
 # Build: Python packages, Cython extensions, translations, static files
@@ -65,9 +57,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential python3.12 python3.12-dev python3.12-venv \
         git ca-certificates curl gettext make \
-        libpq-dev libmemcached-dev zlib1g-dev libgeoip-dev libsnappy-dev \
+        libpq-dev libmemcached-dev zlib1g-dev libsnappy-dev \
         libxml2-dev libxslt1-dev libjpeg-dev libffi-dev libssl-dev \
-        nodejs npm optipng jpegoptim thrift-compiler libpcre3-dev \
+        nodejs npm optipng jpegoptim thrift-compiler libpcre3-dev tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 ENV TIPPR_HOME=/opt/tippr \
@@ -83,10 +75,9 @@ COPY install/requirements.txt /tmp/requirements.txt
 # packages declare)
 RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt
 
-# LESS 1.4 and uglify-js 1.x, the versions the stylesheets and scripts were
-# written for (as install/tippr.sh uses)
+# less (lessc) and terser for the static build, as install/tippr.sh pins them
 RUN npm install --no-audit --no-fund --prefix /opt/tippr/node-tools \
-        less@1.4.2 uglify-js@1.3.5
+        less@4.9.1 terser@5.51.4
 
 COPY --from=i18n / /opt/tippr/src/i18n
 COPY --from=websockets / /opt/tippr/src/websockets
@@ -102,16 +93,14 @@ RUN sed -i 's/baseplate\.integration\./baseplate.frameworks./g' \
     && cd /opt/tippr/src/websockets && pip install --no-cache-dir --no-build-isolation --no-deps -e . \
     && cd /opt/tippr/src/activity && pip install --no-cache-dir --no-build-isolation --no-deps -e .
 
-ENV PYTHONPATH=/opt/tippr/src/tippr:/opt/tippr/src/tippr/r2 \
-    NODE_PATH=/opt/tippr/node-tools/node_modules
+ENV PYTHONPATH=/opt/tippr/src/tippr:/opt/tippr/src/tippr/r2
 RUN make -C /opt/tippr/src/i18n clean all
 WORKDIR /opt/tippr/src/tippr/r2
 # a throwaway ini: Makefile.py loads r2's config to find plugins
 RUN cp example.ini run.ini \
     && make clean pyx \
     && make clean_static \
-    && (make static LESSC="node /opt/tippr/src/tippr/scripts/lessc.js" \
-        || make static LESSC="node /opt/tippr/src/tippr/scripts/lessc.js") \
+    && (make static || make static) \
     && test -s "$(readlink -f build/public/static/tippr.css)" \
     && rm -f run.ini \
     && for step in i18n pyx static; do \
@@ -127,8 +116,8 @@ FROM ${UBUNTU}
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3.12 libpython3.12 ca-certificates curl tini \
-        libpq5 libmemcached11t64 libgeoip1t64 libsnappy1v5 \
-        libxml2 libxslt1.1 libjpeg8 optipng jpegoptim geoip-database \
+        libpq5 libmemcached11t64 libsnappy1v5 \
+        libxml2 libxslt1.1 libjpeg8 optipng jpegoptim tzdata \
         postgresql-client-16 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 999 --user-group --home-dir /opt/tippr tippr

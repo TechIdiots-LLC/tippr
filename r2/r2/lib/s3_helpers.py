@@ -35,7 +35,6 @@ from collections import namedtuple
 
 import boto3
 from botocore.exceptions import ClientError
-import pytz
 from pylons import app_globals as g
 
 HADOOP_FOLDER_SUFFIX = '_$folder$'
@@ -321,7 +320,7 @@ def get_post_args(
 
     meta = meta or {}
     algorithm = "AWS4-HMAC-SHA256"
-    date = datetime.datetime.now(pytz.utc)
+    date = datetime.datetime.now(datetime.timezone.utc)
     region_name = region_name or object_storage.region()
     if not object_storage.use_acls():
         # services without ACLs serve public buckets; and storage classes

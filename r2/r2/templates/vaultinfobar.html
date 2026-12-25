@@ -150,7 +150,7 @@
                    hidden_data = dict(id = thing.vault._fullname),
         )}
         
-        <form id="banmessage-form" method="post" onsubmit="return post_form(this, 'admin/add_ban_message')">
+        <form id="banmessage-form" method="post" data-post="admin/add_ban_message">
           <input type="hidden" name="thing" value="${thing.vault._fullname}">
           <input type="hidden" name="system" value="vault">
           <textarea name="message" rows=4>
@@ -190,7 +190,7 @@
 
     <div class="quarantine-tool raisedbox spacer collapsed">
       <div name="expander">
-        <a href="javascript:void(0)" class="expand" onclick="return toggleSrQuarantine(this)">
+        <a href="javascript:void(0)" class="expand" data-click="toggleSrQuarantine">
           ${"[%s]" % "+"}
         </a>
         ${"Show unquarantine tool" if thing.vault.quarantine else "Show quarantine tool"}
@@ -209,7 +209,7 @@
             button_label = "Unquarantine and send modmail"
           %>
         %endif
-        <form id="quarantinemessage-form" method="post" onsubmit="return post_form(this, 'quarantine')">
+        <form id="quarantinemessage-form" method="post" data-post="quarantine">
           <input type="hidden" name="vault" value="${thing.vault._fullname}">
           <input type="hidden" name="quarantine" value="${not thing.vault.quarantine}">
           <label for="subject">Subject:</label>

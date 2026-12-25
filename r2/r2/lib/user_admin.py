@@ -349,7 +349,8 @@ actions_table = sa.Table(
     sa.Column("admin_id", sa.BigInteger, nullable=True),
     sa.Column("time", sa.DateTime(timezone=True), nullable=False),
     # timeout, untimeout, suspend, unsuspend, remove_content, spam_content,
-    # delete_content, reverify_email, remove_email, reset_2fa, delete_account,
+    # delete_content, reverify_email, verify_email, remove_email, reset_2fa,
+    # delete_account,
     # set_status, set_staff, set_internal
     sa.Column("action", sa.String, nullable=False),
     sa.Column("detail", sa.Text, nullable=True),
@@ -367,6 +368,7 @@ ACTION_NAMES = {
     "spam_content": "content removed as spam",
     "delete_content": "content deleted",
     "reverify_email": "email re-verification required",
+    "verify_email": "email marked verified",
     "remove_email": "email address removed",
     "reset_2fa": "two-factor reset",
     "delete_account": "account deleted",
@@ -582,6 +584,15 @@ def require_email_verification(account, admin):
     from r2.lib import emailer
     emailer.verify_email(account)
     _log(account, admin, "reverify_email", account.email)
+
+
+def mark_email_verified(account, admin, reason=None):
+    """Mark the email address verified without the member following a
+    link (their mail doesn't arrive, say)."""
+    account.email_verified = True
+    account._commit()
+    _log(account, admin, "verify_email",
+         "%s; %s" % (account.email, reason) if reason else account.email)
 
 
 def remove_email(account, admin, reason=None):

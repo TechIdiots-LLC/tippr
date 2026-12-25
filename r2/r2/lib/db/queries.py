@@ -28,9 +28,8 @@ import hashlib
 import itertools
 import pickle as pickle
 from copy import copy, deepcopy
-from datetime import datetime
+from datetime import datetime, timezone
 
-import pytz
 from pylons import app_globals as g
 
 from r2.lib import amqp, filters, utils
@@ -1834,7 +1833,7 @@ def get_likes(user, requested_items):
         rel_cls = VotesByAccount.rel(type_)
         last_vote = getattr(last_modified, rel_cls._last_modified_name, None)
         if last_vote:
-            time_since_last_vote = datetime.now(pytz.UTC) - last_vote
+            time_since_last_vote = datetime.now(timezone.utc) - last_vote
 
         # only do prequeued_vote lookups if we've voted within the grace period
         # and therefore might have votes in flight in the queues.

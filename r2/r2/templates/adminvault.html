@@ -61,7 +61,7 @@
 
 <%def name="act(what, label, message=None, username=False, confirm=None)">
   <form action="/api/admin_vault" method="post" class="pretty-form admin-user-action"
-        onsubmit="return post_form(this, 'admin_vault');">
+        data-post="admin_vault">
     <input type="hidden" name="vaultname" value="${thing.vault.name}">
     <input type="hidden" name="do" value="${what}">
     %if username:
@@ -81,7 +81,7 @@
 ## one model call, shown here (r2.lib.admin_help)
 %if thing.llm_help_on:
   <form action="/api/admin_llm_help" method="post" class="pretty-form admin-llm-help"
-        onsubmit="return post_form(this, 'admin_llm_help');">
+        data-post="admin_llm_help">
     <input type="hidden" name="do" value="vault_draft">
     <input type="hidden" name="name" value="${v.name}">
     <button class="btn" type="submit">${_("draft a description and sidebar (language model)")}</button>

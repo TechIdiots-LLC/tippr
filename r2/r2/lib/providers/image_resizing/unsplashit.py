@@ -27,7 +27,7 @@ from r2.lib.providers.image_resizing import ImageResizingProvider
 
 
 class UnsplashitImageResizingProvider(ImageResizingProvider):
-    """A simple resizer that provides correctly-sized kitten images.
+    """A simple resizer that provides correctly-sized placeholder photos (picsum.photos, once unsplash.it).
 
     Useful if you don't want the external dependencies of imgix, but need
     correctly-sized images for testing a UI.
@@ -38,4 +38,4 @@ class UnsplashitImageResizingProvider(ImageResizingProvider):
             width = image['width']
         height = width * 2
 
-        return 'https://unsplash.it/%d/%d' % (width, height)
+        return 'https://picsum.photos/%d/%d' % (width, height)

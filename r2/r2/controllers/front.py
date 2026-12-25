@@ -329,6 +329,13 @@ class FrontController(TipprController):
         is_embed = embeds.prepare_embed_request()
         if is_embed and comment:
             embeds.set_up_comment_embed(vault, comment, showedits=showedits)
+        elif is_embed:
+            # a post as a card for another site (/oembed)
+            if (not article.is_embeddable or
+                    vault.type in Vault.private_types):
+                return self.abort404()
+            embeds.set_up_post_embed()
+            return PostEmbed(article, vault).render()
 
         # Temporary hook until IAMA app "OP filter" is moved from partners
         # Not to be open-sourced
@@ -383,12 +390,8 @@ class FrontController(TipprController):
             num = min(c.user.pref_num_comments, g.max_comments)
 
         kw = {}
-        # allow depth to be reset (I suspect I'll turn the VInt into a
-        # validator on my next pass of .compact)
         if depth is not None and 0 < depth < MAX_RECURSION:
             kw['max_depth'] = depth
-        elif c.render_style == "compact":
-            kw['max_depth'] = 5
 
         kw["edits_visible"] = showedits
         kw["load_more"] = kw["continue_this_thread"] = showmore
@@ -535,30 +538,7 @@ class FrontController(TipprController):
                     click_hash=click_hash)):
                 click_url = None
 
-        # event target for screenviews
-        if comment:
-            event_target = {
-                'target_type': 'comment',
-                'target_fullname': comment._fullname,
-                'target_id': comment._id,
-            }
-        elif article.is_self:
-            event_target = {
-                'target_type': 'self',
-                'target_fullname': article._fullname,
-                'target_id': article._id,
-                'target_sort': sort,
-            }
-        else:
-            event_target = {
-                'target_type': 'link',
-                'target_fullname': article._fullname,
-                'target_id': article._id,
-                'target_url': article.url,
-                'target_url_domain': article.link_domain(),
-                'target_sort': sort,
-            }
-        extra_js_config = {'event_target': event_target}
+        extra_js_config = {}
         # "N here now" by the comment heading (r2.lib.activity)
         from r2.lib import activity
         if activity.enabled() and not article.is_archived(article.vault_slow):
@@ -646,13 +626,6 @@ class FrontController(TipprController):
             return self.redirect(url)
         else:
             self.abort404()
-
-    def GET_share_close(self):
-        """Render a page that closes itself.
-
-        Intended for use as a redirect target for facebook sharing.
-        """
-        return ShareClose().render()
 
     def _make_moderationlog(self, vaults, num, after, reverse, count, mod=None, action=None):
         query = Vault.get_modactions(vaults, mod=mod, action=action)
@@ -1142,20 +1115,9 @@ class FrontController(TipprController):
         else:
             content = None
 
-        # event target for screenviews (/vaults/search)
-        event_target = {}
-        if after:
-            event_target['target_count'] = count
-            if reverse:
-                event_target['target_before'] = after._fullname
-            else:
-                event_target['target_after'] = after._fullname
-        extra_js_config = {'event_target': event_target}
-
         res = VaultsPage(content=content,
                              prev_search=query,
                              page_classes=['vaults-page'],
-                             extra_js_config=extra_js_config,
                              # update if we ever add sorts
                              search_params={},
                              title=_("search results"),
@@ -1883,11 +1845,6 @@ class FormsController(TipprController):
         posting the subsequently rendered form and is handled in
         ApiController.POST_optin."""
         return self._render_opt_in_out(msg_hash, False)
-
-    @validate(dest=VDestination("dest"))
-    def GET_try_compact(self, dest):
-        c.render_style = "compact"
-        return TryCompact(dest=dest).render()
 
     @validate(VUser(),
               secret=VPrintable("secret", 50))

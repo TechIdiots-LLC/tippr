@@ -62,10 +62,10 @@
          %if thing.prev_search:
            value="${thing.prev_search}" style="color:black"
          %endif
-         name="q" placeholder="${_('search')}" tabindex="20">
+         name="q" placeholder="${_('search')}" aria-label="${_('search')}">
 
   %if feature.is_enabled('legacy_search') or c.user.pref_legacy_search or thing.simple:
-    <input type="submit" value="" tabindex="22">
+    <input type="submit" value="" aria-label="${_('search')}">
   %else:
     <button class="search-submit-button c-btn c-btn-primary" type='submit' aria-label="${_("Search")}">
       <span class="search-icon"></span>
@@ -79,7 +79,7 @@
   %elif thing.simple:
   <div id="searchexpando" class="infobar">
     %if not isinstance(c.site, (DefaultVault, AllSR)):
-      <label><input type="checkbox" name="restrict_sr" tabindex="21">${_('limit my search to %(path)s') % dict(path=c.site.path.rstrip('/'))}</label>
+      <label><input type="checkbox" name="restrict_sr">${_('limit my search to %(path)s') % dict(path=c.site.path.rstrip('/'))}</label>
     % endif
     ${search_faq()}
   </div>
@@ -87,7 +87,7 @@
     %if not thing.site or isinstance(thing.site, (DefaultVault, AllSR)):
       <input type="hidden" name="restrict_sr">
     %else:
-      <label><input type="checkbox" ${'checked="checked"' if thing.restrict_sr else ''} name="restrict_sr" tabindex="21">
+      <label><input type="checkbox" ${'checked="checked"' if thing.restrict_sr else ''} name="restrict_sr">
       ${_('limit my search to %(path)s') % dict(path=thing.site.path.rstrip('/'))}</label>
     %endif
     ${search_faq()}

@@ -50,7 +50,7 @@
   %else:
     <form action="/post/setpermissions" method="post"
           class="setpermissions pretty-form medium-text"
-          onsubmit="return post_form(this, 'setpermissions')">
+          data-post="setpermissions">
       ${form_content()}
       <button type="submit">${_('save')}</button>
     </form>

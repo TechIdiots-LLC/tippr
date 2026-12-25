@@ -18,8 +18,12 @@ from r2.tests import TipprTestCase
 
 class TestVisitorCountry(TipprTestCase):
     def setUp(self):
+        self.cdn_country = None
         self.g = SimpleNamespace(geoip_location="http://127.0.0.1:5000",
-                                 log=SimpleNamespace(exception=lambda *a: None))
+                                 log=SimpleNamespace(exception=lambda *a: None),
+                                 cdn_provider=SimpleNamespace(
+                                     get_client_location=lambda environ:
+                                         self.cdn_country))
         for p in (patch.object(traffic_counter, "g", self.g),
                   patch.object(traffic_counter, "_geoip_paused_until", 0.0)):
             p.start()
@@ -33,6 +37,11 @@ class TestVisitorCountry(TipprTestCase):
 
     def test_the_lookups_answer(self):
         self.assertEqual(self.country("gb"), "GB")
+
+    def test_the_cdns_country_without_a_geoip_service(self):
+        self.g.geoip_location = None
+        self.cdn_country = "DE"
+        self.assertEqual(self.country("de"), "DE")
 
     def test_unknown(self):
         self.assertEqual(self.country(None), "")

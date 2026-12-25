@@ -65,7 +65,7 @@
     %if thing.show_editors and thing.permlevel != 2:
     <br/>
     <%utils:line_field title="${_('allow users to edit page')}">
-        <form id="WikiAllowEditor" onsubmit="r.wiki.addUser(event)">
+        <form id="WikiAllowEditor">
             <input name="username" maxlength="20" type="text" style="width: 430px;" />
             <button type="submit" style="font-size: 100%;">${_('add')}</button>
             <h3 class="error" style="display:none" id="usereditallowerror">${_('username does not exist')}</h2>
@@ -83,5 +83,5 @@
     </%utils:line_field>
     %endif
 
-    <input type="submit" class="wiki_button" onclick="$('#pagesettings').submit()" value="${_('save settings')}" />
+    <input type="submit" class="wiki_button" data-click="submit_selector" data-click-args="[&quot;#pagesettings&quot;]" value="${_('save settings')}" />
 </div>

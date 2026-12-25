@@ -106,7 +106,7 @@ class ErrorController(TipprController):
     def check_for_bearer_token(self):
         pass
 
-    allowed_render_styles = ('html', 'xml', 'js', 'embed', '', "compact", 'api')
+    allowed_render_styles = ('html', 'xml', 'js', 'embed', '', 'api')
     # List of admins to blame (skip the first admin, "tippr")
     # If list is empty, just blame "an admin"
     admins = g.admins[1:] or ["an admin"]

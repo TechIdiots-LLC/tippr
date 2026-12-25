@@ -28,7 +28,6 @@ import datetime
 import hashlib
 import hmac
 import itertools
-import random
 import time
 import urllib.error
 import urllib.parse
@@ -38,7 +37,7 @@ from decimal import ROUND_DOWN, ROUND_UP, Decimal
 
 from pylons import app_globals as g
 from pylons import tmpl_context as c
-from pytz import timezone
+from zoneinfo import ZoneInfo
 
 from r2.lib import (
     bids,
@@ -109,8 +108,8 @@ def promo_keep_fn(item):
 
 # attrs
 
-def _base_host(is_mobile_web=False):
-    domain_prefix = "m" if is_mobile_web else g.domain_prefix
+def _base_host():
+    domain_prefix = g.domain_prefix
     if domain_prefix:
         base_domain = domain_prefix + '.' + g.domain
     else:
@@ -128,8 +127,9 @@ def promo_edit_url(l):
     return "{}/promoted/edit_promo/{}".format(_base_host(), l._id36)
 
 def view_live_url(link, campaign, vaultname):
-    is_mobile_web = campaign.platform == "mobile_web"
-    host = _base_host(is_mobile_web=is_mobile_web)
+    # (a mobile_web campaign's went to m.<domain>, reddit's old phone
+    # site, gone: the site itself works on phones)
+    host = _base_host()
     if vaultname:
         host += '/v/%s' % vaultname
     return '{}/?ad={}'.format(host, link._fullname)
@@ -246,19 +246,6 @@ def add_trackers(items, vault, adserver_click_urls=None):
         # (counted as shown and clicked by r2.lib.ad_traffic)
         item.tracking_name = tracking_name
 
-        # construct the impression pixel url
-        pixel_mac = hmac.new(
-            g.tracking_secret,
-            tracking_name.encode('utf-8') if isinstance(tracking_name, str) else tracking_name,
-            hashlib.sha1,
-        ).hexdigest()
-        pixel_query = {
-            "id": tracking_name,
-            "hash": pixel_mac,
-            "r": random.randint(0, 2147483647), # cachebuster
-        }
-        item.imp_pixel = update_query(g.adtracker_url, pixel_query)
-        
         if item.third_party_tracking:
             item.third_party_tracking_url = item.third_party_tracking
         if item.third_party_tracking_2:
@@ -267,10 +254,9 @@ def add_trackers(items, vault, adserver_click_urls=None):
         # construct the click redirect url
         item_url = adserver_click_urls.get(item.campaign) or item.url
         url = _force_utf8(item_url)
-        # build a bytes payload for HMAC to avoid mixing str and bytes
-        hashable = (url + tracking_name).encode('utf-8')
-        click_mac = hmac.new(
-            g.tracking_secret, hashable, hashlib.sha1).hexdigest()
+        # signed as /click checks it (r2.lib.ad_traffic.valid_click)
+        from r2.lib import ad_traffic
+        click_mac = ad_traffic.click_hash(url, tracking_name)
         click_query = {
             "id": tracking_name,
             "hash": click_mac,
@@ -596,8 +582,10 @@ def promo_datetime_now(offset=None):
     return now
 
 
-# campaigns can launch the following day if they're created before 17:00 PDT
-DAILY_CUTOFF = datetime.time(17, tzinfo=timezone("US/Pacific"))
+# campaigns can launch the following day if they're created before 17:00
+# Pacific time (a wall-clock time there, compared with the time there)
+PACIFIC = ZoneInfo("America/Los_Angeles")
+DAILY_CUTOFF = datetime.time(17)
 
 def get_date_limits(link, is_sponsor=False):
     promo_today = promo_datetime_now().date()
@@ -613,7 +601,7 @@ def get_date_limits(link, is_sponsor=False):
         # review can happen until DAILY_CUTOFF PDT Monday through Friday and
         # Sunday. Any campaign created after DAILY_CUTOFF is treated as if it
         # were created the following day.
-        now = datetime.datetime.now(tz=timezone("US/Pacific"))
+        now = datetime.datetime.now(tz=PACIFIC)
         now_today = now.date()
         too_late_for_review = now.time() > DAILY_CUTOFF
 

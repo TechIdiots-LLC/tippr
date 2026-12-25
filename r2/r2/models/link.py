@@ -25,11 +25,10 @@
 
 import re
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from itertools import cycle
 
-import pytz
-import simplejson as json
+import json
 from r2.lib.db.cassandra_compat import NotFoundException
 from r2.lib.db.cassandra_compat import (
     ASCII_TYPE,
@@ -453,8 +452,6 @@ class Link(Thing, Printable):
             ])
         elif style == "xml":
             s.append("nothumbs" in request.GET)
-        elif style == "compact":
-            s.append(getattr(c, 'permalink_page', False))
 
         # add link flair to the key if the user and site have enabled it and it
         # exists
@@ -692,8 +689,6 @@ class Link(Thing, Printable):
             show_media = False
             if not hasattr(item, "score_fmt"):
                 item.score_fmt = Score.number_only
-            if c.render_style in ('compact', extensions.api_type("compact")):
-                item.score_fmt = Score.safepoints
             item.pref_compress = user.pref_compress
             if user.pref_compress:
                 item.extra_css_class = "compressed"
@@ -3150,7 +3145,7 @@ class CommentVisitsByUser(tdb_cassandra.View):
             return []
 
         # oldest first; names without a timezone are UTC
-        return [date if date.tzinfo else date.replace(tzinfo=pytz.UTC)
+        return [date if date.tzinfo else date.replace(tzinfo=timezone.utc)
                 for date in reversed(list(columns.keys()))
                 if isinstance(date, datetime)]
 

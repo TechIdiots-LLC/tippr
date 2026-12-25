@@ -39,12 +39,11 @@ import time
 import traceback
 from collections import OrderedDict
 from copy import deepcopy
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from urllib.parse import unquote, unquote_plus, urlparse, urlunparse
 from urllib.request import Request
 
-import pytz
 import unidecode
 from babel.dates import TIMEDELTA_UNITS
 from bs4 import BeautifulSoup, SoupStrainer
@@ -625,48 +624,6 @@ class UrlParser:
             self.path += '/'
         self.scheme = 'https'
 
-    def switch_subdomain_by_extension(self, extension=None):
-        """Change the subdomain to the one that fits an extension.
-
-        This should only be used on tippr URLs.
-
-        Arguments:
-
-        * extension: the template extension to which the middleware hints when
-          parsing the subdomain resulting from this function.
-
-        >>> u = UrlParser('http://www.tippr.net/v/redditdev')
-        >>> u.switch_subdomain_by_extension('compact')
-        >>> u.unparse()
-        'https://i.tippr.net/v/redditdev'
-
-        If `extension` is not provided or does not match any known extensions,
-        the default subdomain (`g.domain_prefix`) will be used.
-
-        Note that this will not remove any existing extensions; if you want to
-        ensure the explicit extension does not override the subdomain hint, you
-        should call `set_extension('')` first.
-        """
-        new_subdomain = g.domain_prefix
-        for subdomain, subdomain_extension in g.extension_subdomains.items():
-            if extension == subdomain_extension:
-                new_subdomain = subdomain
-                break
-
-        # Preserve intended scheme semantics used by callers/tests:
-        # - compact (i) should be served over https
-        # - mobile (simple) should be served over http
-        # - default / unknown -> http
-        if extension == 'compact':
-            self.scheme = 'https'
-        elif extension == 'mobile':
-            self.scheme = 'http'
-        else:
-            # default prefix or unknown extension -> http
-            self.scheme = 'http'
-
-        self.hostname = '{}.{}'.format(new_subdomain, g.domain)
-
     def unparse(self):
         """
         Converts the url back to a string, applying all updates made
@@ -921,7 +878,7 @@ def url_to_thing(url):
     vault_obj = None
     if vault_name:
         try:
-            vault_obj = Vault._by_name(vault_name, data=True)
+            vault_obj = Vault._by_name(vault_name)
         except NotFound:
             vault_obj = None
 
@@ -1958,7 +1915,7 @@ def squelch_exceptions(fn):
     return squelched_fn
 
 
-EPOCH = datetime(1970, 1, 1, tzinfo=pytz.UTC)
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
 def epoch_timestamp(dt):

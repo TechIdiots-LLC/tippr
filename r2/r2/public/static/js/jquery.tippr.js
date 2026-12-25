@@ -353,6 +353,8 @@ $.fn.updateThing = function(update) {
                 $up.removeClass(upmod_cls).addClass(up_cls);
                 $down.removeClass(downmod_cls).addClass(down_cls);
         }
+        $up.attr('aria-pressed', String(update.voted === 1));
+        $down.attr('aria-pressed', String(update.voted === -1));
     }
 
     if ('saved' in update) {

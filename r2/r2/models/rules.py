@@ -25,16 +25,15 @@
 
 import json
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 
-import pytz
 from r2.lib.db.cassandra_compat import UTF8_TYPE
 from pylons.i18n import N_, _
 
 from r2.lib.db import tdb_cassandra
 
 # the reasons reports were made with before SITEWIDE_RULES: still counted as
-# the site's rules (r2.lib.eventcollector)
+# the site's rules
 OLD_SITEWIDE_RULES = [
     "spam",
     "vote manipulation",
@@ -92,7 +91,7 @@ class VaultRules(tdb_cassandra.View):
     def get_rule_blob(self, short_name, description, priority, kind,
             created_utc=None):
         if not created_utc:
-            created_utc = time.mktime(datetime.now(pytz.UTC).timetuple())
+            created_utc = time.mktime(datetime.now(timezone.utc).timetuple())
 
         rule_params = {
             "description": description,

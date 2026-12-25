@@ -49,7 +49,6 @@ NEEDED=(
     "setup_mcrouter.sh"
     "setup_postgres.sh"
     "setup_rabbitmq.sh"
-    "travis.sh"
 )
 
 MISSING=""

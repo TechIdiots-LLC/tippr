@@ -30,7 +30,7 @@
 
 <form id="thanks" action="/api/claimgold" method="post"
       class="content"
-      onsubmit="return post_form(this, 'claimgold');">
+      data-post="claimgold">
 %if thing.status == "coins":
   <h1>${_("thanks for buying gold!")}</h1>
 %else:

@@ -26,38 +26,5 @@
 <%
   from r2.lib.filters import scriptsafe_dumps
  %>
-<script type="text/javascript">
-  (function() {
-    var updates = ${scriptsafe_dumps(thing.updates)};
-
-    if (!updates || !updates.length) {
-      return;
-    }
-
-    var delayedUpdates = [];
-    var update;
-
-    updates.forEach(function(update) {
-      var thing = document.getElementById('thing_' + update.id);
-
-      if (!thing) {
-        return;
-      }
-
-      $(thing).updateThing(update);
-
-      if (update.gilded) {
-        delayedUpdates.push(update);
-      }
-    });
-
-    /* Delay until dom ready because this may be called before r.gold is defined otherwise. */
-    $(function() {
-      delayedUpdates.forEach(function(update) {
-        var gilding_data = update.gilded;
-
-        r.gold.gildThing(update.id, gilding_data[0], gilding_data[1]);
-      });
-    });
-  })();
-</script>
+## applied by page-setup.js
+<script type="application/json" class="thing-updates">${scriptsafe_dumps(thing.updates)}</script>

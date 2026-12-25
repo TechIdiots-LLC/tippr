@@ -45,7 +45,7 @@
     <p>${_("It's linked to your %(provider)s account, so signing in with %(provider)s is enough from now on. The password lets you log in without it too.") % dict(provider=thing.provider_name)}</p>
     <form action="/post/register_linked" method="post"
           class="pretty-form linked-login-register-form"
-          onsubmit="return post_form(this, 'register_linked');">
+          data-post="register_linked">
       <input type="hidden" name="token" value="${thing.token}">
       <input type="text" name="user" placeholder="${_('choose a username')}" maxlength="20"
              value="${thing.suggested_name}" autocomplete="off">

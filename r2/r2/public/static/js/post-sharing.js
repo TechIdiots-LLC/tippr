@@ -46,7 +46,7 @@
   /*
     Renders a single sharing option and it's tooltip
    */
-  var shareOptionTemplate = _.template(
+  var shareOptionTemplate = r.template(
     '<div class="post-sharing-option post-sharing-option-<%- name %>" ' +
                  'data-post-sharing-option="<%- name %>">' +
       '<div class="c-tooltip" role="tooltip">' +
@@ -60,7 +60,7 @@
     Render's the widget used by $.fn.stateify to display feedback to the user,
     e.g. error messages.
    */
-  var feedbackTemplate = _.template(
+  var feedbackTemplate = r.template(
     '<div class="c-form-control-feedback-wrapper" ref="<%- ref %>">' +
       '<span class="c-form-control-feedback c-form-control-feedback-throbber"></span>' +
       '<span class="c-form-control-feedback c-form-control-feedback-error"></span>' +
@@ -68,24 +68,21 @@
     '</div>'
   );
 
-  var postSharingTemplate = _.template(
-    '<a href="javascript: void 0;" class="c-close c-hide-text">' +
+  function postSharingTemplate(o) {
+    return '<a href="javascript: void 0;" class="c-close c-hide-text">' +
       _.escape(r._('close this window')) +
     '</a>' +
     '<div class="post-sharing-main post-sharing-form" ref="$mainForm">' +
-      '<% if (options) { %>' +
+      (o.options ?
         '<div class="c-form-group">' +
           '<div class="post-sharing-label">' +
             _.escape(r._('Share with:')) +
           '</div>' +
           '<div class="post-sharing-options">' +
-            '<% options.forEach(function(option) { %>' +
-              '<%= option %>' +
-            '<% }) %>' +
+            o.options.map(function(option) { return option == null ? '' : option; }).join('') +
           '</div>' +
-        '</div>' +
-      '<% } %>' +
-      '<% if (link) { %>' +
+        '</div>' : '') +
+      (o.link ?
         '<div class="c-form-group">' +
           '<div class="post-sharing-label">' +
             _.escape(r._('Link:')) +
@@ -95,13 +92,12 @@
                  'name="link" ' +
                  'type="text" ' +
                  'readonly ' +
-                 'value="<%- link %>">' +
+                 'value="' + _.escape(o.link) + '">' +
           '<button class="post-sharing-copy c-btn c-btn-primary" ' +
                   'ref="$copyButton" type="button">' +
             _.escape(r._('copy')) +
           '</button>' +
-        '</div>' +
-      '<% } %> ' +
+        '</div>' : '') + ' ' +
     '</div>' +
     '<div class="post-sharing-email-form post-sharing-form" ref="$emailForm">' +
       '<p class="post-sharing-label">' +
@@ -138,8 +134,8 @@
           _.escape(r._('sent!')) +
         '</div>' +
       '</div>' +
-    '</div>'
-  );
+    '</div>';
+  }
 
   var PostSharingState = Backbone.Model.extend({
     defaults: function() {
@@ -171,7 +167,8 @@
       'click .c-close': 'close',
     },
 
-    initialize: function() {
+    initialize: function(options) {
+      this.options = options;
       var $thing = this.options.$thing;
 
       var fullname = $thing.data('fullname');

@@ -45,7 +45,7 @@
 
 %if thing.email:
 <form action="/post/update_email" method="post" 
-      onsubmit="return post_form(this, 'update_email')" id="pref-update-email">
+      data-post="update_email" id="pref-update-email">
 
   <h1>
   %if thing.verify:
@@ -112,7 +112,7 @@
 
 %if thing.password:
 <form action="/post/update_password" method="post" 
-      onsubmit="return post_form(this, 'update_password')" id="pref-update-password">
+      data-post="update_password" id="pref-update-password">
 
   <h1>${_("update your password")}</h1>
 

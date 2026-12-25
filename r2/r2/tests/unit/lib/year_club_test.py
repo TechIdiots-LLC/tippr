@@ -7,14 +7,13 @@
 
 import datetime
 
-import pytz
 
 from r2.lib import year_club
 from r2.tests import TipprTestCase
 
 
 def at(y, m, d, h=12):
-    return datetime.datetime(y, m, d, h, tzinfo=pytz.utc)
+    return datetime.datetime(y, m, d, h, tzinfo=datetime.timezone.utc)
 
 
 class TestYearClub(TipprTestCase):

@@ -62,23 +62,8 @@ PACKAGES
     sudo systemctl start memcached postgresql rabbitmq-server redis-server
 
 else
-    ###########################################################################
-    # Ubuntu 14.04 - Legacy packages
-    ###########################################################################
-
-    # install prerequisites
-    cat <<PACKAGES | xargs apt-get install $APTITUDE_OPTIONS
-mcrouter
-memcached
-postgresql
-postgresql-client
-rabbitmq-server
-haproxy
-nginx
-gunicorn
-redis-server
-PACKAGES
-
+    echo "tippr installs on Ubuntu 24.04 (this is $DISTRIB_DESCRIPTION)." >&2
+    exit 1
 fi
 
 ###############################################################################

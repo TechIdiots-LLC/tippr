@@ -43,7 +43,9 @@
 
 <h1>${_wsf("submit to %(vault)s", vault=vault)}</h1>
 
-<%utils:submit_form onsubmit="return post_form(this, 'submit', linkstatus, null, true)"
+## the tab it starts on (page-setup.js)
+<%utils:submit_form post="submit" post_block="${True}"
+                    data_attrs="${{'default-tab': thing.default_tab, 'default-show': thing.default_show, 'default-hide': thing.default_hide}}"
                     action="${add_vault('/submit')}"
                     _class="submit content warn-on-unload"
                     _id="newlink">
@@ -85,7 +87,7 @@ ${thing.formtabs_menu}
 
     <div id="suggest-title">
       <span class="title-status"></span>
-      <button type="button" tabindex="100" onclick="fetch_title()">${_("suggest title")}</button>
+      <button type="button" data-click="fetch_title">${_("suggest title")}</button>
     </div>
   </%utils:round_field>
 </div>
@@ -194,13 +196,4 @@ ${thing.captcha}
 </%utils:submit_form>
 
 %if thing.show_self and thing.show_link:
-<script type="text/javascript">
-  $(function() {
-  var form = $("#newlink");
-  if(form.length) {
-    var default_menu = form.find(".${thing.default_tab}-button:first");
-    select_form_tab(default_menu, "${thing.default_show}", "${thing.default_hide}");
-    }
-  });
-</script>
 %endif

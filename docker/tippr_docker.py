@@ -59,6 +59,9 @@ VENV = HOME + "/venv"
 SYSTEMD = SRC + "/tippr/systemd"
 CONFIG_DIR = os.environ.get("TIPPR_CONFIG_DIR", "/config")
 INI = os.environ.get("TIPPR_INI", R2 + "/run.ini")
+# the GeoIP service's country database, in the volume the jobs container
+# refreshes it in (scripts/update_geoip.py)
+os.environ.setdefault("TIPPR_GEOIP_DB", CONFIG_DIR + "/geoip/country.mmdb")
 
 SIGNING_SECRETS = (
     "SECRET", "FEEDSECRET", "ADMINSECRET", "WEBSOCKET", "WEBSOCKET_ADMIN",
@@ -90,7 +93,7 @@ DEFAULT_JOBS = (
     "tippr-job-subscribers", "tippr-job-update_promo_metrics",
     "tippr-job-year_clubs", "tippr-job-vault_similarity",
     "tippr-job-sitemaps", "tippr-job-cleanup_posts", "tippr-job-feed_stats",
-    "tippr-job-llm",
+    "tippr-job-llm", "tippr-job-update_geoip",
 )
 
 
@@ -590,6 +593,10 @@ def main():
     elif role == "activity":
         baseplate_serve("activity", 9002)
     elif role == "geoip":
+        # a first copy of its database (without one it knows no countries;
+        # the jobs container refreshes it)
+        subprocess.call([VENV + "/bin/python",
+                         SRC + "/tippr/scripts/update_geoip.py"])
         os.execv(VENV + "/bin/gunicorn", [
             "gunicorn", "--chdir", SRC + "/tippr/scripts", "--bind",
             "0.0.0.0:5000", "--workers", "1", "--limit-request-line", "8190",

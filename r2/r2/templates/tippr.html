@@ -35,7 +35,6 @@
       ListingChooser,
       InTimeoutInterstitial,
    )
-   from r2.lib import tracking
    from pylons import request
    from r2.lib.strings import strings
    from r2.models import make_feedurl
@@ -153,9 +152,6 @@
 <%def name="javascript_bottom()">
   <% from r2.lib import js %>
   ${unsafe(js.use('tippr'))}
-  %if getattr(thing, "feature_expando_nsfw_flow", False):
-    ${unsafe(js.use("expando-nsfw-flow"))}
-  %endif
   ${unsafe(c.js_preload.use())}
   ${adsense_loader()}
   <% from r2.lib import antispam %>
@@ -206,24 +202,6 @@
       ## Pixel to pick up HSTS policies from the base domain
       <img id="hsts_pixel" src="//${g.domain}/static/pixel.png">
   % endif
-  %if feature.is_enabled("test_https_certs"):
-    <% from r2.lib import js %>
-    ${unsafe(js.use("https-tester"))}
-    <%
-    cur_proto = ("https:" if c.secure else "http:")
-    https_test_config = {
-        "runName": g.live_config.get("https_cert_testing_run_name"),
-        "controlImg": cur_proto + g.live_config.get("https_cert_testing_img_control"),
-        "testImg": g.live_config.get("https_cert_testing_img_test"),
-        "logPixel": cur_proto + g.httpstracker_url,
-    }
-    %>
-    <script type="text/javascript">
-    if(Math.random() < ${scriptsafe_dumps(g.live_config.get("https_cert_testing_probability"))}) {
-        runHTTPSCertTest(${scriptsafe_dumps(https_test_config)});
-    }
-    </script>
-  %endif
   ${thing.debug_footer}
 </%def>
 
@@ -249,20 +227,5 @@
       <button type="button" class="site-announcement-close"
               aria-label="${_('close')}" title="${_('close')}">&times;</button>
     </div>
-    <script>
-      (function() {
-        var el = document.getElementById('site-announcement');
-        var key = 'site-announcement-closed';
-        try {
-          if (window.localStorage.getItem(key) === el.getAttribute('data-id')) {
-            el.style.display = 'none';
-          }
-        } catch (e) {}
-        el.querySelector('.site-announcement-close').onclick = function() {
-          el.style.display = 'none';
-          try { window.localStorage.setItem(key, el.getAttribute('data-id')); } catch (e) {}
-        };
-      })();
-    </script>
   %endif
 </%def>

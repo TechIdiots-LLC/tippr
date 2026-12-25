@@ -12,7 +12,7 @@ marks anything not confirmed in code. What has been built since is in
 |---|---|
 | Runtime | Python 3.12 (`pyproject.toml` `requires-python = ">=3.12"`), Cython extensions for sorts and `Wrapped` (`r2/r2/lib/db/_sorts.pyx`, `r2/r2/lib/wrapped.pyx`) |
 | Web framework | tippr's own Pylons replacement on WebOb and Routes (`pylons/`, `docs/ARCHITECTURE.md:38-44`), under gunicorn; URLs in `r2/r2/config/routing.py` |
-| Templates | Mako (`r2/r2/templates/*.html`); front end is jQuery 2.1.1 and underscore 1.4.4 (`r2/r2/public/static/js/lib/`), LESS stylesheets |
+| Templates | Mako (`r2/r2/templates/*.html`); front end is jQuery 3.7 and Underscore 1.13 (`r2/r2/public/static/js/lib/`), LESS stylesheets |
 | Markdown | markdown-it-py with tippr's own rules (`r2/r2/lib/markdown.py`), in place of snudown |
 | PostgreSQL | Things and Relations. Each type has a thing table (`id`, `ups`, `downs`, `deleted`, `spam`, `date`) and a key/value data table (`thing_id`, `key`, `value`, `kind`) (`r2/r2/lib/db/tdb_sql.py:236-266`); relations get their own tables (`tdb_sql.py:269-280`). New attributes on an Account or Vault (preferences included) need no schema change: they're rows in the data table with a default in the class's `_defaults` (e.g. `r2/r2/models/vault.py:225-278`). |
 | Cassandra | Votes, saved/hidden, wiki, mod log, OAuth tokens, listing caches (`docs/ARCHITECTURE.md:69`). Every column family is `key text, columns map<text, blob>` of pickled values (`r2/r2/lib/db/cassandra_compat.py:1-20`), reached through `tdb_cassandra` views; a new view's table is created with `CREATE TABLE IF NOT EXISTS`. |

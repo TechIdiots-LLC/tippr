@@ -99,7 +99,7 @@
         </small></td>
         <td>
           <form action="/post/remove_two_factor_method" method="post" class="pretty-form"
-                onsubmit="return post_form(this, 'remove_two_factor_method')">
+                data-post="remove_two_factor_method">
             <input type="hidden" name="method" value="${m['id']}">
             %if len(thing.methods) == 1:
               <input type="password" name="password" placeholder="${_('password')}" autocomplete="current-password">
@@ -144,7 +144,7 @@
           <strong>${_("You have none left: make new ones now.")}</strong>
         %endif
       </p>
-      <form action="/post/new_recovery_codes" method="post" onsubmit="return post_form(this, 'new_recovery_codes')" class="pretty-form">
+      <form action="/post/new_recovery_codes" method="post" data-post="new_recovery_codes" class="pretty-form">
         <button class="btn" type="submit">${_("make new recovery codes")}</button>
         ${error_field("TWO_FACTOR_REQUIRED", "otp")}
         <span class="status"></span>
@@ -153,7 +153,7 @@
     </div>
     %endif
 
-    <form action="/post/two_factor_prefs" method="post" onsubmit="return post_form(this, 'two_factor_prefs')" class="two-factor-prefs">
+    <form action="/post/two_factor_prefs" method="post" data-post="two_factor_prefs" class="two-factor-prefs">
     <h2>${_("also ask for a code")}</h2>
       <p>
         <input type="checkbox" name="otp_login" id="otp_login" ${"checked" if c.user.pref_otp_login else ""}>
@@ -178,7 +178,7 @@
     ## the browsers that skip the code ("don't ask on this device",
     ## "remember this computer"); forgetting them needs no code, since it
     ## only ever asks for more
-    <form action="/post/forget_devices" method="post" onsubmit="return post_form(this, 'forget_devices')"
+    <form action="/post/forget_devices" method="post" data-post="forget_devices"
           class="pretty-form two-factor-devices" id="remembered-devices">
     <h2>${_("remembered devices")}</h2>
       <p>
@@ -202,7 +202,7 @@
     <% fresh = two_factor.confirmed(c.user, fresh_only=True) %>
     <details class="two-factor-off" id="two-factor-off" ${"open" if request.GET.get("off") else ""}>
     <summary>${_("turn off two-factor authentication…")}</summary>
-    <form action="/post/disable_otp" method="post" onsubmit="return post_form(this, 'disable_otp')" id="pref-otp-off">
+    <form action="/post/disable_otp" method="post" data-post="disable_otp" id="pref-otp-off">
     ${_md("to turn it off (removing every method and the recovery codes), enter your password.", wrap=True)}
     %if not fresh:
       <p class="two-factor-confirm-first">
@@ -234,7 +234,7 @@
 ## code from it). With two-factor on, the page is unlocked first; for the
 ## first method, the password.
 <%def name="add_methods()">
-    <form action="/post/generate_otp_secret" method="post" onsubmit="return post_form(this, 'generate_otp_secret')"
+    <form action="/post/generate_otp_secret" method="post" data-post="generate_otp_secret"
           id="pref-otp" class="pretty-form two-factor-add passkey-add">
       %if not thing.two_factor:
         <p>${_("To start, enter your password.")}</p>
@@ -258,7 +258,7 @@
       <span class="status"></span>
     </form>
 
-    <form action="/post/enable_otp" method="post" onsubmit="return post_form(this, 'enable_otp')" id="pref-otp-qr">
+    <form action="/post/enable_otp" method="post" data-post="enable_otp" id="pref-otp-qr">
 
     <div id="otp-secret-info">
         <p>${_("1. Scan this QR code with your authenticator app, or type the key under it into the app. This key isn't shown again.")}</p>
@@ -301,7 +301,7 @@
         </td>
         <td>
           <form action="/post/unlink_login" method="post" class="pretty-form"
-                onsubmit="return post_form(this, 'unlink_login')">
+                data-post="unlink_login">
             <input type="hidden" name="provider" value="${p['provider']}">
             ${error_field("TWO_FACTOR_REQUIRED", "otp")}
             <button class="btn" type="submit">${_("unlink")}</button>
@@ -313,7 +313,7 @@
         <td>
         %if thing.two_factor:
           <form action="/post/start_link_login" method="post" class="pretty-form"
-                onsubmit="return post_form(this, 'start_link_login')">
+                data-post="start_link_login">
             <input type="hidden" name="provider" value="${p['provider']}">
             ${error_field("TWO_FACTOR_REQUIRED", "otp")}
             <button class="btn" type="submit">${_("link %(provider)s") % dict(provider=p["name"])}</button>

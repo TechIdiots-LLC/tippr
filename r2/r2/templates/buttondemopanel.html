@@ -41,8 +41,8 @@
     <p>${_('use one of these buttons to quickly add tippr links to your site, or \
       see below for more options.')}</p>
     <ul class="buttons">
-      ${demo(capture(drawbadge, 1))}
-      ${demo(capture(drawbadge, 7))}
+      ${demo(capture(drawbadge, 1), capture(drawbadge, 1, True))}
+      ${demo(capture(drawbadge, 7), capture(drawbadge, 7, True))}
       ${demo(capture(draw_point_button, 0))}
       ${demo(capture(draw_point_button, 1))}
       ${demo(capture(draw_interactive, 1))}
@@ -90,6 +90,7 @@
 
     <h2>${_('interactive button advanced settings')}</h2>
     <div class="box buttonsettings">
+      <p>${_("Add any of these to the button's script tag:")}</p>
       <ul>
         <li>
           <p><strong>${_("specify a url")}</strong><br />
@@ -133,40 +134,37 @@
     <h2>${_("more badges and buttons")}</h2>
     <ul class="buttons">
       %for x in range(1,15):
-        ${demo(capture(drawbadge, x))}
+        ${demo(capture(drawbadge, x), capture(drawbadge, x, True))}
       %endfor
     </ul>
 
 
 </div>
 
-<script type="text/javascript">
-$(function() {
- $(".view-code").click(function(evt) { 
-    $(this).parent().addClass("show-demo"); 
- });
- $(".hide-code").click(function(evt) { 
-    $(this).parent().removeClass("show-demo"); 
- });
-});
-</script>
 
-<%def name="drawbadge(image)">
+## for_copying: the code other sites paste, which sends their page's
+## address along (an inline handler there; not on this page, whose policy
+## would block it)
+<%def name="drawbadge(image, for_copying=False)">
   <a href="//${domain}/submit"
-    onclick="window.location = '//${domain}/submit?url=' + encodeURIComponent(window.location); return false">
-   <img src="${static('sptippr%s.gif' % image)}"
+    %if for_copying:
+    onclick="window.location = '//${domain}/submit?url=' + encodeURIComponent(window.location); return false"
+    %endif
+    >
+   <img src="${static('sptippr%s.gif' % image, absolute=True)}"
         alt="submit to tippr" border="0" />
    </a>
 </%def>
 
-<%def name="demo(content)">
+## code: what to show for copying, when it isn't content itself
+<%def name="demo(content, code=None)">
 <li class="button-demo">
   <a class="view-code" href="javascript:void(0)">${_("view code")}</a>
   <a class="hide-code" href="javascript:void(0)">${_("hide code")}</a>
   ${unsafe(content)}
   <br />
   <code>
-    ${content}
+    ${code if code is not None else content}
   </code>
 </li>
 </%def>
@@ -190,16 +188,14 @@ $(function() {
 %endif
 </%def>
 
-<%def name="drawoption(option, val)" buffered="True">
-  <script type="text/javascript">tippr_${option}='${val}'</script>
-</%def>
+## an option: an attribute of the button's script tag (button*.js)
+<%def name="drawoption(option, val)" buffered="True">data-${option}="${val}"</%def>
 
-<%def name="draw_interactive_example()"><script type="text/javascript">
-  tippr_url = "//${domain}/buttons";
-  tippr_title = "Buttons!";
-  tippr_bgcolor = "FF3";
-  tippr_bordercolor = "00F";
-</script>
-<script type="text/javascript" src="${static('button/button3.js', absolute=True)}"></script>
+<%def name="draw_interactive_example()"><script type="text/javascript"
+  src="${static('button/button3.js', absolute=True)}"
+  data-url="//${domain}/buttons"
+  data-title="Buttons!"
+  data-bgcolor="FF3"
+  data-bordercolor="00F"></script>
 </%def>
 

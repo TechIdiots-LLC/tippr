@@ -34,7 +34,7 @@
 
 <div class="stylesheet-customize-container">
   <form
-     onsubmit="return post_form(this, 'Vault_stylesheet')"
+     data-post="Vault_stylesheet"
      name="Vault_stylesheet" id="Vault_stylesheet"
      class="pretty-form vault-form"
      action="/post/Vault_stylesheet" method="post" >
@@ -66,11 +66,11 @@
     <div class="clearleft"></div>
     <div class="buttons">
       <button class="btn" name="save" type="submit" 
-             onclick="this.form.op.value='save'; return true;">
+             data-op="save">
         ${_('save')}
       </button>
       <button class="btn" name="preview" type="submit" 
-             onclick="this.form.op.value='preview'; return true;">
+             data-op="preview">
         ${_('preview')}
       </button>
       <span class="status error"></span>
@@ -120,7 +120,7 @@
       <h2><a name="images">${_("images")}</a></h2>
 
     <%call expr="image_upload('/api/upload_sr_img', '', 
-                                onchange='return file_changed(this)',
+                                change='file_changed',
                                 label = _('image file'), ask_type=True)">
       
       <br/>
@@ -135,61 +135,6 @@
   <p class="error">
     ${_("Note: any changes to images here will be reflected immediately on reload and cannot be undone.")}
   </p>
-      <script type="text/javascript">
-        /* <![CDATA[ */
-          function create_new_image(name) {
-                var list = $(".image-list:first");
-                var new_li = list.children("li:first")
-                    .clone(true).attr("id", "")
-                    .find(".img-name").html(name).end()
-                    .find(".img-url").html("url(%%" + name + "%%)").end()
-                    .find("form input[name=img_name]").val(name).end()
-                    .find("img").attr("id", "img-preview-" + name).end();
-                
-                list.append(new_li);
-                img = new_li.find("img");
-                
-                $("#old-names").append("<option>" + name + "</option>");
-                return img;           
-          }
-
-          function on_image_success(img) {
-             $(img).parents("li:first").fadeIn();
-             $(img).parent("a").attr("href", $(img).attr("src"));
-          }
-
-          function paste_url(source) {
-              var txt = $(source).siblings("pre:first").html();
-              $("#stylesheet_contents").insertAtCursor(txt);
-              return false; 
-          }
-          function delete_img(button) {
-              $(button).parents("li:first").fadeOut(function() {
-                  $(this).remove();
-              })
-          }
-          function file_changed(file_input) {
-              $("#submit-header-img").show();
-              $(".img-status").html("");
-              if(file_input.value) {
-                  if(! $('#img-name').val()) {
-                     var f = file_input.value
-                          .replace(/.*[\/\\]/, "").split('.')[0]
-                          .replace(/[ _]/g, "-");
-                      $('#img-name').val(f);
-                  }
-
-                  var ext = file_input.value
-                      .split('.').pop().toLowerCase()
-                      .replace("jpeg", "jpg");
-                  if (ext == 'png' || ext == 'jpg') {
-                      $('input:radio[name=img_type]').attr('checked', false);
-                      $('input:radio[name=img_type][value="' + ext + '"]').attr('checked', true);
-                  }
-              }
-          }
-      /* ]]> */
-      </script>
       <ul id="image-preview-list" class="image-list">
         ${make_li(prototype=True)}
         %for name, url in thing.images.items():

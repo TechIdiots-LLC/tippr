@@ -24,7 +24,7 @@ r.saved.SaveCategories = Backbone.Collection.extend({
 r.saved.SaveDialog = r.ui.Bubble.extend({
     tagName: 'form',
     className: 'hover-bubble anchor-left save-selector',
-    confirmTemplate: _.template('<label for="savedcategory"><%- label %></label><span class="throbber"></span><select><option value=""><%- placeholder %></option></select><input maxlength="20" class="savedcategory"  name="savedcategory" placeholder="<%- textplaceholder %>"><input type="submit" value="<%- save %>"><div class="error"></div>'),
+    confirmTemplate: r.template('<label for="savedcategory"><%- label %></label><span class="throbber"></span><select><option value=""><%- placeholder %></option></select><input maxlength="20" class="savedcategory"  name="savedcategory" placeholder="<%- textplaceholder %>"><input type="submit" value="<%- save %>"><div class="error"></div>'),
 
     events: {
         "click": "clicked",
@@ -47,7 +47,7 @@ r.saved.SaveDialog = r.ui.Bubble.extend({
     initialize: function(options) {
         this.options = options
         this.options.trackHover = false
-        r.ui.Bubble.prototype.initialize.apply(this)
+        r.ui.Bubble.prototype.initialize.apply(this, arguments)
         r.saved.categories.fetchOnce().then(_.bind(this.show, this))
         $('body').on('click.savedialog', _.bind(this.hideNow, this))
     },

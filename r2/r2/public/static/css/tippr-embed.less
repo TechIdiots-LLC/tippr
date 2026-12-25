@@ -8,7 +8,7 @@
 }
 
 body {
-    font: normal 14px verdana, arial, helvetica, sans-serif;
+    font: normal 14px @tp-font;
     margin: 0;
 }
 
@@ -62,7 +62,7 @@ p {
         bottom: @tippr-padding;
         width: @tippr-width;
         height: @tippr-height;
-        .hdpi-bg-image(@1x: url(../tippr-embed-logo.png); @2x: url(../tippr-embed-logo_2x.png););
+        .hdpi-bg-image(@image: url(../tippr-embed-logo.png); @image-2x: url(../tippr-embed-logo_2x.png););
         text-indent: 100%;
         white-space: nowrap;
         overflow: hidden;
@@ -157,4 +157,55 @@ p {
         display: block;
         padding-top: 20px;
     }
+}
+
+// Post embeds (postembed.iframe)
+.tippr-embed-post {
+    overflow: hidden;
+}
+
+.tippr-embed-post-thumbnail {
+    float: left;
+    margin: 0 12px 6px 0;
+
+    img {
+        border-radius: 4px;
+        display: block;
+        object-fit: cover;
+    }
+}
+
+.tippr-embed-post-title {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+    margin: 0 0 4px;
+}
+
+.tippr-embed-post-domain {
+    color: #6f6f6f;
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.tippr-embed-post-meta {
+    color: #6f6f6f;
+    font-size: 12px;
+}
+
+.tippr-embed-post-text {
+    clear: both;
+    margin: 10px 0;
+}
+
+.tippr-embed-post-stats {
+    clear: both;
+    font-size: 12px;
+    margin: 8px 0 0;
+}
+
+.tippr-embed-post-deleted {
+    background: #f7f7f7;
+    padding: 48px 18px;
+    text-align: center;
 }

@@ -29,6 +29,7 @@ import datetime
 import hashlib
 import hmac
 import io
+import json
 import random
 import re
 import time
@@ -37,7 +38,6 @@ from ipaddress import ip_address
 from itertools import chain
 from urllib.parse import quote, urlencode, urlparse
 
-import simplejson
 from babel.numbers import format_currency
 from pylons import app_globals as g
 from pylons import request
@@ -54,6 +54,7 @@ from r2.lib.db.operators import asc
 from r2.lib.filters import (
     _force_unicode,
     _force_utf8,
+    json_dumps,
     markdown_text,
     scriptsafe_dumps,
     spaceCompress,
@@ -101,6 +102,7 @@ from r2.lib.utils import (
     UrlParser,
     feature_utils,
     precise_format_timedelta,
+    query_string,
     timeuntil,
     title_to_url,
     tup,
@@ -196,15 +198,10 @@ def responsive(res, space_compress=None):
 
     if is_api():
         res = res or ''
-        if not c.allowed_callback and request.environ.get("WANT_RAW_JSON"):
+        if request.environ.get("WANT_RAW_JSON"):
             res = scriptsafe_dumps(res)
         else:
-            res = websafe_json(simplejson.dumps(res))
-
-        if c.allowed_callback:
-            # Add a comment to the beginning to prevent the "Rosetta Flash"
-            # XSS when an attacker controls the beginning of a resource
-            res = "/**/{}({})".format(websafe_json(c.allowed_callback), res)
+            res = websafe_json(json_dumps(res))
     elif space_compress:
         res = spaceCompress(res)
     return res
@@ -310,13 +307,10 @@ class Tippr(Templated):
         self.newsletterbar = None
         self.locationbar = None
         self.infobar = None
-        self.mobilewebredirectbar = None
         self.show_timeout_modal = False
 
         if feature.is_enabled("new_expando_icons"):
             self.feature_new_expando_icons = True
-        if feature.is_enabled("expando_nsfw_flow"):
-            self.feature_expando_nsfw_flow = True
 
         # generate a canonical link for google
         # request.url has lost the vault's /v/name (the middleware strips
@@ -388,10 +382,6 @@ class Tippr(Templated):
                     from r2.lib import newsletter
                     if newsletter.enabled():
                         self.newsletterbar = NewsletterBar()
-
-            if (c.render_style == "compact" and
-                    getattr(self, "show_mobilewebredirectbar", True)):
-                self.mobilewebredirectbar = MobileWebRedirectBar()
 
             show_locationbar &= not c.user.pref_hide_locationbar
             if (show_locationbar and c.used_localized_defaults and
@@ -958,8 +948,8 @@ class Tippr(Templated):
             lang_name = g.lang_name.get(lang) or [lang, '']
             lang_name = "".join(lang_name)
             buttons += [JsButton(lang_name,
-                                 onclick = "return showlang();",
-                                 css_class = "pref-lang")]
+                                 css_class = "pref-lang",
+                                 data={"show-lang": "1"})]
         return NavMenu(buttons, base_path = "/", type = "flatlist")
 
     def build_toolbars(self):
@@ -1052,7 +1042,6 @@ class Tippr(Templated):
             self.newsletterbar,
             self.infobar,
             self.locationbar,
-            self.mobilewebredirectbar,
             self.nav_menu,
             self._content,
         ))
@@ -1124,10 +1113,9 @@ class Tippr(Templated):
 
 class DebugFooter(Templated):
     def __init__(self):
-        if request.via_cdn:
-            cdn_geoinfo = g.cdn_provider.get_client_location(request.environ)
-            if cdn_geoinfo:
-                c.location_info = "country code: %s" % cdn_geoinfo
+        cdn_geoinfo = g.cdn_provider.get_client_location(request.environ)
+        if cdn_geoinfo:
+            c.location_info = "country code: %s" % cdn_geoinfo
         Templated.__init__(self)
 
 
@@ -1648,10 +1636,7 @@ class LoginPage(BoringPage):
         context['show_sidebar'] = False
         context['page_classes'] = ['login-page']
 
-        if c.render_style == "compact":
-            title = self.short_title
-        else:
-            title = _("sign up or log in")
+        title = _("sign up or log in")
 
         BoringPage.__init__(self, title, **context)
 
@@ -1714,8 +1699,6 @@ class RegistrationInfo(Templated):
 
 
 class OAuth2AuthorizationPage(BoringPage):
-    show_mobilewebredirectbar = False
-
     def __init__(self, client, redirect_uri, scope, state, duration,
                  response_type):
         if duration == "permanent":
@@ -1844,6 +1827,16 @@ class LinkInfoPage(Tippr):
         self.link_listing = wrap_links(link, wrapper=wrapper, vault_detail=vault_detail)
         things = self.link_listing.things
         self.link = things[0]
+        # oEmbed discovery: other sites can embed the post or the comment
+        # (r2.controllers.oembed)
+        self.oembed_url = None
+        if (link and link.is_embeddable and
+                link.vault_slow.type not in Vault.private_types):
+            from r2.lib.template_helpers import embed_scheme
+            target = comment or link
+            self.oembed_url = "%s://%s/oembed%s" % (
+                embed_scheme(), g.domain, query_string(
+                    {"url": target.make_permalink_slow(force_domain=True)}))
         # no ads on the page of an NSFW post (r2.lib.ad_settings)
         c.page_nsfw = bool(getattr(self.link, "over_18", False) or
                            getattr(self.link, "nsfw", False))
@@ -2138,6 +2131,35 @@ class LinkInfoPage(Tippr):
                 classes.add("post-under-%s-old" % step_str)
 
         return classes
+
+class PostEmbed(Templated):
+    """A post as a card in a frame on another site (/oembed, r2.lib.embeds):
+    title, thumbnail, its vault, points, comments and a start of the text."""
+    TEXT_CHARS = 500
+
+    def __init__(self, link, vault):
+        from r2.lib import media
+        from r2.lib.utils import timeago, timesince
+        self.link = link
+        self.vault = vault
+        self.permalink = link.make_permalink_slow()
+        self.deleted = bool(link._deleted)
+        self.title = link.title
+        self.url = link.url
+        self.domain = None if link.is_self else link.link_domain()
+        self.thumbnail = ("" if self.deleted or link._spam
+                          else media.thumbnail_url(link))
+        author = None if self.deleted else link.author_slow
+        self.author = (None if not author or author._deleted
+                       else author.name)
+        # as on the site: a new post's points are hidden for its first hours
+        self.score = None if link._date > timeago("2 hours") else link._score
+        self.num_comments = link.num_comments
+        self.timesince = timesince(link._date)
+        text = "" if self.deleted or not link.is_self else link.selftext
+        self.text = text or ""
+        Templated.__init__(self)
+
 
 class LinkCommentSep(Templated):
     pass
@@ -2792,9 +2814,6 @@ class ClientInfoBar(InfoBar):
 
 
 class LocationBar(Templated): pass
-
-class MobileWebRedirectBar(Templated):
-    pass
 
 class SidebarMessage(Templated):
     """An info message box on the sidebar."""
@@ -3725,13 +3744,13 @@ class NewLink(Templated):
             for tab_name, parts in tabs:
                 to_show = ','.join('#' + p for p in parts)
                 to_hide = ','.join('#' + p for p in all_fields if p not in parts)
-                onclick = "return select_form_tab(this, '%s', '%s');"
-                onclick = onclick % (to_show, to_hide)
                 if tab_name == self.default_tab:
                     self.default_show = to_show
                     self.default_hide = to_hide
 
-                buttons.append(JsButton(tab_name, onclick=onclick, css_class=tab_name + "-button"))
+                buttons.append(JsButton(
+                    tab_name, click=("select_form_tab", to_show, to_hide),
+                    css_class=tab_name + "-button"))
 
             self.formtabs_menu = JsNavMenu(buttons, type = 'formtab')
 
@@ -3976,10 +3995,13 @@ class AdminPrivacy(Templated):
 
 
 class AdminErrors(Templated):
-    """Recent unhandled errors (r2.lib.error_log)."""
+    """Recent unhandled errors (r2.lib.error_log), and what browsers report
+    the Content Security Policy would block (r2.lib.csp)."""
     def __init__(self):
-        from r2.lib import error_log
+        from r2.lib import csp, error_log
         self.errors = error_log.recent()
+        self.csp_mode = csp.mode()
+        self.csp_reports = csp.recent()
         Templated.__init__(self)
 
 
@@ -4391,11 +4413,6 @@ class AdminLiveConfig(Templated):
         Templated.__init__(self)
 
 
-# the queues of analytics events for an event collector service
-# (r2.lib.eventcollector)
-EVENT_QUEUES = ("event_collector", "event_collector_failed")
-
-
 class AdminServerStatus(Templated):
     """/admin/servers: each server's last report (r2.lib.server_status),
     with what to look at flagged, and the site's queues."""
@@ -4535,12 +4552,6 @@ class AdminServerStatus(Templated):
                 # by RabbitMQ; they leave a heartbeat instead
                 if not consumers and amqp.has_consumer(queue.name):
                     consumers = _("polling")
-                # analytics events only go to an event collector service:
-                # without one (events_collector_url) the site queues none
-                # and the installer runs no processor for them
-                if (not consumers and queue.name in EVENT_QUEUES and
-                        not g.events_collector_url):
-                    consumers = _("off (no event collector)")
                 result.append((queue.name, ok[1], consumers))
             return sorted(result, key=lambda q: -q[1])
         except Exception as e:
@@ -5577,6 +5588,8 @@ class RenderableCampaign(Templated):
         self.is_live = is_live
         self.is_complete = is_complete
         self.is_edited_live = is_edited_live
+        # a live campaign edited so it needs approving again (POST_edit_campaign)
+        self.needs_approval = not getattr(campaign, "is_approved", True)
         self.needs_refund = (is_complete and c.user_is_sponsor and
                              (transaction and not transaction.is_refund()) and
                              self.spent < campaign.total_budget_dollars)
@@ -5704,8 +5717,8 @@ class TabbedPane(Templated):
         render. Tabs is a list of tuples (tab_name, tab_pane)."""
         buttons = []
         for tab_name, title, pane in tabs:
-            onclick = "return select_tab_menu(this, '%s')" % tab_name
-            buttons.append(JsButton(title, tab_name=tab_name, onclick=onclick))
+            buttons.append(JsButton(title, tab_name=tab_name,
+                                    click=("select_tab_menu", tab_name)))
 
         self.tabmenu = JsNavMenu(buttons, type = 'tabmenu')
         self.tabs = tabs
@@ -5888,9 +5901,16 @@ class UserText(CachedTemplate):
                  admin_takedown=False,
                  data_attrs={},
                  source=None,
+                 label=None,
                 ):
 
         css_class = "usertext"
+        # the textarea's name for screen readers; in a form field, its title
+        if label is None:
+            if post_form == 'comment' or isinstance(item, Comment):
+                label = _("comment")
+            elif isinstance(item, Link):
+                label = _("text")
         if cloneable:
             css_class += " cloneable"
         if extra_css:
@@ -5929,6 +5949,7 @@ class UserText(CachedTemplate):
                                 admin_takedown=admin_takedown,
                                 data_attrs=data_attrs,
                                 source=source,
+                                label=label,
                                )
 
 class MediaEmbedBody(CachedTemplate):
@@ -6357,20 +6378,6 @@ class RawString(Templated):
        return unsafe(self.s)
 
 
-class TryCompact(Tippr):
-    def __init__(self, dest, **kw):
-        dest = dest or "/"
-        u = UrlParser(dest)
-        u.set_extension("compact")
-        self.compact = u.unparse()
-
-        u.update_query(keep_extension = True)
-        self.like = u.unparse()
-
-        u.set_extension("mobile")
-        self.mobile = u.unparse()
-        Tippr.__init__(self, **kw)
-
 class AccountActivityPage(BoringPage):
     def __init__(self):
         super().__init__(_("account activity"))
@@ -6708,11 +6715,9 @@ class VaultSelector(Templated):
         self.default_vault = default_vault
         self.required = required
         if include_searches:
-            self.vault_searches = simplejson.dumps(
-                popular_searches(include_over_18=c.over18)
-            )
+            self.vault_searches = popular_searches(include_over_18=c.over18)
         else:
-            self.vault_searches = simplejson.dumps({})
+            self.vault_searches = {}
         self.include_searches = include_searches
 
     @property
@@ -6825,6 +6830,3 @@ class GeotargetNotice(Templated):
         self.text = text % {"link": more_link}
         Templated.__init__(self)
 
-
-class ShareClose(Templated):
-    pass

@@ -6,7 +6,7 @@ $(function() {
 
   function _getTemplate(id) {
     var elem = document.getElementById(id);
-    return _.template(elem.innerHTML);
+    return r.template(elem.innerHTML);
   }
 
   function init() {

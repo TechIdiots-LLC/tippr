@@ -47,8 +47,8 @@ PROMOTE_COST_BASIS = Enum('fixed_cpm', 'cpm', 'cpc',)
 
 class PriorityLevel:
     name = ''
-    _text = N_('')
-    _description = N_('')
+    _text = ''
+    _description = ''
     default = False
     inventory_override = False
 

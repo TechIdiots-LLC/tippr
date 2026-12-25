@@ -37,7 +37,7 @@
     &#32;&mdash;&#32;${_("by %(name)s, %(when)s ago") % dict(name=thing.ban.banned_by or '?', when=timesince(thing.ban.created))}
   </p>
   <form action="/api/admin_domain" method="post" class="pretty-form"
-        onsubmit="return post_form(this, 'admin_domain');">
+        data-post="admin_domain">
     <input type="hidden" name="domain" value="${thing.domain}">
     <input type="hidden" name="do" value="unban">
     <button class="btn" type="submit">${_("lift the ban")}</button>
@@ -49,7 +49,7 @@
 
 %if not thing.ban:
   <form action="/api/admin_domain" method="post" class="pretty-form"
-        onsubmit="return post_form(this, 'admin_domain');">
+        data-post="admin_domain">
     <input type="hidden" name="domain" value="${thing.domain}">
     <input type="hidden" name="do" value="ban">
     <label><input type="radio" name="action" value="block" checked> ${_("refuse its links, telling the member why")}</label><br>

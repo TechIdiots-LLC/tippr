@@ -1,6 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
-import pytz
 from pylons import app_globals as g
 from pylons import request
 from pylons import tmpl_context as c
@@ -26,8 +25,21 @@ _COMMENT_EMBED_TEMPLATE = (
 )
 
 
-def get_inject_template(omitscript=False):
-    template = _COMMENT_EMBED_TEMPLATE
+# a post, as a card (r2.lib.pages.PostEmbed); the same script turns it into
+# a frame
+_POST_EMBED_TEMPLATE = (
+    '<div class="tippr-embed" '
+        'data-embed-type="post" '
+        'data-embed-media="%(media)s" '
+        'data-embed-created="%(created)s">'
+        '<a href="%(link)s">%(title)s</a> '
+        'from <a href="%(vault_url)s">%(vault_name)s</a>'
+    '</div>'
+)
+
+
+def get_inject_template(omitscript=False, post=False):
+    template = _POST_EMBED_TEMPLATE if post else _COMMENT_EMBED_TEMPLATE
     if not omitscript:
         script_urls = js.src("comment-embed", absolute=True, mangle_name=False)
         scripts = "".join('<script{} src="{}"></script>'.format(
@@ -50,7 +62,7 @@ def edited_after(thing, iso_timestamp, showedits):
     except ValueError:
         return not showedits
 
-    created = created.replace(tzinfo=pytz.utc)
+    created = created.replace(tzinfo=timezone.utc)
 
     return created < thing.editted
 
@@ -85,9 +97,6 @@ def set_up_comment_embed(vault, thing, showedits):
     iso_timestamp = request.GET.get("created", "")
 
     c.embed_config = {
-        "eventtracker_url": g.eventtracker_url or "",
-        "anon_eventtracker_url": g.anon_eventtracker_url or "",
-        "event_clicktracker_url": g.event_clicktracker_url or "",
         "created": iso_timestamp,
         "showedits": showedits,
         "thing": {
@@ -100,6 +109,14 @@ def set_up_comment_embed(vault, thing, showedits):
         "comment_max_height": 200,
     }
 
+    c.render_style = "iframe"
+    c.user = UnloggedUser([c.lang])
+    c.user_is_loggedin = False
+    c.forced_loggedout = True
+
+
+def set_up_post_embed():
+    c.embed_config = {}
     c.render_style = "iframe"
     c.user = UnloggedUser([c.lang])
     c.user_is_loggedin = False

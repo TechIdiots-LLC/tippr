@@ -23,6 +23,9 @@
 ## TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 
+<%!
+   from r2.lib.template_helpers import js_fn
+%>
 <%namespace file="printablebuttons.html" import="toggle_button"/>
 
 ${self.subscribe_button(thing.vault, thing.data_attrs)}
@@ -32,8 +35,8 @@ ${self.subscribe_button(thing.vault, thing.data_attrs)}
         class_name="fancy-toggle-button " + css_class,
         title=_("subscribe"),
         alt_title=_("unsubscribe"),
-        callback="subscribe('%s')" % vault._fullname,
-        cancelback="unsubscribe('%s')" % vault._fullname,
+        callback=js_fn("subscribe", vault._fullname),
+        cancelback=js_fn("unsubscribe", vault._fullname),
         css_class="add",
         alt_css_class="remove",
         reverse=vault.subscriber,

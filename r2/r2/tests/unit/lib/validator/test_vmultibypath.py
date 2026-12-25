@@ -61,3 +61,11 @@ class TestVMultiByPathCreatesFilters(unittest.TestCase):
         c.user_is_loggedin = False
         self.run_validator("/user/member/f/all")
         self.create.assert_not_called()
+
+    def test_no_path_is_not_found(self):
+        # /api/filter/ and /api/multi/ with nothing after them
+        for path in (None, ""):
+            c.errors = ErrorSet()
+            self.assertIsNone(self.run_validator(path))
+            self.assertIn(("MULTI_NOT_FOUND", "multipath"), c.errors)
+        self.create.assert_not_called()

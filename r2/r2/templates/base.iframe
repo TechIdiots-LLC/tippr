@@ -26,18 +26,13 @@
 <%!
     import json
 
-    from r2.lib.filters import unsafe
+    from r2.lib.filters import scriptsafe_dumps, unsafe
     from r2.lib import js
     from r2.lib.template_helpers import add_vault, get_domain, static
 %>
 <%namespace file="less.html" import="less_js, less_stylesheet"/>
 <%namespace file="utils.html" import="text_with_links, plain_link"/>
 
-<%
-    link_data = {"redirect-type": "link", "redirect-thing": thing.link._id}
-    vault_data = {"redirect-type": "Vault"}
-    tippr_data = {"redirect-type": "logo"}
-%>
 
 <!doctype html>
 <html>
@@ -55,17 +50,15 @@
           <footer class="tippr-embed-footer" role="contentinfo">
             <p>
                 ${text_with_links(
-                    _("from discussion %(link)s on %(Vault)s"),
-                    link=dict(link_text=thing.link.title, path=thing.link.permalink, data=link_data),
-                    vault=dict(link_text=("/v/%s" % c.site.name), path=c.site.path, data=vault_data),
+                    _("from discussion %(link)s on %(vault)s"),
+                    link=dict(link_text=thing.link.title, path=thing.link.permalink),
+                    vault=dict(link_text=("/v/%s" % c.site.name), path=c.site.path),
                 )}
             </p>
-            ${plain_link("tippr", "/", _vault_path=False, _class="tippr-embed-footer-img", data=tippr_data)}
+            ${plain_link(g.site_name, "/", _vault_path=False, _class="tippr-embed-footer-img")}
           </footer>
         </div>
-        <script>
-            window.REDDIT_EMBED_CONFIG = ${unsafe(json.dumps(c.embed_config))};
-        </script>
+        <script type="application/json" id="embed-config">${scriptsafe_dumps(c.embed_config)}</script>
         ${unsafe(js.use('tippr-embed'))}
         ${less_js()}
     </body>

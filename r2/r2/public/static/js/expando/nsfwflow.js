@@ -81,8 +81,8 @@
       style: 'interstitial',
     },
 
-    initialize: function() {
-      this.render(this.options);
+    initialize: function(options) {
+      this.render(_.clone(options || {}));
     },
 
     render: function(templateProps) {
@@ -118,7 +118,8 @@
       alwaysAskLabel: r._('Hide NSFW'),
     },
 
-    initialize: function() {      
+    initialize: function(options) {
+      this.options = options || {};
       var width = this.options.width;
       var height = this.options.height;
       var isOverlay = this.options.isOverlay;
@@ -175,13 +176,13 @@
       this.listenTo(this.formBar, 'submit', this.updatePref);
     },
 
+    // the media shows at once; a member's preference is saved meanwhile
     onShowOnce: function() {
-      if (!_state.nsfwMediaAcknowledged) {
-        _state.nsfwMediaAcknowledged = true
-        this._updateNsfwMediaPrefs({}, this.show.bind(this));
-      } else {
-        this.show();
+      if (_state.loggedIn && !_state.nsfwMediaAcknowledged) {
+        _state.nsfwMediaAcknowledged = true;
+        this._updateNsfwMediaPrefs({});
       }
+      this.show();
     },
 
     onShowAlways: function() {      
@@ -191,17 +192,14 @@
 
     updatePref: function(fields) {
       _state.noProfanity = fields.show_nsfw_media === 'off';
-      this._updateNsfwMediaPrefs(fields, function() {
-        if (fields.show_nsfw_media === 'on') {
-          this.show();
-        }
-      }.bind(this));
+      this._updateNsfwMediaPrefs(fields);
+      if (fields.show_nsfw_media === 'on') {
+        this.show();
+      }
     },
 
-    _updateNsfwMediaPrefs: function(fields, cb) {
-      $.request('set_nsfw_media_pref', fields, function(res) {
-        if (cb) { cb(); }
-      }, false, 'json', false);
+    _updateNsfwMediaPrefs: function(fields) {
+      $.request('set_nsfw_media_pref', fields, null, false, 'json', false);
     },
 
     show: function() {
@@ -281,7 +279,7 @@
         if (!nsfwFlow.isOverlay) {
           expando.$expando.prepend(expando.cachedHTML);
         }
-        expando.fireExpandEvent();
+        expando.autoexpanded = false;
         expando.$el.off('expando:show', showNsfwFlow);
         expando.$el.off('expando:hide', hideNsfwFlow);
       }

@@ -77,60 +77,48 @@ setup(
     name="r2",
     # Provide a valid version string to satisfy packaging/version
     version="0.0.0",
+    # what r2 imports (install/requirements.txt pins them, and what they
+    # need, for the installer and Docker)
     install_requires=[
-        "Routes",
-        "baseplate",
-        "mako>=0.5",
-        # boto3 replaces boto (which is Python 2 only)
-        "boto3",
-        "pytz",
-        # pycrypto is deprecated and doesn't build on modern systems
-        # pycryptodome is a drop-in replacement with the same API
-        "pycryptodome",
-        # passkeys (WebAuthn) for two-factor sign-in (r2.lib.passkeys)
-        "webauthn",
-        "Babel>=1.0",
-        "cython>=0.14",
-        "SQLAlchemy",
-        "beautifulsoup4",
-        "chardet",
-        "psycopg2",
-        # Modern Cassandra driver (DataStax) replaces pycassa
-        "cassandra-driver",
-        # Modern captcha library (Python 3 compatible) replaces pycaptcha
-        "captcha",
-        # amqp is the modern Python 3 replacement for amqplib
         "amqp",
-        # py-bcrypt works but bcrypt is the modern maintained version
+        "Babel",
+        "baseplate",
         "bcrypt",
-        # markdown (r2.lib.markdown), in place of reddit's snudown
-        "markdown-it-py",
+        "beautifulsoup4",
+        "boto3",
+        "captcha",
+        "cassandra-driver",
+        # Cassandra's compression (the driver uses it when it's installed)
+        "python-snappy",
+        "cryptography",
+        "emoji",
+        "gunicorn",
+        "httpagentparser",
+        "kazoo",
         "linkify-it-py",
         "lxml",
-        "kazoo",
+        "Mako",
+        "markdown-it-py",
+        "PasteDeploy",
+        "Pillow",
+        "psycopg2",
+        "pycryptodome",
+        # needs libmemcached-dev to build: apt install libmemcached-dev
+        "pylibmc",
+        "python-dateutil",
+        "PyYAML",
         "requests",
+        "Routes",
+        "sentry-sdk",
+        "SQLAlchemy",
         "tinycss2",
         "unidecode",
-        # :shortcode: emoji in comments and posts (r2.lib.filters.emojify_html)
-        "emoji",
-        "PyYAML",
-        "Pillow",
-        # pylibmc requires libmemcached-dev on Ubuntu: apt install libmemcached-dev
-        "pylibmc",
-        "webob",
-        "webtest",
-        # python-snappy requires libsnappy-dev on Ubuntu: apt install libsnappy-dev
-        "python-snappy",
-        # httpagentparser - remove version pin for latest Python 3 compatible version
-        "httpagentparser",
-        # raven is deprecated, sentry-sdk is the replacement
-        # Using raven for now as it still works, but consider migrating to sentry-sdk
-        "raven",
-        # Test dependencies (formerly in tests_require, now in install_requires for modern setuptools)
-        "mock",
-        "pytest",
-        "coverage",
+        "webauthn",
+        "WebOb",
     ],
+    extras_require={
+        "test": ["coverage", "pytest", "WebTest"],
+    },
     packages=find_packages(exclude=["ez_setup"]),
     cmdclass=commands,
     ext_modules=pyx_extensions + [
@@ -150,14 +138,12 @@ setup(
     s3 = r2.lib.providers.media.s3:S3MediaProvider
     filesystem = r2.lib.providers.media.filesystem:FileSystemMediaProvider
     [r2.provider.cdn]
-    fastly = r2.lib.providers.cdn.fastly:FastlyCdnProvider
     cloudflare = r2.lib.providers.cdn.cloudflare:CloudFlareCdnProvider
     null = r2.lib.providers.cdn.null:NullCdnProvider
     [r2.provider.auth]
     cookie = r2.lib.providers.auth.cookie:CookieAuthenticationProvider
     http = r2.lib.providers.auth.http:HttpAuthenticationProvider
     [r2.provider.search]
-    solr = r2.lib.providers.search.solr:SolrSearchProvider
     opensearch = r2.lib.providers.search.opensearch:OpenSearchProvider
     [r2.provider.image_resizing]
     imgix = r2.lib.providers.image_resizing.imgix:ImgixImageResizingProvider

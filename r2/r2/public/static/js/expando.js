@@ -19,7 +19,8 @@
       this.afterInitialize();
     },
 
-    initialize: function() {
+    initialize: function(options) {
+      this.options = options || {};
       this.$button = this.$el.find(this.buttonSelector);
       this.$expando = this.$el.find(this.expandoSelector);
     },
@@ -36,7 +37,8 @@
 
     expand: function() {
       this.$button.addClass('expanded')
-                  .removeClass('collapsed');
+                  .removeClass('collapsed')
+                  .attr('aria-expanded', 'true');
       this.expanded = true;
       this.show();
     },
@@ -47,7 +49,8 @@
 
     collapse: function() {
       this.$button.addClass('collapsed')
-                  .removeClass('expanded');
+                  .removeClass('expanded')
+                  .attr('aria-expanded', 'false');
       this.expanded = false;
       this.hide();
     },
@@ -63,11 +66,12 @@
     }),
 
     initialize: function() {
-      Expando.prototype.initialize.call(this);
+      Expando.prototype.initialize.apply(this, arguments);
 
       this.cachedHTML = this.$expando.data('cachedhtml');
       this.loaded = !!this.cachedHTML;
       this.id = this.$el.thing_id();
+      // the NSFW media flow (expando/nsfwflow.js) goes by these
       this.isNSFW = this.$el.hasClass('over18');
       this.linkType = this.$el.hasClass('self') ? 'self' : 'link';
       this.autoexpanded = this.options.autoexpanded;
@@ -85,51 +89,6 @@
       $(document).on('hide_thing_' + this.id, function() {
         this.collapse();
       }.bind(this));
-
-      // expando events
-      var linkURL = this.$el.children('.entry').find('a.title').attr('href');
-
-      if (/^\//.test(linkURL)) {
-        var protocol = window.location.protocol;
-        var hostname = window.location.hostname;
-        linkURL = protocol + '//' + hostname + linkURL;
-      }
-
-      // event context
-      var eventData = {
-        linkIsNSFW: this.isNSFW,
-        linkType: this.linkType,
-        linkURL: linkURL,
-      };
-      
-      // note that hyphenated data attributes will be converted to camelCase
-      var thingData = this.$el.data();
-
-      if ('fullname' in thingData) {
-        eventData.linkFullname = thingData.fullname;
-      }
-
-      if ('timestamp' in thingData) {
-        eventData.linkCreated = thingData.timestamp;
-      }
-
-      if ('domain' in thingData) {
-        eventData.linkDomain = thingData.domain;
-      }
-
-      if ('authorFullname' in thingData) {
-        eventData.authorFullname = thingData.authorFullname;
-      }
-
-      if ('vault' in thingData) {
-        eventData.VaultName = thingData.vault;
-      }
-
-      if ('VaultFullname' in thingData) {
-        eventData.VaultFullname = thingData.VaultFullname;
-      }
-
-      this._expandoEventData = eventData;
     },
 
     collapse: function() {
@@ -156,33 +115,13 @@
         this.$expando.html(this.cachedHTML);
       }
 
-      if (!this._expandoEventData.provider) {
-        // this needs to be deferred until the actual embed markup is available.
-        var $media = this.$expando.children();
-
-        if ($media.is('iframe')) {
-          this._expandoEventData.provider = 'embedly';
-        } else {
-          this._expandoEventData.provider = 'tippr';
-        }
-      }
-
       this.showExpandoContent();
-      this.fireExpandEvent();
+      this.autoexpanded = false;
     },
 
     showExpandoContent: function() {
       this.$expando.removeClass('expando-uninitialized');
       this.$expando.show();
-    },
-
-    fireExpandEvent: function() {
-      if (this.autoexpanded) {
-        this.autoexpanded = false;
-        r.analytics.expandoEvent('expand_default', this._expandoEventData);
-      } else {
-        r.analytics.expandoEvent('expand_user', this._expandoEventData);
-      }
     },
 
     hide: function() {
@@ -192,15 +131,10 @@
       if ($e.isDefaultPrevented()) { return; }
 
       this.hideExpandoContent();
-      this.fireCollapseEvent();
     },
 
     hideExpandoContent: function() {
       this.$expando.hide().empty();
-    },
-
-    fireCollapseEvent: function() {
-      r.analytics.expandoEvent('collapse_user', this._expandoEventData);
     },
   });
 

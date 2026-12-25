@@ -33,7 +33,7 @@
 
 <%def name="action_form(action, button, name=None, confirm_domain=False)">
   <form action="/api/backups" method="post" class="pretty-form backup-action"
-        onsubmit="return post_form(this, 'backups');">
+        data-post="backups">
     <input type="hidden" name="action" value="${action}">
     %if name:
       <input type="hidden" name="name" value="${name}">
@@ -82,14 +82,13 @@
     %endif
   %endif
   %if thing.busy:
-    <p><small>${_("This page reloads every 10 seconds while a request runs. Restores and offline exports stop the site for a while; reload once it's back.")}</small></p>
-    <script>setTimeout(function() { location.reload(); }, 10000);</script>
+    <p data-reload-after="10"><small>${_("This page reloads every 10 seconds while a request runs. Restores and offline exports stop the site for a while; reload once it's back.")}</small></p>
   %endif
 %endif
 
 <h2>${_("export")}</h2>
 <form action="/api/backups" method="post" class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'backups');">
+      data-post="backups">
   <input type="hidden" name="action" value="export">
   <p>
     <input type="checkbox" name="offline" id="backup-offline">
@@ -156,7 +155,7 @@
 
 <h2>${_("import from another server")}</h2>
 <form action="/api/backups" method="post" class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'backups');">
+      data-post="backups">
   <input type="hidden" name="action" value="import">
   <table class="lined-table borderless">
     <tr>
@@ -218,7 +217,7 @@
   <p>${_("The last key has expired.")}</p>
 %endif
 <form action="/api/backups" method="post" class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'backups');">
+      data-post="backups">
   <input type="hidden" name="action" value="create_key">
   <button class="btn" type="submit">${_("make a new key") if key else _("make a key")}</button>
   <code class="transfer-key-value"></code>

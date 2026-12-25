@@ -203,8 +203,6 @@ class BaseController(WSGIController):
             # used by wrapped/templated rendering to track render state
             # Must be None (not {}) so that _render() can detect the primary template
             c.render_tracker = None
-        if not hasattr(c, 'suggest_compact'):
-            c.suggest_compact = False
 
         self.pre()
 
@@ -240,9 +238,10 @@ class BaseController(WSGIController):
 
     def on_unhandled_error(self, exc):
         """Called by the controller shim for an error an action didn't
-        handle; keeps it for /admin/errors."""
-        from r2.lib import error_log
+        handle; keeps it for /admin/errors and sends it to Sentry."""
+        from r2.lib import error_log, log
         error_log.record(exc)
+        log.report_exception(exc)
 
     def fix_cookie_header(self):
         """

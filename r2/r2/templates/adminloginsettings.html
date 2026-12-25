@@ -30,7 +30,7 @@
 
 <form id="login-settings" action="/api/login_settings" method="post"
       class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'login_settings');">
+      data-post="login_settings">
   <table class="lined-table borderless payment-settings">
     %for p in thing.providers:
       <tr><th colspan="2">${p["title"]}</th></tr>

@@ -147,27 +147,6 @@ if [ "$DISTRIB_RELEASE" == "24.04" ]; then
     fi
 
 else
-    ###########################################################################
-    # Ubuntu 14.04 - Legacy Cassandra 1.2.x installation
-    ###########################################################################
-
-    if [ ! -e $CASSANDRA_SOURCES_LIST ]; then
-        echo "Cassandra repo not added.  Running install_apt.sh"
-        $RUNDIR/install_apt.sh
-    fi
-
-    # install cassandra
-    sudo apt-get install $APTITUDE_OPTIONS cassandra=1.2.19
-
-    # we don't want to upgrade to C* 2.0 yet, so we'll put it on hold
-    apt-mark hold cassandra || true
-
-    # cassandra doesn't auto-start after install
-    sudo service cassandra start
-
-    # check each port for connectivity (Thrift port 9160)
-    echo "Waiting for cassandra to be available..."
-    while ! nc -vz localhost 9160; do
-        sleep 1
-    done
+    echo "tippr installs on Ubuntu 24.04 (this is $DISTRIB_DESCRIPTION)." >&2
+    exit 1
 fi

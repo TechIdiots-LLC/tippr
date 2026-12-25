@@ -29,7 +29,7 @@
 
   <div class="pretty-form">
     <form method="post" action="/post/flairconfig"
-      onsubmit="return post_form(this, 'flairconfig');">
+      data-post="flairconfig">
       <%utils:line_field title="${_('flair options')}">
         <input type="checkbox"
             id="vault_flair_enabled"

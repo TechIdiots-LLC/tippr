@@ -29,9 +29,8 @@ import hashlib
 import hmac
 import re
 from collections import namedtuple
-from datetime import datetime
+from datetime import datetime, timezone
 
-import pytz
 from pylons import app_globals as g
 
 from r2.lib.utils import Storage, constant_time_compare, epoch_timestamp, tup
@@ -169,7 +168,7 @@ class SigningResult:
 
 
 def current_epoch():
-    return int(epoch_timestamp(datetime.now(pytz.UTC)))
+    return int(epoch_timestamp(datetime.now(timezone.utc)))
 
 
 def valid_epoch(platform, epoch, max_age=5 * 60):

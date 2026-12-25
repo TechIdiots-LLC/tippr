@@ -56,11 +56,14 @@ runs:
         VISUAL_TEST: "1"
         PLAYWRIGHT: /tmp/playwright/node_modules/playwright-core
       run: |
+        # 127.0.0.1: GitHub's runners have a proxy of their own on
+        # 127.0.0.2:443, so Caddy can't have port 443 on every address
         cat > .env <<ENV
         TIPPR_DOMAIN=tippr.test
         TIPPR_DB_PASSWORD=$(openssl rand -hex 16)
         TIPPR_AMQP_PASSWORD=$(openssl rand -hex 16)
         TIPPR_TLS=internal
+        TIPPR_HTTPS_PORT=127.0.0.1:443
         TIPPR_IMAGE=tippr
         TIPPR_VERSION=release
         TIPPR_ENVIRONMENT=production

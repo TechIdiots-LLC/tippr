@@ -32,7 +32,7 @@
 <%def name="add_form(title, dest, add_type, container_name, verb=None, permissions_form=None)">
   <form action="/post/${dest}"
         method="post" class="pretty-form medium-text friend-add"
-        onsubmit="return post_form(this, '${dest}')"
+        data-post="${dest}"
         id="${add_type}">
     <h1>${title}</h1>
 

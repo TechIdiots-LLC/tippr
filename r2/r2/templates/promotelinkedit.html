@@ -63,7 +63,7 @@ ${unsafe(js.use('sponsored'))}
           ${'disabled="disabled"' if len(thing.campaigns) >= g.MAX_CAMPAIGNS_PER_LINK or not thing.campaigns else ''}
           title="${newcamp_title}"
           name="new-campaign"
-          onclick="return create_campaign()">+ new campaign</button>
+          data-click="create_campaign">+ new campaign</button>
     </header>
     <div class="dashboard-content">
       <div class="new-campaign-container">
@@ -117,7 +117,7 @@ ${pr.javascript_setup()}
         <input type="hidden" name="id" value="#campaign">
         <span class="status error"></span>
         <button name="cancel"
-                onclick="return cancel_edit_campaign()">
+                data-click="cancel_edit_campaign">
           ${_("cancel")}
         </button>
       </footer>
@@ -161,7 +161,7 @@ ${pr.javascript_setup()}
                 %if c.user_is_sponsor:
                   <th class="campaign-payment-mismatch">${_("payment mismatch")}</th>
                 %endif
-                <th class="campaign-buttons" style="align:right"></th>
+                <th class="campaign-buttons" style="align:right"><span class="screenreader-only">${_("actions")}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -187,7 +187,7 @@ ${pr.javascript_setup()}
       ${thing.listing}
 
       <footer class="buttons">
-        <button name="edit-promotion" onclick="return edit_promotion()">edit creative</button>
+        <button name="edit-promotion" data-click="edit_promotion">edit creative</button>
       </footer>
     </div>
     <div class="uncollapsed-display" style="display:none">
@@ -212,9 +212,9 @@ ${pr.javascript_setup()}
         <span class="status error"></span>
         ${utils.error_field("RATELIMIT", "ratelimit")}
         <button name="cancel" class="btn" type="button"
-                onclick="return cancel_edit_promotion()">cancel</button>
+                data-click="cancel_edit_promotion">cancel</button>
         <button name="save" class="btn primary-button" type="button"
-                onclick="return post_pseudo_form('#promo-form', 'edit_promo')">
+                data-click="post_pseudo_form_of" data-click-args="[&quot;#promo-form&quot;, &quot;edit_promo&quot;]">
           ${_("save")}
         </button>
       </footer>

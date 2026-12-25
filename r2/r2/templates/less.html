@@ -50,10 +50,8 @@
 </%def>
 
 <%def name="less_js()">
+  ## (setup-config.js sets less's options first)
   %if g.uncompressedJS:
-    <script type="text/javascript">
-      less = {env: 'development'};
-    </script>
     ${unsafe(js.use('less'))}
   %endif
 </%def>

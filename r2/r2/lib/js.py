@@ -49,14 +49,17 @@ script_tag = '<script type="text/javascript" src="{src}"></script>\n'
 inline_script_tag = '<script type="text/javascript">{content}</script>'
 
 
-class Uglify:
-    # uglify-js 1.x ("-nc" = no copyright comments); the installer provides
-    # it on PATH. TIPPR_UGLIFYJS overrides the executable.
-    command = os.environ.get("TIPPR_UGLIFYJS", "uglifyjs")
+class Terser:
+    # terser 5 (the installer and the Docker image put it on PATH; TIPPR_TERSER
+    # overrides the executable). It keeps the libraries' licence and
+    # copyright comments, which their licences ask copies to keep.
+    command = os.environ.get("TIPPR_TERSER", "terser")
+    keep_comments = "/^!|@license|@preserve|licen[cs]e|copyright|\\(c\\)/i"
 
     def compile(self, data, dest):
         process = subprocess.Popen(
-            [self.command, "-nc"],
+            [self.command, "--compress", "--mangle",
+             "--comments", self.keep_comments],
             stdin=subprocess.PIPE,
             stdout=dest,
         )
@@ -66,7 +69,7 @@ class Uglify:
         process.communicate(input=data)
 
         if process.returncode != 0:
-            raise subprocess.CalledProcessError(process.returncode, "uglifyjs")
+            raise subprocess.CalledProcessError(process.returncode, "terser")
 
 
 class Source:
@@ -356,7 +359,10 @@ class PluralForms(LocaleSpecificSource):
     def get_localized_source(self, lang):
         catalog = get_catalog(lang)
         validate_plural_forms(catalog.plural_expr)
-        return "r.i18n.setPluralForms('%s')" % catalog.plural_expr
+        # the rule as a function, not a string for jed.js to eval (it only
+        # uses n: validate_plural_forms)
+        return "r.i18n.setPluralForms(%s, function(n) { return %s; })" % (
+            json.dumps(catalog.plural_expr), catalog.plural_expr)
 
 
 class LocalizedModule(Module):
@@ -469,7 +475,6 @@ _submodule["analytics"] = Module("_analytics.js",
     "base.js",
     _submodule["config"],
     _submodule["utils"],
-    "events.js",
     "analytics.js",
 )
 
@@ -509,6 +514,16 @@ _submodule["archived"] = Module("_archived.js",
     "archived.js",
 )
 
+# Google Analytics and Tag Manager, once allowed (utils.html googleanalytics)
+module["privacy-choice"] = Module("privacy-choice.js",
+    "privacy-choice.js",
+)
+
+# the page an upload's frame gets back (upload-answer.js)
+module["upload-frame"] = Module("upload-frame.js",
+    "upload-answer.js",
+)
+
 module["gtm-jail"] = Module("gtm-jail.js",
     "frames.js",
     "google-tag-manager/gtm-jail-listener.js",
@@ -523,10 +538,7 @@ module["gtm"] = Module("gtm.js",
 
 module["tippr-embed-base"] = Module("tippr-embed-base.js",
     "base.js",
-    "uuid.js",
     "frames.js",
-    "embed/utils.js",
-    "embed/pixel-tracking.js",
 )
 
 
@@ -544,7 +556,7 @@ module["comment-embed"] = Module("comment-embed.js",
 
 module["tippr-init-base"] = LocalizedModule("tippr-init-base.js",
     "lib/modernizr.js",
-    "lib/underscore-1.4.4-1.js",
+    "lib/underscore-1.13.8.js",
     "lib/store.js",
     "lib/jed.js",
     "lib/bootstrap.modal.js",
@@ -552,11 +564,11 @@ module["tippr-init-base"] = LocalizedModule("tippr-init-base.js",
     "lib/bootstrap.tooltip.js",
     "lib/tippr-client-lib.js",
     "lib/jquery.cookie.js",
-    "lib/event-tracker.js",
-    "lib/hmac-sha256.js",
     "do-not-track.js",
     "bootstrap.tooltip.extension.js",
     "base.js",
+    # r.template, which logging.js below already uses
+    "render-template.js",
     "uuid.js",
     "hooks.js",
     "setup.js",
@@ -571,7 +583,6 @@ module["tippr-init-base"] = LocalizedModule("tippr-init-base.js",
     "i18n.js",
     "utils.js",
     "analytics.js",
-    "events.js",
     "access.js",
     "tippr-init-hook.js",
     "jquery.tippr.js",
@@ -588,8 +599,10 @@ module["tippr-init-base"] = LocalizedModule("tippr-init-base.js",
 )
 
 module["tippr-init"] = LocalizedModule("tippr-init.js",
-    "lib/jquery-2.1.1.js",
+    "lib/jquery-3.7.1.js",
     module["tippr-init-base"],
+    # r.setup with the page's config, once everything above is defined
+    "setup-config.js",
     wrap=catch_errors,
 )
 
@@ -602,10 +615,8 @@ module["expando-nsfw-flow"] = Module("expando-nsfw-flow.js",
 
 module["tippr"] = LocalizedModule("tippr.js",
     "lib/jquery.url.js",
-    "lib/backbone-1.0.0.js",
+    "lib/backbone-1.6.1.js",
     "frames.js",
-    "embed/utils.js",
-    "embed/pixel-tracking.js",
     "embed/comment-embed.js",
     "google-tag-manager/gtm.js",
     "backbone-init.js",
@@ -634,7 +645,7 @@ module["tippr"] = LocalizedModule("tippr.js",
     "embed.js",
     "post-sharing.js",
     "expando.js",
-    # inline expando-nsfw-flow.js module here when unflagged
+    module["expando-nsfw-flow"],
     "saved.js",
     "cache-poisoning-detection.js",
     "messages.js",
@@ -649,6 +660,10 @@ module["tippr"] = LocalizedModule("tippr.js",
     "scales.js",
     "admin-servers.js",
     "enhancements.js",
+    "vault-settings.js",
+    "accessibility.js",
+    # what the pages' inline scripts did; last, as it looks at the page
+    "page-setup.js",
     PermissionsDataSource({
         "moderator": ModeratorPermissionSet,
         "moderator_invite": ModeratorPermissionSet,
@@ -667,18 +682,10 @@ module["modtools"] = Module("modtools.js",
 
 module["admin"] = Module("admin.js",
     # include Backbone and timings so they are available early to render admin bar fast.
-    "lib/backbone-1.0.0.js",
+    "lib/backbone-1.6.1.js",
     "timings.js",
     "adminbar.js",
 )
-
-module["mobile"] = LocalizedModule("mobile.js",
-    module["tippr"],
-    "lib/jquery.lazyload.js",
-    "compact.js",
-    filter_module=module["tippr-init-base"],
-)
-
 
 module["policies"] = Module("policies.js",
     "policies.js",
@@ -688,7 +695,6 @@ module["policies"] = Module("policies.js",
 module["sponsored"] = LocalizedModule("sponsored.js",
     "lib/ui.core.js",
     "lib/ui.datepicker.js",
-    "lib/react-with-addons-0.11.2.js",
     "image-upload.js",
     "sponsored.js"
 )
@@ -722,16 +728,8 @@ module["messagecompose"] = Module("messagecompose.js",
     "messagecompose.js")
 
 module["less"] = Module('less.js',
-    'lib/less-1.4.2.js',
+    'lib/less-4.9.1.js',
     should_compile=False,
-)
-
-# This needs to be separate module because we need it to load on old / bad
-# browsers that choke on tippr.js
-module["https-tester"] = Module("https-tester.js",
-    "base.js",
-    "uuid.js",
-    "https-tester.js"
 )
 
 def src(*names, **kwargs):
@@ -797,7 +795,7 @@ def enumerate_outputs(*names):
 
 @build_command
 def build_module(name):
-    minifier = Uglify()
+    minifier = Terser()
     module[name].build(minifier)
 
 

@@ -329,4 +329,12 @@
       });
     },
   };
+
+  // its arguments, from the listing (spotlightlisting.html data-spotlight)
+  $(function() {
+    var $listing = $('#siteTable_organic[data-spotlight]');
+    if ($listing.length) {
+      r.spotlight.setup.apply(r.spotlight, $listing.data('spotlight'));
+    }
+  });
 }(r, _, jQuery);

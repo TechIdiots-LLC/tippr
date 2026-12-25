@@ -1,0 +1,80 @@
+## Copyright (c) 2026 TechIdiots LLC (Tippr). All Rights Reserved.
+##
+## The contents of this file are subject to the Common Public Attribution
+## License Version 1.0, as described in the LICENSE file in this repository.
+###############################################################################
+## A post as a card in a frame on another site (r2.lib.pages.PostEmbed).
+<%!
+    import json
+    from pylons.i18n import ungettext
+    from r2.lib.filters import safemarkdown, scriptsafe_dumps, unsafe
+    from r2.lib import js
+    from r2.lib.strings import Score
+    from r2.lib.template_helpers import add_vault
+%>
+<%namespace file="less.html" import="less_js, less_stylesheet"/>
+<%namespace file="utils.html" import="plain_link"/>
+<!doctype html>
+<html>
+    <head>
+        <meta charset=utf-8>
+        <base target="_blank" href="${add_vault("/", vault_path=False, force_hostname=True)}">
+        <title></title>
+        ${less_stylesheet("tippr-embed.less")}
+    </head>
+    <body>
+        <div class="tippr-embed">
+          <div class="tippr-embed-content">
+            <article class="tippr-embed-post">
+              %if thing.deleted:
+                <p class="tippr-embed-post-deleted">${_("This post was deleted.")}</p>
+              %else:
+                %if thing.thumbnail:
+                  <a class="tippr-embed-post-thumbnail" href="${thing.url if thing.domain else thing.permalink}">
+                    <img src="${thing.thumbnail}" alt="" width="70" height="70">
+                  </a>
+                %endif
+                <h1 class="tippr-embed-post-title">
+                  <a href="${thing.permalink}">${thing.title}</a>
+                  %if thing.domain:
+                    <span class="tippr-embed-post-domain">(${thing.domain})</span>
+                  %endif
+                </h1>
+                <p class="tippr-embed-post-meta">
+                  %if thing.author:
+                    ${_("submitted %(when)s ago by %(author)s") % dict(when=thing.timesince, author=thing.author)}
+                  %else:
+                    ${_("submitted %(when)s ago") % dict(when=thing.timesince)}
+                  %endif
+                </p>
+                %if thing.text:
+                  <blockquote class="tippr-embed-comment-body tippr-embed-post-text md">
+                    ${unsafe(safemarkdown(thing.text, nofollow=True))}
+                  </blockquote>
+                  <a class="tippr-embed-comment-more" href="javascript:;" target="_self">
+                    ${_("Read more")}
+                  </a>
+                %endif
+                <p class="tippr-embed-post-stats">
+                  %if thing.score is not None:
+                    <span class="tippr-embed-comment-meta-item">${Score.safepoints(thing.score)}</span>
+                  %endif
+                  <a class="tippr-embed-comment-meta-item" href="${thing.permalink}">
+                    ${ungettext("%(num)d comment", "%(num)d comments", thing.num_comments) % dict(num=thing.num_comments)}
+                  </a>
+                </p>
+              %endif
+            </article>
+          </div>
+          <footer class="tippr-embed-footer" role="contentinfo">
+            <p>
+              ${_("from")} <a href="${thing.vault.path}">v/${thing.vault.name}</a>
+            </p>
+            ${plain_link(g.site_name, "/", _vault_path=False, _class="tippr-embed-footer-img")}
+          </footer>
+        </div>
+        <script type="application/json" id="embed-config">${scriptsafe_dumps(c.embed_config)}</script>
+        ${unsafe(js.use('tippr-embed'))}
+        ${less_js()}
+    </body>
+</html>

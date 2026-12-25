@@ -62,10 +62,10 @@
 }
 
 .locked-infobar:before {
-  @1x: url('../infobar-icon-lock.png');
-  @2x: url('../infobar-icon-lock_2x.png');
-  @2x-bg-size: 20px 25px;
-  .hdpi-bg-image(@1x: @1x, @2x: @2x, @2x-bg-size);
+  @image: url('../infobar-icon-lock.png');
+  @image-2x: url('../infobar-icon-lock_2x.png');
+  @image-2x-size: 20px 25px;
+  .hdpi-bg-image(@image: @image, @image-2x: @image-2x, @image-2x-size);
 }
 
 .archived-infobar {
@@ -76,10 +76,10 @@
 
   &.with-icon:before {
     background-color: @archived-infobar-color-border;
-    @1x: url('../infobar-icon-archived.png');
-    @2x: url('../infobar-icon-archived_2x.png');
-    @2x-bg-size: 25px 24px;
-    .hdpi-bg-image(@1x: @1x, @2x: @2x, @2x-bg-size);
+    @image: url('../infobar-icon-archived.png');
+    @image-2x: url('../infobar-icon-archived_2x.png');
+    @image-2x-size: 25px 24px;
+    .hdpi-bg-image(@image: @image, @image-2x: @image-2x, @image-2x-size);
   }
 }
 
@@ -90,10 +90,10 @@
   border-color: @timeout-infobar-color-border;
 
   &.with-icon:before {
-    @1x: url('../infobar-icon-banhammer.png');
-    @2x: url('../infobar-icon-banhammer_2x.png');
-    @2x-bg-size: 20px 27px;
-    .hdpi-bg-image(@1x: @1x, @2x: @2x, @2x-bg-size);   
+    @image: url('../infobar-icon-banhammer.png');
+    @image-2x: url('../infobar-icon-banhammer_2x.png');
+    @image-2x-size: 20px 27px;
+    .hdpi-bg-image(@image: @image, @image-2x: @image-2x, @image-2x-size);   
     background-color: @timeout-infobar-color-border;
   }
 }

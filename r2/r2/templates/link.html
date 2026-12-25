@@ -50,7 +50,8 @@
   </span>
 </%def>
 
-<%def name="make_link(name, css_class, tabindex=0)">
+## hidden: a copy of the title link, left out of screen readers and Tab
+<%def name="make_link(name, css_class, hidden=False)">
   <%
     media_override = thing.link_child and getattr(thing, 'media_override', False)
     if thing.is_self:
@@ -63,8 +64,8 @@
   <a class="${css_class} may-blank ${ c.user_is_loggedin and 'loggedin' or ''}
             ${ media_override and 'open-expando' or '' }"
      href="${url}"
-     %if tabindex:
-       tabindex="${tabindex}"
+     %if hidden:
+       tabindex="-1" aria-hidden="true"
      %endif
      %if thing.nofollow:
        rel="nofollow"
@@ -114,7 +115,7 @@
     %if c.site.link_flair_position == 'left':
       <%call expr="flair()" />
     %endif
-    <%call expr="make_link('title', 'title', tabindex=1)">
+    <%call expr="make_link('title', 'title')">
       ${thing.title}
     </%call>
     %if c.site.link_flair_position == 'right':
@@ -142,10 +143,12 @@
   %if thing.link_child:
     %if not thing.link_child.expand and not selftext_hide:
       <div class="expando-button collapsed
-                  ${thing.link_child.css_style}"></div>
+                  ${thing.link_child.css_style}" role="button" tabindex="0"
+           aria-expanded="false" aria-label="${_('preview')}"></div>
     %elif thing.link_child.expand and not thing.link_child.position_inline:
       <div class="expando-button expanded
-                  ${thing.link_child.css_style}"></div>
+                  ${thing.link_child.css_style}" role="button" tabindex="0"
+           aria-expanded="true" aria-label="${_('preview')}"></div>
     %endif
   %endif
 
@@ -284,7 +287,7 @@
 
 <%def name="thumbnail()">
   %if thing.thumbnail:
-  <%call expr="make_link('thumbnail', 'thumbnail ' + (thing.thumbnail if thing.thumbnail_sprited else ''))">
+  <%call expr="make_link('thumbnail', 'thumbnail ' + (thing.thumbnail if thing.thumbnail_sprited else ''), hidden=True)">
     ${thumbnail_img(thing)}
   </%call>
   %endif

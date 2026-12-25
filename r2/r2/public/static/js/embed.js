@@ -1,25 +1,30 @@
 ;(function($, undefined) {
     /* Special interpolation to allow python %-style substitution. Only strings like %(blah)s are allowed. */
-    var INJECT_TEMPLATE = _.template(_.unescape(r.config.embed_inject_template), false, { "escape": /%\(([^\n\)]+)\)s/g});
+    // the server's embed code, with python-style %(name)s, each escaped
+    var INJECT_TEXT = _.unescape(r.config.embed_inject_template);
+    function INJECT_TEMPLATE(data) {
+      return INJECT_TEXT.replace(/%\(([^\n\)]+)\)s/g, function(match, name) {
+        return data[name] == null ? '' : _.escape(data[name]);
+      });
+    }
 
-    var embedBodyTemplate = _.template(
-      '<h4  class="modal-title">' +
+    function embedBodyTemplate(o) {
+      return '<h4  class="modal-title">' +
         _.escape(r._('Embed preview:')) +
       '</h4>' +
       '<div id="embed-preview">' +
-          '<%= html %>' +
+          (o.html == null ? '' : o.html) +
       '</div>' +
-      '<% if (!root) { %>' +
+      (!o.root ?
           '<div class="c-checkbox">' +
               '<label class="remember">' +
-                  '<input type="checkbox" name="parent" <% if (parent) { %> checked <% } %>>' +
+                  '<input type="checkbox" name="parent" ' + (o.parent ? ' checked ' : '') + '>' +
                   _.escape(r._('Include parent comment.')) +
               '</label>' +
-          '</div>' +
-      '<% } %>' +
+          '</div>' : '') +
       '<div class="c-checkbox">' +
           '<label>' +
-              '<input type="checkbox" name="live" <% if (!live) { %> checked <% } %> data-rerender="false">' +
+              '<input type="checkbox" name="live" ' + (!o.live ? ' checked ' : '') + ' data-rerender="false">' +
               _.escape(r._('Do not show comment if edited.')) +
           '</label>' +
           '&nbsp;' +
@@ -31,15 +36,13 @@
               _.escape(r._('When checked, if an embedded comment is later edited, the embedded comment text will be replaced by a link back to the current version of the comment on tippr.')) +
             '</p>' +
             '<p>' +
-              '<a href="https://www.tippr.net/v/tippr.net/wiki/embeds">' +
-                _.escape(r._('This parameter can be changed after embedding.')) +
-              '</a>' +
+              _.escape(r._('This parameter can be changed after embedding.')) +
             '</p>' +
           '</div>' +
-      '</div>'
-    );
+      '</div>';
+    }
 
-    var embedFooterTemplate = _.template(
+    var embedFooterTemplate = r.template(
       '<h4 class="modal-title">' +
           '<label for="embed-code">' +
               _.escape(r._('Copy this code and paste it into your website:')) +
@@ -48,16 +51,6 @@
       '<textarea class="c-form-control" id="embed-code" rows="3" readonly>' +
           '<%- html %>' +
       '</textarea>'
-    );
-
-    var embedCodeTemplate = _.template(
-      '<div class="tippr-embed" ' +
-         ' data-embed-media="<%- media %>" ' +
-         '<% if (parent) { %> data-embed-parent="true" <% } %>' +
-         '<% if (live) { %> data-embed-live="true" <% } %>' +
-         ' data-embed-created="<%- new Date().toISOString() %>">' +
-        '<a href="<%- comment %>">Comment</a> from discussion <a href="<%- link %>"><%- title %></a>.' +
-      '</div>'
     );
 
     function absolute(url) {
@@ -119,10 +112,6 @@
       });
     }
 
-    var tracker = new window.rembeddit.PixelTracker({
-      url: r.config.eventtracker_url,
-    });
-
     $('body').on('click', '.embed-comment', function(e) {
       var $el = $(e.target);
       var data = $el.data();
@@ -134,7 +123,6 @@
       });
       var $textarea = popup.$.find('textarea');
       var $preview = popup.$.find('#embed-preview');
-      var created = false;
 
       popup.$.find('[data-toggle]').togglable();
 
@@ -175,33 +163,6 @@
         $(this).select().one('mouseup', function(e) {
           e.preventDefault();
         });
-
-        if (!created) {
-          var data = $el.data();
-          var options = getEmbedOptions(data);
-          var now = new Date();
-          var ts = now.getTime();
-
-          tracker.send({
-            'event_topic': 'embed',
-            'event_name': 'embed_create',
-            'event_ts': ts,
-            'event_ts_utc_offset': now.getTimezoneOffset() / -60,
-            'embed_type': options.parent ? 'comment_and_parent' : 'comment',
-            'user_agent': navigator.userAgent,
-            'user_id': r.config.user_id,
-            'logged_in_status': !!r.config.logged,
-            'vault_id': r.utils.fullnameToId(r.config.cur_site),
-            'vault_name': r.config.post_site,
-            'embed_id': r.utils.fullnameToId($el.thing_id()),
-            'embed_created_ts': ts,
-            'embed_control': options.live,
-            'embed_host_url': location.href,
-            'embed_version': window.rembeddit.VERSION,
-          });
-
-          created = true;
-        }
       });
 
       popup.on('closed.r.popup', function() {

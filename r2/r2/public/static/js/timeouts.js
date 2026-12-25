@@ -20,7 +20,7 @@
         r.timeouts._handleClick(e);
       });
       $('body.comments-page').on('submit', 'form.usertext.cloneable', this._handleClick);
-      $('body.comments-page form.usertext.cloneable').removeAttr('onsubmit');
+      $('body.comments-page form.usertext.cloneable').removeAttr('data-post');
 
       var isLinkRestricted = r.access.isLinkRestricted;
 
@@ -34,34 +34,8 @@
       });
     },
 
-    _logEvent: function(e) {
-      var target = $(e.target);
-      var thing = target.thing();
-
-      var targetType = target.data('type') || thing.data('type');
-      var targetFullname = target.data('fullname') || thing.data('fullname');
-      var actionName = target.data('event-action');
-      var actionDetail = target.data('event-detail');
-
-      // set default action for modal
-      if (!actionName) {
-        actionName = 'modal';
-        actionDetail = null;
-      }
-
-      // set target using page context
-      if (!targetFullname && targetType == 'vault') {
-        targetFullname = r.config.cur_site;
-      } else if (!targetFullname && targetType == 'link') {
-        targetFullname = r.config.cur_link;
-      }
-
-      r.analytics.timeoutForbiddenEvent(actionName, actionDetail, targetType, targetFullname);
-    },
-
     _handleClick: function onClick(e) {
       this._popup.show();
-      this._logEvent(e);
       return false;
     }.bind(r.timeouts),
 

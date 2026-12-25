@@ -39,7 +39,9 @@ if [ "$DISTRIB_RELEASE" == "24.04" ]; then
     # Ubuntu 24.04 (Noble) with Python 3.12
     ###########################################################################
 
-    # install prerequisites - Python 3 versions
+    # the site's Python packages go in the venv (install/requirements.txt);
+    # python3-cassandra is for setup_cassandra.sh, which makes the keyspace
+    # with the system Python before the venv exists
     cat <<PACKAGES | xargs apt-get install $APTITUDE_OPTIONS
 netcat-openbsd
 git
@@ -49,29 +51,9 @@ python3-dev
 python3-pip
 python3-setuptools
 python3-venv
-python3-six
-python3-tz
-python3-babel
-python3-numpy
-python3-dateutil
-cython3
-python3-sqlalchemy
-python3-bs4
-python3-chardet
-python3-psycopg2
-python3-pil
-python3-lxml
-python3-yaml
-python3-redis
-python3-pyramid
-python3-flask
-python3-bcrypt
-python3-snappy
 python3-cassandra
 
-geoip-bin
-geoip-database
-python3-geoip
+tzdata
 
 nodejs
 npm
@@ -88,106 +70,12 @@ build-essential
 libssl-dev
 libmemcached-dev
 libsnappy-dev
-libgeoip-dev
 thrift-compiler
 
 memcached
 PACKAGES
 
-    # Note: Python packages are installed via pip in the venv created by tippr.sh
-    # The following packages are installed there: PasteDeploy,
-    # pylibmc, simplejson, pytest, baseplate, gunicorn
-
 else
-    ###########################################################################
-    # Ubuntu 14.04 (Trusty) - Legacy Python 2 installation
-    ###########################################################################
-
-    # add the datastax cassandra repos
-    echo deb http://debian.datastax.com/community stable main | \
-        sudo tee $CASSANDRA_SOURCES_LIST
-
-    wget -qO- -L https://debian.datastax.com/debian/repo_key | \
-        sudo apt-key add -
-
-    # add the tippr ppa for some custom packages
-    apt-get install $APTITUDE_OPTIONS python-software-properties
-    apt-add-repository -y ppa:reddit/ppa
-
-    # pin the ppa
-    cat <<HERE > /etc/apt/preferences.d/reddit
-Package: *
-Pin: release o=LP-PPA-tippr
-Pin-Priority: 600
-HERE
-
-    # grab the new ppas' package listings
-    apt-get update
-
-    # travis gives us a stock libmemcached. We have to remove that
-    apt-get remove $APTITUDE_OPTIONS $(dpkg-query -W -f='${binary:Package}\n' | grep libmemcached | tr '\n' ' ') || true
-    apt-get autoremove $APTITUDE_OPTIONS
-
-    # install prerequisites - Python 2 versions
-    cat <<PACKAGES | xargs apt-get install $APTITUDE_OPTIONS
-netcat-openbsd
-git-core
-
-python-dev
-python-setuptools
-python-routes
-python-pylons
-python-boto
-python-tz
-python-crypto
-python-babel
-python-numpy
-python-dateutil
-cython
-python-sqlalchemy
-python3-bs4
-python-chardet
-python-psycopg2
-python3-pycassa
-python-imaging
-python-pycaptcha
-python-pylibmc=1.2.2-1~trusty5
-python-amqplib
-python-bcrypt
-python-snappy
-python-snudown
-python-lxml
-python-kazoo
-python-tinycss2
-python-unidecode
-python-mock
-python-yaml
-python-httpagentparser
-
-python-baseplate
-
-python-flask
-geoip-bin
-geoip-database
-python-geoip
-
-nodejs
-node-less
-node-uglify
-gettext
-make
-optipng
-jpegoptim
-
-libpcre3-dev
-
-python-gevent
-python-gevent-websocket
-python-haigha
-
-python-redis
-python-pyramid
-python-raven
-PACKAGES
-
+    echo "tippr installs on Ubuntu 24.04 (this is $DISTRIB_DESCRIPTION)." >&2
+    exit 1
 fi

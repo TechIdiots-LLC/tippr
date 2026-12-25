@@ -1,7 +1,7 @@
 [Unit]
-Description=refresh the geoip databases
-
-
+Description=refresh the GeoIP service's country database (scripts/update_geoip.py)
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=oneshot
@@ -9,8 +9,7 @@ User=@TIPPR_USER@
 Group=@TIPPR_GROUP@
 EnvironmentFile=-/etc/default/tippr
 WorkingDirectory=@TIPPR_ROOT@
-ExecStart=/usr/bin/geoipupdate
-ExecStart=/usr/bin/systemctl reload gunicorn-geoip.service
+# a failed fetch keeps the copy there; the service picks a new one up itself
+ExecStart=@TIPPR_VENV@/bin/python @TIPPR_SRC@/tippr/scripts/update_geoip.py
 
 Nice=10
-

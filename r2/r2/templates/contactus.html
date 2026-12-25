@@ -130,23 +130,3 @@ from r2.lib.template_helpers import static
     %endif
   </ol>
   <img class="space-tippr" title="${_("\"In 5-billion years the Sun will expand and engulf our orbit as the charred ember that was once Earth vaporizes. Have a nice day.\"")}" alt="" src="${static('space-tippr.png')}">
-<script type="text/javascript">
-
-$('.contact-options').on('click', 'h2', function() {
-  var toggled_details = $(this).siblings(".details");
-  if (toggled_details.is(":visible")){
-    toggled_details.slideUp();
-  } else {
-    $(".details").slideUp();
-    toggled_details.slideDown();
-  }
-});
-
-// a link to a section (/contact#privacy) opens it
-$(function() {
-  var section = window.location.hash && $('.contact-options > li' + window.location.hash.replace(/[^#\w-]/g, ''));
-  if (section && section.length) {
-    section.children('.details').show();
-  }
-});
-</script>

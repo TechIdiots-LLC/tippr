@@ -178,7 +178,7 @@ r.gold = {
     _renderCoinsAmount: function() {
       var $this = $(this);
       var tpl = $this.data('template');
-      $this.html(_.template(tpl, _.omit($this.data(), 'template')))
+      $this.html(r.template(tpl)(_.omit($this.data(), 'template')))
     },
 
     gildThing: function (thing_fullname, new_title, specified_gilding_count) {

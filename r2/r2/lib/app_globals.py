@@ -36,11 +36,11 @@ import site
 import socket
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 import importlib.resources
-import pytz
 from baseplate import Baseplate
 from baseplate.lib import config as baseplate_config
 from baseplate.clients.thrift import ThriftContextFactory
@@ -68,7 +68,6 @@ from r2.lib.cache import (
 from r2.lib.configparse import ConfigValue, ConfigValueParser
 from r2.lib.contrib.activity_thrift import ActivityService
 from r2.lib.contrib.activity_thrift.ttypes import ActivityInfo
-from r2.lib.eventcollector import EventQueue
 from r2.lib.lock import make_lock_factory
 from r2.lib.manager import db_manager
 from r2.lib.plugin import PluginLoader
@@ -90,11 +89,17 @@ from r2.lib.zookeeper import (
 LIVE_CONFIG_NODE = "/config/live"
 
 SEARCH_SYNTAXES = {
-        'solr': ('solr', 'plain'),
         'opensearch': ('lucene', 'plain'),
         }
 
 SECRETS_NODE = "/config/secrets"
+
+
+def named_timezone(name):
+    """The timezone setting's zone (UTC without needing the tz database)."""
+    if name.upper() in ("UTC", "GMT", "ETC/UTC"):
+        return timezone.utc
+    return ZoneInfo(name)
 
 
 def extract_live_config(config, plugins):
@@ -319,8 +324,6 @@ class Globals:
             'share_reply',
             'community_email',
             'smtp_server',
-            'events_collector_url',
-            'events_collector_test_url',
             'search_provider',
             'adsense_id',
         ],
@@ -399,24 +402,12 @@ class Globals:
             'spotlight_interest_nosub_p',
             'gold_revenue_goal',
             'invalid_key_sample_rate',
-            'events_collector_vote_sample_rate',
-            'events_collector_poison_sample_rate',
-            'events_collector_mod_sample_rate',
-            'events_collector_quarantine_sample_rate',
-            'events_collector_modmail_sample_rate',
-            'events_collector_message_sample_rate',
-            'events_collector_report_sample_rate',
-            'events_collector_submit_sample_rate',
-            'events_collector_comment_sample_rate',
-            'events_collector_use_gzip_chance',
-            'https_cert_testing_probability',
         ],
         ConfigValue.tuple: [
             'fastlane_links',
             'listing_chooser_sample_multis',
             'discovery_vaults',
             'proxy_gilding_accounts',
-            'mweb_blacklist_expressions',
             'global_loid_experiments',
             'precomputed_comment_sorts',
             'mailgun_domains',
@@ -566,10 +557,10 @@ class Globals:
         
         # set default time zone if one is not set
         tz = global_conf.get('timezone', 'UTC')
-        self.tz = pytz.timezone(tz)
+        self.tz = named_timezone(tz)
         
         dtz = global_conf.get('display_timezone', tz)
-        self.display_tz = pytz.timezone(dtz)
+        self.display_tz = named_timezone(dtz)
 
         self.startup_timer.intermediate("init")
 
@@ -582,7 +573,7 @@ class Globals:
     def setup(self):
         self.env = ''
         if (
-            # handle direct invocation of "nosetests"
+            # pytest (and the old nosetests)
             "test" in sys.argv[0] or
             # handle "setup.py test" and all permutations thereof.
             "setup.py" in sys.argv[0] and "test" in sys.argv[1:]
@@ -1003,15 +994,16 @@ class Globals:
             i18n_git_path = os.path.join(os.path.dirname(I18N_PATH), ".git")
             self.record_repo_version("i18n", i18n_git_path)
 
+        from r2.lib.log import init_sentry
+        init_sentry(self.config, release=self.versions.get("r2"))
+
         # Initialize the amqp module globals, start the worker, etc.
         r2.lib.amqp.initialize(self)
 
         # the site's events (logins, votes, posts...) are counted for the
-        # traffic pages (r2.lib.activity_counter), and also go to an event
-        # collector service if there is one (events_collector_url)
+        # traffic pages (r2.lib.activity_counter)
         from r2.lib.activity_counter import CountingEventQueue
-        self.events = CountingEventQueue(
-            EventQueue() if self.events_collector_url else None)
+        self.events = CountingEventQueue()
 
         self.startup_timer.intermediate("revisions")
 

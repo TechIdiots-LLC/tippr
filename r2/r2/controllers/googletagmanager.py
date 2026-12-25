@@ -48,6 +48,8 @@ class GoogleTagManagerController(MinimalController):
         MinimalController.pre(self)
 
         c.allow_framing = True
+        # runs whatever tags the container has
+        c.csp_exempt = True
 
     @validate(
         container_id=VGTMContainerId("id")

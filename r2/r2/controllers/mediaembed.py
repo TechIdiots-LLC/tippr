@@ -69,6 +69,8 @@ class MediaembedController(MinimalController):
             content = media_embed.content
 
         c.allow_framing = True
+        # the embed's own HTML, from the site it came from
+        c.csp_exempt = True
 
         return MediaEmbedBody(body = content).render()
 

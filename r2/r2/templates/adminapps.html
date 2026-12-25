@@ -20,7 +20,7 @@
 
 <%def name="action(app_id, what, label, with_reason=False)">
   <form action="/api/admin_app" method="post" class="pretty-form admin-app-action"
-        onsubmit="return post_form(this, 'admin_app');">
+        data-post="admin_app">
     <input type="hidden" name="client_id" value="${app_id}">
     <input type="hidden" name="do" value="${what}">
     %if with_reason:

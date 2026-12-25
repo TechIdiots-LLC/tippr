@@ -13,7 +13,7 @@ r.templating.TemplateSet.prototype = {
     },
 
     _create: function(templateData) {
-        return _.template(templateData, null, this._templateSettings)
+        return r.template(templateData, this._templateSettings)
     },
 
     set: function(templates) {

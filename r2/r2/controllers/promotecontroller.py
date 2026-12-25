@@ -1664,15 +1664,15 @@ class PromoteApiController(ApiController):
         if not constant_time_compare(signature, expected_mac):
             self.abort404()
 
-        template = "<script>parent.__s3_callbacks__[%(callback)s](%(data)s);</script>"
+        # the upload's frame hands it to the page (upload-answer.js), not
+        # an inline script, which a Content Security Policy blocks
+        from r2.lib import js
         image = _key_to_dict(
             s3_helpers.get_key(_uploads_bucket(), key))
-        response = {
-            "callback": scriptsafe_dumps(callback),
-            "data": scriptsafe_dumps(image),
-        }
-
-        return format_html(template, response)
+        return ('<html><head><script type="application/json" '
+                'id="upload-answer">%s</script>%s</head></html>') % (
+                    scriptsafe_dumps({"s3": [callback, image]}),
+                    js.use("upload-frame"))
 
     @validate(
         VSponsor(),

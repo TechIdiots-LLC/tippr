@@ -1,5 +1,76 @@
 !function(r) {
 
+/* The campaign creator's pieces, drawn as plain DOM (they were React 0.11
+   components; they only render from their props, and each draw replaces
+   what was there). createComponent takes the same spec: displayName,
+   mixins, getDefaultProps, getInitialState, componentWillMount, render,
+   with methods bound to the instance and setState applied at once. */
+function h(tag, attrs /*, children... */) {
+  var node = document.createElement(tag);
+  _.each(attrs || {}, function(value, name) {
+    if (name === 'className') {
+      if (value) {
+        node.className = value;
+      }
+    } else if (name === 'onClick') {
+      node.addEventListener('click', value);
+    } else if (value !== null && value !== undefined) {
+      node.setAttribute(name, value);
+    }
+  });
+  appendChildren(node, _.toArray(arguments).slice(2));
+  return node;
+}
+
+function appendChildren(node, children) {
+  _.each(_.flatten(children), function(child) {
+    if (child === null || child === undefined || child === false) {
+      return;
+    }
+    node.appendChild(child.nodeType ? child : document.createTextNode(String(child)));
+  });
+}
+
+function createComponent(spec) {
+  var mixins = spec.mixins || [];
+  return function(props /*, children... */) {
+    var self = {};
+    _.each(mixins.concat([spec]), function(source) {
+      _.each(source, function(value, key) {
+        if (typeof value === 'function') {
+          self[key] = value;
+        }
+      });
+    });
+    _.each(_.functions(self), function(key) {
+      self[key] = self[key].bind(self);
+    });
+    self.constructor = { displayName: spec.displayName };
+    var children = _.toArray(arguments).slice(1);
+    self.props = _.extend({}, spec.getDefaultProps ? spec.getDefaultProps() : {}, props);
+    if (children.length) {
+      self.props.children = children.length === 1 ? children[0] : children;
+    }
+    self.state = spec.getInitialState ? spec.getInitialState.call(self) : null;
+    self.setState = function(partial) {
+      self.state = _.extend({}, self.state, partial);
+    };
+    _.each(mixins.concat([spec]), function(source) {
+      if (source.componentWillMount) {
+        source.componentWillMount.call(self);
+      }
+    });
+    return spec.render.call(self);
+  };
+}
+
+function renderInto(content, container) {
+  while (container.firstChild) {
+    container.removeChild(container.firstChild);
+  }
+  appendChildren(container, [content]);
+}
+
 var UseDefaultClassName = (function() {
   var camelCaseRegex = /([a-z])([A-Z])/g;
   function hyphenate(match, $1, $2) {
@@ -68,7 +139,7 @@ var CampaignFormattedProps = {
 };
 
 
-var CampaignButton = React.createClass({
+var CampaignButton = createComponent({
   displayName: 'CampaignButton',
 
   mixins: [UseDefaultClassName],
@@ -81,28 +152,32 @@ var CampaignButton = React.createClass({
 
   render: function() {
     if (this.props.isNew) {
-      return React.DOM.div({ className: 'button-group' },
-        React.DOM.button(
-          { ref: 'keepOpen', className: 'campaign-button', onClick: this.handleClick },
+      return h('div', { className: 'button-group' },
+        h('button',
+          { className: 'campaign-button', onClick: this.handleKeepOpen },
           r._('create')
         ),
-        React.DOM.button(
-          { className: this.getClassName(), onClick: this.handleClick },
+        h('button',
+          { className: this.getClassName(), onClick: this.handleClose },
           r._('+ close')
         )
       );
     }
-    return React.DOM.button(
-      { className: this.getClassName(), onClick: this.handleClick },
+    return h('button',
+      { className: this.getClassName(), onClick: this.handleClose },
       this.props.isNew ? r._('create') : r._('save')
     );
   },
 
-  handleClick: function(e) {
-    var close = true;
-    if (this.refs.keepOpen) {
-      close = !(e.target === this.refs.keepOpen.getDOMNode());
-    }
+  handleKeepOpen: function() {
+    this.send(false);
+  },
+
+  handleClose: function() {
+    this.send(true);
+  },
+
+  send: function(close) {
     if (typeof this.props.onClick === 'function') {
       this.props.onClick(close);
     }
@@ -110,7 +185,7 @@ var CampaignButton = React.createClass({
 });
 
 
-var InfoText = React.createClass({
+var InfoText = createComponent({
   displayName: 'InfoText',
 
   mixins: [UseDefaultClassName, CampaignFormattedProps],
@@ -119,26 +194,26 @@ var InfoText = React.createClass({
     var text = Array.isArray(this.props.children)
              ? this.props.children.join('\n')
              : this.props.children;
-    return React.DOM.span({ className: this.getClassName() },
+    return h('span', { className: this.getClassName() },
       text.format(this.formattedProps)
     );
   },
 
 });
 
-var CampaignOptionTable = React.createClass({
+var CampaignOptionTable = createComponent({
   displayName: 'CampaignOptionTable',
 
   mixins: [UseDefaultClassName],
 
   render: function() {
-    return React.DOM.table({ className: this.getClassName() },
-      React.DOM.tbody(null, this.props.children)
+    return h('table', { className: this.getClassName() },
+      h('tbody', null, this.props.children)
     );
   }
 })
 
-var CampaignOption = React.createClass({
+var CampaignOption = createComponent({
   displayName: 'CampaignOption',
 
   mixins: [UseDefaultClassName, CampaignFormattedProps],
@@ -165,13 +240,13 @@ var CampaignOption = React.createClass({
     } else {
       customText = this.formattedProps.impressions + ' impressions';
     }
-    return React.DOM.tr({ className: this.getClassName() },
-      React.DOM.td({ className: 'date start-date' }, this.props.start),
-      React.DOM.td({ className: 'date end-date' }, this.props.end),
-      React.DOM.td({ className: 'total-budget' }, '$', this.formattedProps.totalBudgetDollars,
+    return h('tr', { className: this.getClassName() },
+      h('td', { className: 'date start-date' }, this.props.start),
+      h('td', { className: 'date end-date' }, this.props.end),
+      h('td', { className: 'total-budget' }, '$', this.formattedProps.totalBudgetDollars,
         ' total'),
-      React.DOM.td({}, customText),
-      React.DOM.td({ className: 'buttons' },
+      h('td', {}, customText),
+      h('td', { className: 'buttons' },
         CampaignButton({
           className: this.props.primary ? 'primary-button' : '',
           isNew: this.props.isNew,
@@ -198,7 +273,7 @@ var CampaignOption = React.createClass({
       send_campaign(close);
       // hack, needed because post_pseudo_form hides any element in the form
       // with an `error` class, which might be one of our InfoText components
-      // but we want react to manage that
+      // but we want them to stay shown
       $('.campaign-creator .info-text').removeAttr('style');
       // reset the form with the user's original values
       $startdate.val(userStartdate);
@@ -210,19 +285,19 @@ var CampaignOption = React.createClass({
 });
 
 
-var CampaignSet = React.createClass({
+var CampaignSet = createComponent({
   displayName: 'CampaignSet',
 
   mixins: [UseDefaultClassName],
 
   render: function() {
-    return React.DOM.div({ className: this.getClassName() },
+    return h('div', { className: this.getClassName() },
       this.props.children
     );
   },
 });
 
-var CampaignCreator = React.createClass({
+var CampaignCreator = createComponent({
   displayName: 'CampaignCreator',
 
   mixins: [UseDefaultClassName],
@@ -263,18 +338,6 @@ var CampaignCreator = React.createClass({
     });
   },
 
-  componentWillReceiveProps: function(nextProps) {
-    var totalAvailable = this.getAvailable(nextProps);
-    var available = totalAvailable;
-    if (this.props.maxBudgetDollars) {
-      available = Math.min(available, this.getImpressions(this.props.maxBudgetDollars));
-    }
-    this.setState({
-      totalAvailable: totalAvailable,
-      available: available,
-    });
-  },
-
   getAvailable: function(props) {
     if (props.override) {
       return _.reduce(props.inventory, sum, 0);
@@ -285,7 +348,7 @@ var CampaignCreator = React.createClass({
   },
 
   render: function() {
-    return React.DOM.div({
+    return h('div', {
         className: this.getClassName(),
       },
       this.getCampaignSets()
@@ -667,8 +730,11 @@ var exports = r.sponsored = {
         var $collectionLabel = $('.collection-vault-list .collection-label');
         var $frontpageLabel = $('.collection-vault-list .frontpage-label');
 
-        var VaultNameTemplate = _.template('<% _.each(vault_names, function(name) { %>'
-            + ' <li><%= name %></li> <% }); %>');
+        var VaultNameTemplate = function(collection) {
+            return _.map(collection.vault_names, function(name) {
+                return ' <li>' + (name == null ? '' : name) + '</li> ';
+            }).join('');
+        };
         var render_Vault_list = _.bind(function(collection) {
             if (collection === 'none' ||
                     typeof this.collectionsByName[collection] === 'undefined') {
@@ -794,13 +860,16 @@ var exports = r.sponsored = {
             return obj;
         }, {});
 
-        var template = _.template('<label class="form-group">'
-          + '<input type="radio" name="collection" value="<%= name %>"'
-          + '    <% print(name === \'' + defaultValue + '\' ? "checked=\'checked\'" : "") %>/>'
-          + '  <div class="label-group">'
-          + '    <span class="label"><% print(name === \'none\' ? \'Tippr front page\' : name) %></span>'           + '    <small class="description"><%= description %></small>'
-          + '  </div>'
-          + '</label>');
+        var template = function(collection) {
+          return '<label class="form-group">'
+            + '<input type="radio" name="collection" value="' + (collection.name == null ? '' : collection.name) + '"'
+            + '    ' + (collection.name === defaultValue ? "checked='checked'" : "") + '/>'
+            + '  <div class="label-group">'
+            + '    <span class="label">' + (collection.name === 'none' ? 'Tippr front page' : collection.name) + '</span>'
+            + '    <small class="description">' + (collection.description == null ? '' : collection.description) + '</small>'
+            + '  </div>'
+            + '</label>';
+        };
 
         var rendered = _.map(this.collections, template).join('');
         $(_.bind(function() {
@@ -969,7 +1038,7 @@ var exports = r.sponsored = {
             minBudgetDollars = r.sponsored.get_min_budget_dollars(),
             maxBudgetDollars = r.sponsored.get_max_budget_dollars();
 
-        React.renderComponent(
+        renderInto(
           CampaignCreator({
             totalBudgetDollars: totalBudgetDollars,
             dates: dates,
@@ -995,8 +1064,8 @@ var exports = r.sponsored = {
                                                            targeting.inventoryKey);
           var totalImpsAvailable = _.reduce(availableByDate, sum, 0);
 
-          React.renderComponent(
-            React.DOM.div(null,
+          renderInto(
+            h('div', null,
               CampaignSet(null,
                 InfoText(null, r._('house campaigns, man.')),
                 CampaignOptionTable(null,
@@ -1036,7 +1105,7 @@ var exports = r.sponsored = {
             function() {
                 var dates = timing.dates;
                 var availableByDay = this.getAvailableImpsByDay(dates, booked, inventoryKey)
-                React.renderComponent(
+                renderInto(
                   CampaignCreator({
                     totalBudgetDollars: totalBudgetDollars,
                     cpm: cpm,
@@ -1054,7 +1123,7 @@ var exports = r.sponsored = {
                 );
             }.bind(this),
             function () {
-                React.renderComponent(
+                renderInto(
                   CampaignSet(null,
                     InfoText(null,
                       r._('sorry, there was an error retrieving available impressions. ' +
@@ -1237,7 +1306,7 @@ var exports = r.sponsored = {
                                    'androidVersionRange',];
 
             platformTargetsList.forEach(function(platformStr) {
-              targets[platformStr] = eval(platformStr)
+              targets[platformStr] = platformTargets[platformStr];
             });
 
             targets['inventoryKey'] = this.get_inventory_key(vault, collection, geotarget, platform);
@@ -1357,22 +1426,26 @@ var exports = r.sponsored = {
         };
     },
 
-    auction_dashboard_help_template: _.template('<p>there '
-        + '<% auctionCampaigns > 1 ? print("are") : print("is") %> '
-        + '<%= auctionCampaigns %> auction campaign'
-        + '<% auctionCampaigns > 1 && print("s") %> with a total budget of '
-        + '<%= prettyTotalAuctionBudgetDollars %> in '
-        + '<%= auctionVaults.length %> vault'
-        + '<% auctionVaults.length > 1 && print("s") %></p>'),
+    auction_dashboard_help_template: function(c) {
+        return '<p>there '
+            + (c.auctionCampaigns > 1 ? 'are' : 'is') + ' '
+            + c.auctionCampaigns + ' auction campaign'
+            + (c.auctionCampaigns > 1 ? 's' : '') + ' with a total budget of '
+            + c.prettyTotalAuctionBudgetDollars + ' in '
+            + c.auctionVaults.length + ' vault'
+            + (c.auctionVaults.length > 1 ? 's' : '') + '</p>';
+    },
 
-    fixed_cpm_dashboard_help_template: _.template('<p>there '
-        + '<% fixedCPMCampaigns > 1 ? print("are") : print("is") %> '
-        + '<%= fixedCPMCampaigns %> fixed CPM campaign'
-        + '<% fixedCPMCampaigns > 1 && print("s") %> with a total budget of '
-        + '<%= prettyTotalFixedCPMBudgetDollars %> in '
-        + '<%= fixedCPMVaults.length %> vault'
-        + '<% fixedCPMVaults.length > 1 && print("s") %>, amounting to a '
-        + 'total of <%= totalImpressions %> impressions</p>'),
+    fixed_cpm_dashboard_help_template: function(c) {
+        return '<p>there '
+            + (c.fixedCPMCampaigns > 1 ? 'are' : 'is') + ' '
+            + c.fixedCPMCampaigns + ' fixed CPM campaign'
+            + (c.fixedCPMCampaigns > 1 ? 's' : '') + ' with a total budget of '
+            + c.prettyTotalFixedCPMBudgetDollars + ' in '
+            + c.fixedCPMVaults.length + ' vault'
+            + (c.fixedCPMVaults.length > 1 ? 's' : '') + ', amounting to a '
+            + 'total of ' + c.totalImpressions + ' impressions</p>';
+    },
 
     render_campaign_dashboard_header: function() {
         var $form = $("#campaign");
@@ -2478,3 +2551,72 @@ function cancel_edit_campaign() {
       }
     }
 }(r.sponsored);
+
+// a campaign row's buttons (renderablecampaign.html, data-click): the
+// action on the row whose class is the campaign's fullname
+window.campaign_do = function(elem, action, fullname, arg) {
+    var $row = $('.' + fullname);
+    ({
+        free: free_campaign,
+        edit: edit_campaign,
+        del: del_campaign,
+        pause: toggle_pause_campaign,
+        terminate: terminate_campaign,
+    })[action]($row, arg);
+};
+
+// the campaign form's start and end dates (promotelinkbase.html datepicker):
+// what a change does, and the inputs' data-min-src, data-max-src and
+// data-min-offset
+var DATE_CHANGED = {
+    startdate: function(elem) {
+        check_enddate(elem, $("#enddate"));
+        r.sponsored.on_date_change();
+    },
+    enddate: function(elem) {
+        r.sponsored.on_date_change();
+    },
+};
+
+function init_datepicker(name) {
+    var $input = $('#' + name);
+    attach_calendar('#' + name, '#' + ($input.attr('data-min-src') || ''),
+                    '#' + ($input.attr('data-max-src') || ''), DATE_CHANGED[name],
+                    parseInt($input.attr('data-min-offset') || '0', 10));
+}
+
+window.init_startdate = function() { init_datepicker('startdate'); };
+window.init_enddate = function() { init_datepicker('enddate'); };
+
+// each sponsored page's setup, from its <script type="application/json"
+// id="sponsored-page"> (they were inline scripts)
+$(function() {
+    var el = document.getElementById('sponsored-page');
+    if (!el) {
+        return;
+    }
+    var page = JSON.parse(el.textContent);
+    var s = r.sponsored;
+
+    if (page.page == 'campaigns') {
+        s.init();
+        s.set_form_render_fnc(s.fill_campaign_editor);
+        s.setup(page.inventory, page.price_dict, page.is_empty,
+                page.user_is_sponsor, page.force_auction);
+        s.setup_geotargeting(page.regions, page.metros);
+        s.setup_collections(page.collections);
+    } else if (page.page == 'new') {
+        s.initUploads();
+    } else if (page.page == 'inventory') {
+        s.set_form_render_fnc(s.fill_inventory_form);
+        s.setup_geotargeting(page.regions, page.metros);
+        s.setup_collections(page.collections, page.collection_input);
+        init_startdate();
+        init_enddate();
+    } else if (page.page == 'report') {
+        s.set_form_render_fnc(s.fill_reporting_form);
+        init_startdate();
+        init_enddate();
+        s.render();
+    }
+});

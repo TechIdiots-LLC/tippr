@@ -62,3 +62,16 @@ Whoosh
 # reddit's Stripe card form and gold subscriptions; the Stripe provider on
 # /admin/payments calls Stripe's API itself
 stripe
+# r2 uses the standard library's json (0.42.0)
+simplejson
+# reddit's test runner; the tests run with pytest (0.42.0)
+nose
+# the tests use unittest.mock (0.42.0)
+mock
+# nothing imports these (0.42.0)
+regex
+chardet
+# MaxMind's legacy GeoIP library; the GeoIP service reads .mmdb with maxminddb (0.42.0)
+GeoIP
+# Sentry's old client; r2 and the websockets service use sentry-sdk (0.42.0)
+raven

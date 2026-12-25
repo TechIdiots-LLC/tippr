@@ -73,12 +73,12 @@
   %elif cell_type == "note":
     <form action="/post/${thing.type}note" id="${thing.type}note-${thing.rel._fullname}"
           method="post" class="pretty-form medium-text rel-note ${thing.type}-note"
-          onsubmit="return post_form(this, '${thing.type}note');">
+          data-post="${thing.type}note">
       <input type="hidden" name="name" value="${thing.user.name}" />
       <input type="text" maxlength="300" name="note"
-             onchange="$(this).parent().addClass('edited')"
+             data-change="mark_parent_edited"
              value="${getattr(thing.rel, 'note', '')}" />
-      <button onclick="$(this).parent().removeClass('edited')" type="submit">
+      <button data-click="unmark_parent_edited" type="submit">
         ${_("submit")}
       </button>
     </form>

@@ -194,9 +194,9 @@ def mentioned():
             dirnames[:] = [d for d in dirnames
                            if d not in ("__pycache__", "tests")]
             for filename in filenames:
-                if not filename.endswith((".py", ".html", ".js", ".compact",
-                                          ".mobile", ".xml", ".txt",
-                                          ".email", ".iframe")):
+                if not filename.endswith((".py", ".html", ".js", ".xml",
+                                          ".txt", ".email", ".iframe",
+                                          ".htmllite")):
                     continue
                 try:
                     with open(os.path.join(dirpath, filename),

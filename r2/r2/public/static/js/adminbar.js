@@ -121,13 +121,13 @@
 
   var TimingBarGraph = Backbone.View.extend({
     setBounds: function(start, end) {
-      this.options.startBound = start
-      this.options.endBound = end
+      this.startBound = start
+      this.endBound = end
     },
 
     render: function() {
-      var startBound = this.options.startBound || this.collection.startTime
-      var endBound = this.options.endBound || this.collection.endTime
+      var startBound = this.startBound || this.collection.startTime
+      var endBound = this.endBound || this.collection.endTime
       var boundDuration = endBound - startBound
 
       var pos = function(time) {
@@ -135,7 +135,7 @@
         return (frac * 100).toFixed(2)
       }
 
-      if (this.collection.endTime < this.options.startBound) {
+      if (this.collection.endTime < this.startBound) {
         this.$el.append($('<div class="event out-of-bounds">'))
         return
       }
@@ -196,8 +196,10 @@
   }
 
   $(function() {
-    if (!r.timings) { return }
-    timings.reset(r.timings)
+    // the page's (tippr_base._embed_html_timing_data)
+    var el = document.getElementById('admin-timings')
+    if (!el) { return }
+    timings.reset(JSON.parse(el.textContent))
 
     setTimeout(function() {
       browserTimings.fetch()

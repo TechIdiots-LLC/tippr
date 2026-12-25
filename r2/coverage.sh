@@ -39,17 +39,14 @@ while getopts ":vhp:" opt; do
   esac
 done
 
-nosetests \
-    --with-coverage \
-    --cover-html \
-    --cover-html-dir=$COVERDIR \
-    --cover-erase \
-    --cover-package=r2
+coverage erase
+coverage run --source=r2 -m pytest r2/tests
+coverage html --directory="$COVERDIR"
 
 if [ "$PORT" != "" ]; then
     echo "Starting http server on :$PORT (^C to exit)"
     pushd $COVERDIR
-    python -m SimpleHTTPServer $PORT || echo "Done."
+    python3 -m http.server $PORT || echo "Done."
     popd
 fi
 rm -r $COVERDIR

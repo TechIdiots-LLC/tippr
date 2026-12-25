@@ -172,6 +172,7 @@ r.ui.mobileLayout = {
         var $page = $(document.body);
         this.chooserWasCollapsed = $page.hasClass('listing-chooser-collapsed');
         $page.addClass('listing-chooser-collapsed');
+        r.multi && r.multi.ListingChooser && r.multi.ListingChooser.updateExpanded();
         // below the header, which is taller on phones than its desktop 67px
         var place = function() {
             var $header = $('#header');
@@ -190,6 +191,7 @@ r.ui.mobileLayout = {
         $chooser.css('top', '');
         $(document.body).toggleClass('listing-chooser-collapsed',
                                      !!this.chooserWasCollapsed);
+        r.multi && r.multi.ListingChooser && r.multi.ListingChooser.updateExpanded();
     },
 
     isOpen: function() {
@@ -211,12 +213,6 @@ r.ui.mobileLayout = {
         this.$button.focus();
     },
 };
-
-r.ui.inMobileWebBlacklist = function() {
-  return _.any(r.config.mweb_blacklist_expressions, function(regex) {
-    return (new RegExp(regex)).test(window.location.pathname)
-  });
-}
 
 r.ui.isSmallScreen = function() {
  return window.matchMedia
@@ -347,7 +343,8 @@ r.ui.ReadNext = Backbone.View.extend({
         'click .read-next-dismiss': 'dismiss',
     },
 
-    initialize: function() {
+    initialize: function(options) {
+        this.options = options || {};
         this.$readNext = this.$el.find('.read-next');
         this.$links = this.$readNext.find('.read-next-link');
         this.numLinks = this.$links.length;
@@ -667,7 +664,8 @@ r.ui.Bubble = Backbone.View.extend({
     hideDelay: 750,
     animateDuration: 150,
 
-    initialize: function() {
+    initialize: function(options) {
+        this.options = options || {}
         this.$parent = this.options.parent || this.$el.parent()
         if (this.options.trackHover != false) {
             this.$el.hover($.proxy(this, 'queueShow'), $.proxy(this, 'queueHide'))
@@ -1094,7 +1092,7 @@ r.ui.scrollFixed.prototype = {
 }
 
 r.ui.ConfirmButton = Backbone.View.extend({
-    confirmTemplate: _.template('<span class="confirmation"><span class="prompt"><%- are_you_sure %></span><button class="yes"><%- yes %></button> / <button class="no"><%- no %></button></div>'),
+    confirmTemplate: r.template('<span class="confirmation"><span class="prompt"><%- are_you_sure %></span><button class="yes"><%- yes %></button> / <button class="no"><%- no %></button></div>'),
     events: {
         'click': 'click'
     },

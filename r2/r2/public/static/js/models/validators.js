@@ -7,10 +7,12 @@ requires r.errors
   r.models = r.models || {};
 
   r.models.validators = {
-    validate: function(model, validators) {
+    // attrs: the attributes being set, which Backbone validates before it
+    // puts them on the model; defaults to the model's own
+    validate: function(model, validators, attrs) {
+      attrs = attrs || model.attributes;
       for (var i = 0; i < validators.length; i++) {
-        validator = validators[i];
-        error = validator(model);
+        var error = validators[i](model, attrs);
 
         if (error) {
           return error;
@@ -23,8 +25,8 @@ requires r.errors
     minLength = Math.max(0, parseInt(minLength, 10));
     maxLength = Math.max(0, parseInt(maxLength, 10));
 
-    return function validate(model) {
-      var value = model.get(attrName);
+    return function validate(model, attrs) {
+      var value = (attrs || model.attributes)[attrName];
 
       if (typeof value !== 'string') {
         return r.errors.createAPIError(attrName, 'NO_TEXT');

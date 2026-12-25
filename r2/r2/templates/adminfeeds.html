@@ -22,7 +22,7 @@
 
 <%def name="action(feed_id, what, label)">
   <form action="/api/admin_feed" method="post" class="pretty-form admin-feed-action"
-        onsubmit="return post_form(this, 'admin_feed');">
+        data-post="admin_feed">
     <input type="hidden" name="feed_id" value="${feed_id}">
     <input type="hidden" name="do" value="${what}">
     <button class="btn" type="submit">${label}</button>
@@ -36,7 +36,7 @@
 <%def name="delete_form(feed_id)">
   <form action="/api/admin_feed" method="post" class="pretty-form admin-feed-delete"
         data-confirm="${_("Delete this feed? Deleted posts can't be brought back.")}"
-        onsubmit="return confirm(this.getAttribute('data-confirm')) && post_form(this, 'admin_feed');">
+        data-post="admin_feed">
     <input type="hidden" name="feed_id" value="${feed_id}">
     <input type="hidden" name="do" value="delete">
     <strong>${_("Delete this feed, and its posts?")}</strong>
@@ -50,7 +50,7 @@
 
 <%def name="feed_form(what, feed=None, vault='', bot='')">
   <form action="/api/admin_feed" method="post" class="pretty-form admin-feed-form"
-        onsubmit="return post_form(this, 'admin_feed');">
+        data-post="admin_feed">
     <input type="hidden" name="do" value="${what}">
     %if feed:
       <input type="hidden" name="feed_id" value="${feed['id']}">
@@ -181,7 +181,7 @@
     <button class="btn" type="submit" name="go" value="preview">${_("preview")}</button>
     <button class="btn" type="submit" name="go" value="import"
             data-confirm="${_("Delete the feeds that aren't in this list?")}"
-            onclick="return !(this.form.remove && this.form.remove.checked) || confirm(this.getAttribute('data-confirm'));">${_("import")}</button>
+            data-click="confirm_if_removing">${_("import")}</button>
   </form>
   %if bulk.get('error'):
     <p class="error">${bulk['error']}</p>
@@ -209,7 +209,8 @@
         ai_content=_("AI label"), enabled=_("paused or resumed"),
         interval_minutes=_("interval"), bot=_("bot"),
         sort_vaults=_("sorting vaults"), sort_mode=_("sorting mode"),
-        sort_none=_("when no vault fits"), nsfw_check=_("NSFW check"))
+        sort_none=_("when no vault fits"), nsfw_check=_("NSFW check"),
+        ai_note=_("note to the model"))
     %>
     <h3>${_("Imported") if bulk['done'] else _("Preview: nothing has changed yet")}</h3>
     <p>${_("%(add)d to add, %(change)d to change, %(same)d left as they are, %(remove)d to delete, %(problem)d with problems") % dict(
@@ -232,7 +233,7 @@
                 %if r['action'] == 'problem':
                   ${problem_names[r['problem']]}${(' (%s)' % r['column']) if r.get('column') else ''}
                 %elif r['action'] == 'change':
-                  ${", ".join(change_names[name] for name in r['changes'])}
+                  ${", ".join(change_names.get(name, name) for name in r['changes'])}
                 %endif
               </small></td>
             </tr>
@@ -432,10 +433,10 @@
           %endif
           <button type="button" class="btn admin-feed-edit-toggle"
                   aria-expanded="${'true' if f['id'] == thing.edit else 'false'}" aria-controls="admin-feed-edit-${f['id']}"
-                  onclick="var row = document.getElementById('admin-feed-edit-${f['id']}'); row.hidden = !row.hidden; this.setAttribute('aria-expanded', String(!row.hidden));">${_("edit")}</button>
+                  data-click="toggle_controlled">${_("edit")}</button>
           <button type="button" class="btn admin-feed-edit-toggle"
                   aria-expanded="false" aria-controls="admin-feed-delete-${f['id']}"
-                  onclick="var row = document.getElementById('admin-feed-delete-${f['id']}'); row.hidden = !row.hidden; this.setAttribute('aria-expanded', String(!row.hidden));">${_("delete")}</button>
+                  data-click="toggle_controlled">${_("delete")}</button>
           </div>
           %endif
         </td>

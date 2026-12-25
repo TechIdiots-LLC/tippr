@@ -38,7 +38,7 @@
 
 <form id="antispam-settings" action="/api/antispam_settings" method="post"
       class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'antispam_settings');">
+      data-post="antispam_settings">
   <h2>${_("captcha")}</h2>
   <table class="lined-table borderless">
     <tr>
@@ -157,7 +157,7 @@
 <p>${_("CleanTalk checks accounts' email addresses and the address they last logged in from against its lists of senders seen spamming other sites. Flagged accounts are listed below for you to look at; nothing happens to them by itself (shared networks and old reports can match too).")}</p>
 <p>${_("Checked %(checked)d of %(total)d accounts.") % dict(checked=thing.scan_checked, total=thing.scan_total)}</p>
 <form action="/api/cleantalk_scan" method="post" class="pretty-form"
-      onsubmit="return post_form(this, 'cleantalk_scan');">
+      data-post="cleantalk_scan">
   <input type="hidden" name="do" value="run">
   <input type="number" name="limit" value="500" min="1" max="5000" style="width: 6em">
   ${_("accounts not checked yet")}
@@ -165,7 +165,7 @@
   <span class="status"></span>
 </form>
 <form action="/api/cleantalk_scan" method="post" class="pretty-form"
-      onsubmit="return post_form(this, 'cleantalk_scan');">
+      data-post="cleantalk_scan">
   <input type="hidden" name="do" value="reset">
   <button class="btn" type="submit">${_("start over")}</button>
   <small>${_("forgets every result, so the next checks cover everyone again")}</small>
@@ -175,7 +175,7 @@
 <h3>${_("flagged by CleanTalk")}</h3>
 %if thing.flagged:
   <form action="/api/cleantalk_flagged" method="post" class="pretty-form cleantalk-flagged"
-        onsubmit="return post_form(this, 'cleantalk_flagged');">
+        data-post="cleantalk_flagged">
     <table class="lined-table">
       <tr>
         <th></th><th>${_("account")}</th><th>${_("joined")}</th><th>${_("karma")}</th>

@@ -23,10 +23,9 @@
 ## TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 
-<ul id="side-multi-list">
+<ul id="side-multi-list" data-summarize="15">
 %for multi in thing.multis:
   <li><a href="${multi.path}" title="${multi.name}">${multi.name}</a></li>
 %endfor
 </ul>
 
-<script>new r.ui.Summarize($('#side-multi-list'), 15)</script>

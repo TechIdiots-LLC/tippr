@@ -26,7 +26,7 @@
 <%namespace file="utils.html" import="error_field"/>
 
 <form action="/post/givetrophy" method="post" class="pretty-form medium-text"
-      onsubmit="return post_form(this, 'givetrophy');">
+      data-post="givetrophy">
 
   <input type="hidden" name="fullname" value="${thing.award._fullname}" />
 

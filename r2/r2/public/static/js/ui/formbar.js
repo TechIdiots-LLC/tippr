@@ -13,8 +13,8 @@
       'submit .form-bar': 'onSubmit',
     },
 
-    initialize: function() {
-      var templateProps = _.defaults(this.options, this.defaults);
+    initialize: function(options) {
+      var templateProps = _.defaults({}, options, this.defaults);
       this.render(templateProps);
     },
 

@@ -152,8 +152,8 @@ See [ADMIN_FEATURES.md](ADMIN_FEATURES.md).
 ## Content features
 
 - **Search:** OpenSearch through `r2/lib/providers/search/opensearch.py`
-  ([SEARCH.md](SEARCH.md)). The Solr provider is still present. The AWS
-  CloudSearch provider is gone.
+  ([SEARCH.md](SEARCH.md)). The Solr and AWS CloudSearch providers are
+  gone.
 - **AI content labels:** human-made, AI-assisted or AI-generated per post,
   with per-vault policies and a per-user filter ([CONTENT.md](CONTENT.md)).
 - **Starter vaults** and front page defaults

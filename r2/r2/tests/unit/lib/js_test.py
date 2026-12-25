@@ -82,3 +82,26 @@ class TestModuleGetFlattenedSources(unittest.TestCase):
         filter_module = TestModule("filter_module", *filtered_files)
         test_module = TestModule("test_module", filter_module=filter_module, *all_files)
         self.assertEqual(test_module.build(), concat_sources(test_files))
+
+
+class TestPluralForms(unittest.TestCase):
+    """Each language's plural rule is written out as a function, so the
+    browser never evals it (a Content Security Policy blocks that)."""
+
+    def source(self, expr):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        with patch.object(js, "get_catalog",
+                          lambda lang: SimpleNamespace(plural_expr=expr)):
+            return js.PluralForms().get_localized_source("xx")
+
+    def test_a_function(self):
+        expr = "(n%10==1 && n%100!=11 ? 0 : n != 0 ? 1 : 2)"
+        self.assertEqual(
+            self.source(expr),
+            'r.i18n.setPluralForms("%s", function(n) { return %s; })'
+            % (expr, expr))
+
+    def test_only_n(self):
+        with self.assertRaises(ValueError):
+            self.source("(alert(1))")

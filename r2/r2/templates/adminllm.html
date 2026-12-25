@@ -22,9 +22,9 @@
   <form action="/api/llm_server" method="post" class="pretty-form admin-llm-action"
         %if confirm:
           data-confirm="${confirm}"
-          onsubmit="return confirm(this.getAttribute('data-confirm')) && post_form(this, 'llm_server');"
+          data-post="llm_server"
         %else:
-          onsubmit="return post_form(this, 'llm_server');"
+          data-post="llm_server"
         %endif
         >
     <input type="hidden" name="server_id" value="${server_id}">
@@ -36,7 +36,7 @@
 
 <%def name="server_form(what, server=None)">
   <form action="/api/llm_server" method="post" class="pretty-form admin-llm-server-form"
-        onsubmit="return post_form(this, 'llm_server');">
+        data-post="llm_server">
     <input type="hidden" name="do" value="${what}">
     %if server:
       <input type="hidden" name="server_id" value="${server['id']}">
@@ -129,7 +129,7 @@
             ${server_action(s['id'], 'test', _("test"))}
             <button type="button" class="btn"
                     aria-expanded="false" aria-controls="admin-llm-edit-${s['id']}"
-                    onclick="var row = document.getElementById('admin-llm-edit-${s['id']}'); row.hidden = !row.hidden; this.setAttribute('aria-expanded', String(!row.hidden));">${_("edit")}</button>
+                    data-click="toggle_controlled">${_("edit")}</button>
             %if s['key_set']:
               ${server_action(s['id'], 'forget_key', _("forget the key"))}
             %endif
@@ -156,7 +156,7 @@
         <td><strong>${_(label)}</strong></td>
         <td>
           <form action="/api/llm_task" method="post" class="pretty-form"
-                onsubmit="return post_form(this, 'llm_task');">
+                data-post="llm_task">
             <input type="hidden" name="task" value="${name}">
             <select name="server_id">
               <option value="">${_("off")}</option>

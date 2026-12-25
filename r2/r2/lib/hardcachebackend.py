@@ -24,10 +24,9 @@
 ###############################################################################
 
 import random
-from datetime import datetime
+from datetime import datetime, timezone
 from datetime import timedelta as timedelta
 
-import pytz
 try:
     import sqlalchemy as sa
 except Exception:
@@ -78,7 +77,7 @@ from r2.lib.db.tdb_lite import tdb_lite
 
 COUNT_CATEGORY = 'hc_count'
 ELAPSED_CATEGORY = 'hc_elapsed'
-TZ = pytz.timezone("MST")
+TZ = timezone(timedelta(hours=-7), "MST")
 
 
 def _get_engine(table):

@@ -74,6 +74,8 @@ def make_map(config):
     mc('/ads.txt', controller='robots', action='ads')
     # another tippr server copying this one's backups (r2.lib.backups)
     mc('/backup_transfer/:action', controller='backuptransfer')
+    # r2.lib.csp: browsers' Content Security Policy reports
+    mc('/csp-report', controller='cspreport', action='report')
     mc('/backup_transfer/:action/:name', controller='backuptransfer')
     mc('/crossdomain', controller='robots', action='crossdomain')
 
@@ -89,17 +91,9 @@ def make_map(config):
     # a click on a sponsored post (r2.lib.ad_traffic)
     mc('/click', controller='redirect', action='click')
 
-    # redirect old urls to the new
-    ABOUT_BASE = "https://about.tippr.net/"
-    mc('/about', controller='redirect', action='redirect', dest=ABOUT_BASE, 
+    # what the site is (outside a vault)
+    mc('/about', controller='redirect', action='redirect', dest='/help/faq',
        conditions={'function':not_in_vault})
-    mc('/about/values', controller='redirect', action='redirect', dest=ABOUT_BASE)
-    mc('/about/team', controller='redirect', action='redirect',
-       dest=ABOUT_BASE)
-    mc('/about/alien', controller='redirect', action='redirect',
-       dest=ABOUT_BASE + "press")
-    mc('/jobs', controller='redirect', action='redirect',
-       dest=ABOUT_BASE + "careers")
 
     mc('/over18', controller='post', action='over18')
     mc('/quarantine', controller='post', action='quarantine')
@@ -144,7 +138,7 @@ def make_map(config):
     mc('/awards/received', controller='front', action='received_award')
 
     mc('/i18n', controller='redirect', action='redirect',
-       dest='https://www.tippr.net/v/i18n')
+       dest='/help/translate')
     mc('/feedback', controller='redirect', action='redirect',
        dest='/contact')
     mc('/contact', controller='frontunstyled', action='contact_us')
@@ -291,7 +285,6 @@ def make_map(config):
        action='unsubscribe_emails')
     mc('/stylesheet', controller='front', action='stylesheet')
 
-    mc('/share/close', controller='front', action='share_close')
 
     # sponsor endpoints
     mc('/sponsor/report', controller='sponsor', action='report')
@@ -411,14 +404,10 @@ def make_map(config):
     mc('/help/*page', controller='wiki', action='wiki_redirect')
     mc('/w/*page', controller='wiki', action='wiki_redirect')
 
-    mc('/goto', controller='toolbar', action='goto')
-    mc('/tb/:link_id', controller='front', action='link_id_redirect')
-    mc('/toolbar/*frame', controller='toolbar', action='redirect')
-
     mc('/c/:comment_id', controller='front', action='comment_by_id')
 
-    mc('/s/*urloid', controller='toolbar', action='s')
-    # additional toolbar-related rules just above the catchall
+    # the post for a URL, or the submit form for it (and /<url> below)
+    mc('/s/*urloid', controller='urllookup', action='s')
 
     mc('/resetpassword/:key', controller='forms',
        action='resetpassword')
@@ -541,7 +530,6 @@ def make_map(config):
     mc('/dev/api/:mode', controller='apidocs', action='docs',
        requirements=dict(mode="oauth"))
 
-    mc("/button_info", controller="api", action="url_info", limit=1)
 
     mc('/captcha/:iden', controller='captcha', action='captchaimg')
 
@@ -551,10 +539,6 @@ def make_map(config):
     mc('/code', controller='redirect', action='redirect',
        dest='https://github.com/TechIdiots-LLC/tippr')
 
-    mc('/socialite', controller='redirect', action='redirect',
-       dest='https://addons.mozilla.org/firefox/addon/socialite/')
-
-    mc("/try", controller="forms", action="try_compact")
 
     mc("/web/timings", controller="weblog", action="timings")
 
@@ -575,7 +559,7 @@ def make_map(config):
     # tippr.net/http://... and tippr.net/34fr
     mc('/:link_id', controller='front', action='link_id_redirect',
        requirements=dict(link_id='[0-9a-z]{1,6}'))
-    mc('/:urloid', controller='toolbar', action='s',
+    mc('/:urloid', controller='urllookup', action='s',
        requirements=dict(urloid=r'(\w+\.\w{2,}|https?).*'))
 
     mc("/*url", controller='front', action='catchall')

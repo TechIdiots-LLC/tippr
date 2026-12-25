@@ -34,7 +34,6 @@ from hashlib import md5
 from urllib.parse import quote, unquote, urlparse
 
 import babel.core
-import simplejson
 from pylons import app_globals as g
 from pylons import request, response
 from pylons import tmpl_context as c
@@ -74,7 +73,7 @@ from r2.lib.loid import LoId
 from r2.lib.require import RequirementException, require, require_split
 from r2.lib.strings import strings
 from r2.lib.template_helpers import JSPreload
-from r2.lib.tracking import decrypt, get_pageview_pixel_url
+from r2.lib.tracking import decrypt
 from r2.lib.translation import set_lang
 from r2.lib.utils import (
     SimpleSillyStub,
@@ -441,7 +440,6 @@ def set_multivault():
 
 
 def set_content_type():
-    c.allowed_callback = None
     e = request.environ
     c.render_style = e['render_style']
     response.content_type = e['content_type']
@@ -472,37 +470,21 @@ def set_content_type():
             if user and not g.read_only_mode:
                 c.user = user
                 c.user_is_loggedin = True
-        if ext in ("mobile", "m") and not request.GET.get("keep_extension"):
-            # the old mobile interface (m., .mobile): the normal site works
-            # on phones, so send people there (keep_extension=1 still shows
-            # the old one)
+        if ext in ("mobile", "compact", "i"):
+            # reddit's old phone site: the normal site works on phones
             if request.method.upper() in ("GET", "HEAD"):
                 path, _sep, query = request.environ.get(
                     "FULLPATH", request.path).partition("?")
-                path = re.sub(r"\.(mobile|m)$", "", path) or "/"
+                path = re.sub(r"\.(mobile|compact|i)$", "", path) or "/"
                 location = (g.https_endpoint or g.origin) + path
                 if query:
                     location += "?" + query
                 abort(302, location=location)
-        if ext in ("mobile", "m", "compact"):
-            if request.GET.get("keep_extension"):
-                c.cookies['tippr_mobility'] = Cookie(ext, expires=NEVER)
 
     # allow content and api calls to set an loid
-    if is_api() or c.render_style in ("html", "mobile", "compact"):
+    if is_api() or c.render_style == "html":
         c.loid = LoId.load(request, c)
 
-    # allow JSONP requests to generate callbacks, but do not allow
-    # the user to be logged in for these
-    callback = request.GET.get("jsonp")
-    if is_api() and request.method.upper() == "GET" and callback:
-        if not valid_jsonp_callback(callback):
-            abort(BadRequestError(errors.BAD_JSONP_CALLBACK))
-        c.allowed_callback = callback
-        c.user = UnloggedUser(get_browser_langs())
-        c.user_is_loggedin = False
-        c.forced_loggedout = True
-        response.content_type = "application/javascript"
 
 def get_browser_langs():
     browser_langs = []
@@ -537,7 +519,8 @@ def set_iface_lang():
     try:
         set_lang(lang, fallback_lang=g.lang)
     except LanguageError:
-        lang = g.lang
+        # a language the site doesn't have (any more): its default
+        lang = c.lang = g.lang
         set_lang(lang, graceful_fail=True)
 
     try:
@@ -746,7 +729,7 @@ def enforce_https():
             redirect_url = make_url_https(request.fullurl)
 
     # These are all safe to redirect to HTTPS
-    if c.render_style in {"html", "compact", "mobile"} and not is_api_request:
+    if c.render_style == "html" and not is_api_request:
         want_redirect = (feature.is_enabled("force_https") or
                          feature.is_enabled("https_redirect"))
         if not c.secure and want_redirect:
@@ -973,6 +956,9 @@ class MinimalController(BaseController):
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-XSS-Protection'] = '1; mode=block'
 
+        from r2.lib import csp
+        csp.add_header(response)
+
     def post(self):
         if not c.request_ready:
             # pre() stopped before the request was set up: only the headers
@@ -1176,7 +1162,7 @@ class MinimalController(BaseController):
     def api_wrapper(self, kw):
         if request.environ.get("WANT_RAW_JSON"):
             return scriptsafe_dumps(kw)
-        return filters.websafe_json(simplejson.dumps(kw))
+        return filters.websafe_json(filters.json_dumps(kw))
 
     def should_update_last_visit(self):
         if g.disallow_db_writes:
@@ -1584,10 +1570,6 @@ class TipprController(OAuth2ResourceController):
                 g.stats.simple_event('cors.api_request')
                 g.stats.count_string('origins', request_origin)
 
-        if g.tracker_url and request.method.upper() == "GET" and is_api():
-            tracking_url = make_url_https(get_pageview_pixel_url())
-            response.headers["X-tippr-Tracking"] = tracking_url
-
         # the traffic pages' numbers (r2.lib.traffic_counter)
         from r2.lib import traffic_counter
         traffic_counter.record_request(request, response, c)
@@ -1605,13 +1587,12 @@ class TipprController(OAuth2ResourceController):
         } for timing in timings]
 
         content = flatten_response(response.content)
-        # inject stats script tag at the end of the <body>
+        # the timings at the end of the <body>, as data the admin bar reads
+        # (adminbar.js), not an inline script
         body_parts = list(content.rpartition("</body>"))
         if body_parts[1]:
-            script = ('<script type="text/javascript">'
-                      'window.r = window.r || {};'
-                      'r.timings = %s'
-                      '</script>') % simplejson.dumps(timings)
+            script = ('<script type="application/json" id="admin-timings">'
+                      '%s</script>') % scriptsafe_dumps(timings)
             body_parts.insert(1, script)
             response.content = "".join(body_parts)
 

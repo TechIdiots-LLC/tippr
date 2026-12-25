@@ -4,7 +4,7 @@
 @color-link-visited: @tp-title-visited;
 
 @color-unsubscribe: darken(@color-warning-red, 10%);
-@color-subscribe: darken(@color-green, 10%);
+@color-subscribe: #3f7f1c;
 @color-subscribe-button-focus: @color-white;
 @color-group-header-border: @color-pale-grey;
 
@@ -131,7 +131,7 @@
     border-radius: 2px;
     box-sizing: border-box;
     max-width: @max-width;
-    min-width: @max-width / 2;
+    min-width: (@max-width / 2);
     padding: @margin-x-small * 1px;
     padding-left: @margin-small * 1px;
     padding-right: @margin-x-large * 1px;
@@ -450,6 +450,6 @@ li.searchfacet {
 }
 
 .facet.count {
-  color: #888888;
+  color: @tp-text-grey;
   font-weight: bold;
 }

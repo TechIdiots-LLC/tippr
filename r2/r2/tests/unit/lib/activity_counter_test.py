@@ -80,10 +80,8 @@ class TestCountEvent(TipprTestCase):
     def test_other_events_are_ignored(self):
         self.assertEqual(self.event("bucketing_event", 1, "x", "a", None, None), [])
 
-    def test_queue_counts_and_forwards(self):
-        forward = MagicMock()
-        queue = ac.CountingEventQueue(forward)
+    def test_queue_counts(self):
+        queue = ac.CountingEventQueue()
         with patch("r2.lib.activity_counter.count_event") as counted:
             queue.submit_event("a link", request=None)
         counted.assert_called_once_with("submit_event", ("a link",), {"request": None})
-        forward.submit_event.assert_called_once_with("a link", request=None)

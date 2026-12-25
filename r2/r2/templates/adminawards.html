@@ -27,8 +27,7 @@
 
 <%def name="awardbuttons(codename)">
   <ul class="flat-list buttons">
-    <li><a href="#"
-        onclick="$(this).parents('td').find('form').toggle(); return false;">
+    <li><a href="#" data-click="toggle_cell_form">
         edit</a></li>
     <li><a href="/admin/awards/${codename}/give">give</a></li>
     <li><a href="/admin/awards/${codename}/winners">winners</a></li>
@@ -47,7 +46,7 @@
                       api_ok=False)">
  <form action="/post/editaward" method="post" class="pretty-form medium-text"
        style="display:none"
-       onsubmit="return post_form(this, 'editaward');" id="awardedit-${fullname}">
+       data-post="editaward" id="awardedit-${fullname}">
   <input type="hidden" name="fullname" value="${fullname}" />
 
   <table class="lined-table borderless">
@@ -130,6 +129,6 @@
  </tbody>
 </table>
 
-<button onclick="$('#awardedit-NEW').show()">new award</button>
+<button data-click="show_selector" data-click-args="[&quot;#awardedit-NEW&quot;]">new award</button>
 
 ${awardedit("NEW")}

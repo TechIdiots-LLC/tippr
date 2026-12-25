@@ -532,8 +532,7 @@ def take_offline(timeout=300):
     for unit in WEB_UNITS:
         systemctl("stop", unit)
     # Wait until the queues are empty, or stop shrinking: some queues have
-    # no reader (event_collector without an events pipeline, consumers set
-    # to 0) and never empty. Batch consumers poll rather than subscribe, so
+    # no reader (consumers set to 0) and never empty. Batch consumers poll rather than subscribe, so
     # RabbitMQ's consumer counts can't tell the two apart.
     deadline = time.time() + timeout
     last, unchanged_since = None, time.time()

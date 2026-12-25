@@ -27,11 +27,12 @@
     import json
     from datetime import datetime
 
-    from r2.lib import tracking
     from r2.lib.filters import spaceCompress, unsafe, safemarkdown, jssafe, scriptsafe_dumps
     from r2.lib.template_helpers import (
         add_vault,
         html_datetime,
+        js_change,
+        js_click,
         js_config,
         make_url_protocol_relative,
         simplified_timesince,
@@ -77,8 +78,20 @@ data-${name}="${value}"
 %endfor
 </%def>
 
-<%def name="submit_form(onsubmit='', action='', _class='', method='post', _id='', **params)">
-<form class="${_class or ''}" onsubmit="${onsubmit or ''}" 
+## post: the API action the form is sent to by post_form (data-post);
+## post_block: one at a time (data-post-block)
+## data_attrs: data-* attributes for the form
+<%def name="submit_form(action='', _class='', method='post', _id='', post='', post_block=False, data_attrs=None, **params)">
+<form class="${_class or ''}"
+      %if post:
+        data-post="${post}"
+      %endif
+      %if post_block:
+        data-post-block
+      %endif
+      %if data_attrs:
+        ${data(**data_attrs)}
+      %endif
       action="${action or ''}" ${_id and "id='" + _id + "'" or ""} method="${method}"
       >
   %if c.user_is_loggedin:
@@ -166,8 +179,7 @@ ${first_defined(kw[1:])}
     href = add_vault(redir_path, vault_path=_vault_path)
     if target:
         kw['target'] = target
-    onclick = "$(this).parent().submit(); return false;"
-    link = _a_buffered(link_text, href=href, onclick=onclick, **kw)
+    link = _a_buffered(link_text, href=href, data={"click": "submit_parent"}, **kw)
   %>
   <form method="POST" action="${action}">
     %for k, v in params.items():
@@ -232,10 +244,12 @@ ${unsafe(txt)}
   </input>
 </%def>
 
+## a form whose file goes to a frame; the answer comes back through
+## upload-frame.js (completedUploadImage in vault-settings.js shows errors)
 <%def name="ajax_upload(target, form_id)">
   <form method="post" enctype="multipart/form-data" target="${form_id}-iframe"
         id="${form_id}" class="ajax-upload-form pretty-form" action="${target}"
-        onsubmit="return post_multipart_form(this, '${target}')">
+        data-post-multipart>
     <input type="hidden" name="id" value="#${form_id}" />
     <input type="hidden" name="uh" value="${c.modhash}" />
     <input type="file" name="file" />
@@ -247,45 +261,11 @@ ${unsafe(txt)}
       ${caller.body()}
     %endif
     <span class="status"></span>
-    <script type="text/javascript">
-      function completedUploadImage (status, img_src, name, errors, form_id) {
-        /* should only be called when the uploaded file is too large */
-        form_id = $.with_default(form_id, "${form_id}");
-        if (status == "failed") {
-          $("#${form_id}").find(".status").html("");
-          for (var i in errors) {
-            $("#${form_id}").find(".error." + errors[i][0])
-                .show().text(errors[i][1]);
-          }
-        }
-      }
-    </script>
     <iframe src="about:blank" name="${form_id}-iframe" id="${form_id}-iframe">
     </iframe>
   </form>
 </%def>
 
-
-<%def name="image_upload_inline(form_id='file', field_id='inline-file')">
-  <div id="${field_id}">
-    <input type="file" name="${form_id}" id="${form_id}">
-    ${error_field("IMAGE_ERROR", "span")}
-    <script>
-      function completedUploadImage (status, img_src, name, errors, form_id) {
-        if (status == 'failed') {
-          var $form = $('#${field_id}');
-          $form.find('.status').html('');
-          for (var i in errors) {
-            $form.find('.error.' + errors[i][0])
-                .show().text(errors[i][1]);
-          }
-          var top = $form.position().top;
-          $(window).scrollTop(top);
-        }
-      }
-    </script>
-  </div>
-</%def>
 
 <%def name="s3_image_upload(id, width, height, src=None, data=None)">
   <form
@@ -320,15 +300,14 @@ ${unsafe(txt)}
   %endif
 </%def>
 
-<%def name="image_upload(post_target, current_image = None, onsubmit = '', 
-                         onchange = '', label = '', form_id = 'image-upload',
+## change: a tippr.js function to run when a file is chosen (js_change);
+## the upload's answer comes back through vault-settings.js
+<%def name="image_upload(post_target, current_image = None,
+                         change = None, label = '', form_id = 'image-upload',
                          ask_type = False, hidden_data=None)">
   <form id="${form_id}" enctype="multipart/form-data"
         class="image-upload"
         target="upload-iframe"
-        %if onsubmit:
-           onsubmit="${onsubmit}"
-        %endif
         action="${post_target}" method="post">
       %if label:
          <label for="file">${label}</label>
@@ -351,49 +330,15 @@ ${unsafe(txt)}
             <label><input type="radio" name="img_type" checked value="png" />PNG</label>
             <br/>
           %endif
-          <input type="file" name="file" id="file" 
-                 onchange="$(this).next().prop('disabled', false); ${onchange}"/>
+          <input type="file" name="file" id="file"
+                 ${js_change(change) if change else ""}/>
           <button id="submit-img" class="submit-img primary-button"
-                  type="submit" name="upload" 
-                  onclick="$(this).parent().addClass('uploading').find('.img-status').show().text('${jssafe(_('uploading'))}'); return true;"
-                  disabled>
+                  type="submit" name="upload" disabled>
             ${_('upload')}
           </button>
 
           <span style="display: none;" class="error img-status"></span>
           ${error_field("IMAGE_ERROR", "span")}
-          <script type="text/javascript">
-       function on_image_success(img) {}
-       function create_new_image(name) {}
-
-       function completedUploadImage(status, img_src, name, errors, form_id) {
-           var form = form_id ? $("#" + form_id) : $('form.image-upload.uploading');
-           form.removeClass('uploading');
-
-           if (status) 
-               form.find(".img-status").show().html(status);
-           else
-               form.find(".img-status").hide().html("");
-           $.map(errors, function(e) {
-                   if(e[1]) 
-                       form.find("." + e[0]).html(e[1]).show();
-                   else
-                       form.find("." + e[0]).html('').hide();
-               });
-           if(img_src) {
-              form.get(0).reset();
-              var img = (name) ? $("#img-preview-" + name) :
-                  form.find("img.img-preview:first");
-              if(!$.defined(img) || img.length == 0) 
-                  img = create_new_image(name);
-              if(img)
-                  img.attr("src", "").attr("src", img_src);
-              img.show().parent().show();
-              form.find(".delete-img").show();
-              on_image_success(img);
-          }
-       }
-          </script>
           
           <iframe src="about:blank" width="600" height="200" 
                   style="display: none;"
@@ -414,42 +359,12 @@ ${unsafe(txt)}
        ${caller.body()}
      %endif
   </form>
-  <script type="text/javascript">
-    $(function() {
-      var max_width = 0;
-      $(".preftable th *").each(function() {
-        max_width = Math.max(max_width, $(this).width());
-      }).each(function() {
-        $(this).width(max_width);
-      });
-    });
-       
-  </script>
 </%def>
 
 
+## the page's config, read by tippr-init (setup-config.js), so it comes first
 <%def name="js_setup(extra_config=None)">
-  <script type="text/javascript" id="config">
-    r.setup(${scriptsafe_dumps(js_config(extra_config))})
-  </script>
-</%def>
-
-<%def name="googletagmanager()">
-  %if g.googletagmanager and thing.site_tracking and thing.dnt_enabled:
-    <script>
-      if (!window.DO_NOT_TRACK) {
-        var frame = document.createElement('iframe');
-
-        frame.style.display = 'none';
-        frame.referrer = 'no-referrer';
-        frame.id = 'gtm-jail';
-        frame.name = JSON.stringify({ vault: r.config.post_site });
-        frame.src = '//' + ${scriptsafe_dumps(g.media_domain)} + '/gtm/jail';
-
-        document.body.appendChild(frame);
-      }
-    </script>
-  %endif
+  <script type="application/json" id="config">${scriptsafe_dumps(js_config(extra_config))}</script>
 </%def>
 
 ## Google Analytics 4, when /admin/site has a measurement ID (G-…). Not
@@ -465,155 +380,34 @@ ${unsafe(txt)}
 ## come from a shared cache. With "ask where it's required", the script asks
 ## POST /api/analytics_consent_region whether this visitor's country needs
 ## asking (r2.lib.site_info.CONSENT_COUNTRIES).
+##
+## Google Tag Manager (the ini's googletagmanager container, with the
+## do_not_track feature on) goes by the same answer: its container loads,
+## in a frame on the media domain (/gtm/jail), only once it's allowed.
 <%def name="googleanalytics(uitype, is_gold_page=False)">
   <%
-    from r2.lib import site_info
+    from r2.lib import js, site_info
     ga_id = getattr(g, "google_analytics_id", None)
+    gtm = bool(g.googletagmanager and getattr(thing, "dnt_enabled", False))
     member_choice = (c.user.pref_analytics_consent or None) if c.user_is_loggedin else None
   %>
-  %if ga_id and thing.site_tracking:
-  <script type="text/javascript">
-    (function() {
-      var nav = window.navigator || {};
-      if (nav.doNotTrack == '1' || window.doNotTrack == '1' ||
-          nav.globalPrivacyControl === true) {
-        return;
-      }
-      var id = ${scriptsafe_dumps(ga_id)};
-      var mode = ${scriptsafe_dumps(site_info.analytics_consent_mode())};
-      var member = ${scriptsafe_dumps(bool(c.user_is_loggedin))};
-      var saved = ${scriptsafe_dumps(member_choice)};
-      var COOKIE = 'tippr_analytics_consent';
-
-      function fromCookie() {
-        var m = document.cookie.match(/(?:^|; )tippr_analytics_consent=(granted|denied)/);
-        return m ? m[1] : null;
-      }
-
-      function remember(choice) {
-        document.cookie = COOKIE + '=' + choice + '; path=/; max-age=31536000; SameSite=Lax' +
-            (location.protocol == 'https:' ? '; Secure' : '');
-      }
-
-      function keepWithAccount(choice) {
-        if (!member) {
-          return;
-        }
-        var xhr = new XMLHttpRequest();
-        xhr.open('POST', '/api/analytics_consent.json');
-        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-        xhr.send('consent=' + choice + '&uh=' + encodeURIComponent(${scriptsafe_dumps(c.modhash or "")}));
-      }
-
-      function load() {
-        var s = document.createElement('script');
-        s.async = true;
-        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
-        document.head.appendChild(s);
-        window.dataLayer = window.dataLayer || [];
-        window.gtag = function() { window.dataLayer.push(arguments); };
-        window.gtag('js', new Date());
-        window.gtag('config', id, {
-          anonymize_ip: true,
-          user_type: member ? 'member' : 'guest',
-          ui_type: ${scriptsafe_dumps(uitype)}
-        });
-      }
-
-      function decide(choice) {
-        remember(choice);
-        keepWithAccount(choice);
-        var banner = document.getElementById('analytics-consent');
-        if (banner) {
-          banner.parentNode.removeChild(banner);
-        }
-        if (choice == 'granted') {
-          load();
-        }
-      }
-
-      function showBanner() {
-        var banner = document.createElement('div');
-        banner.id = 'analytics-consent';
-        banner.className = 'analytics-consent';
-        banner.setAttribute('role', 'dialog');
-        banner.setAttribute('aria-label', ${scriptsafe_dumps(_("analytics consent"))});
-        var text = document.createElement('p');
-        text.textContent = ${scriptsafe_dumps(_("We'd like to use optional analytics cookies to see how the site is used. Is that all right?"))} + ' ';
-        var more = document.createElement('a');
-        more.href = '/help/privacypolicy';
-        more.textContent = ${scriptsafe_dumps(_("privacy policy"))};
-        text.appendChild(more);
-        banner.appendChild(text);
-        [['granted', ${scriptsafe_dumps(_("allow"))}],
-         ['denied', ${scriptsafe_dumps(_("don't allow"))}]].forEach(function(b) {
-          var button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'btn';
-          button.textContent = b[1];
-          button.onclick = function() { decide(b[0]); };
-          banner.appendChild(button);
-        });
-        document.body.appendChild(banner);
-      }
-
-      var choice = saved || fromCookie();
-      /* (the page is sent with its whitespace collapsed: no // comments) */
-      if (saved && saved != fromCookie()) {
-        remember(saved);           /* this browser follows the account */
-      } else if (member && !saved && choice) {
-        keepWithAccount(choice);   /* the account learns this browser's answer */
-      }
-      function ask() {
-        if (document.body) {
-          showBanner();
-        } else {
-          document.addEventListener('DOMContentLoaded', showBanner);
-        }
-      }
-
-      /* "region": whether this visitor's country needs asking, from
-         /api/analytics_consent_region (the page itself may be cached for
-         everyone), kept a day; when it can't be told, ask */
-      function whereAsked(then) {
-        var REGION = 'tippr_consent_region';
-        var m = document.cookie.match(/(?:^|; )tippr_consent_region=(ask|no)/);
-        if (m) {
-          return then(m[1] == 'ask');
-        }
-        var xhr = new XMLHttpRequest();
-        xhr.open('POST', '/api/analytics_consent_region.json');
-        xhr.onload = function() {
-          var asked = true;
-          try {
-            asked = JSON.parse(xhr.responseText).ask !== false;
-          } catch (e) {}
-          document.cookie = REGION + '=' + (asked ? 'ask' : 'no') +
-              '; path=/; max-age=86400; SameSite=Lax' +
-              (location.protocol == 'https:' ? '; Secure' : '');
-          then(asked);
-        };
-        xhr.onerror = function() { then(true); };
-        xhr.send('');
-      }
-
-      if (mode == 'off' || choice == 'granted') {
-        load();
-      } else if (choice != 'denied') {
-        if (mode == 'region') {
-          whereAsked(function(asked) {
-            if (asked) {
-              ask();
-            } else {
-              load();
-            }
-          });
-        } else {
-          ask();
-        }
-      }
-    })();
-  </script>
+  %if (ga_id or gtm) and thing.site_tracking:
+  ## the settings privacy-choice.js decides with, then the script
+  <script type="application/json" id="privacy-choice-config">${scriptsafe_dumps(dict(
+      id=ga_id or None,
+      gtmJail=("//%s/gtm/jail" % g.media_domain) if gtm else None,
+      mode=site_info.analytics_consent_mode(),
+      member=bool(c.user_is_loggedin),
+      saved=member_choice,
+      modhash=c.modhash or "",
+      uitype=uitype,
+      text=dict(label=_("analytics consent"),
+                ask=_("We'd like to use optional analytics cookies to see how the site is used. Is that all right?"),
+                privacy=_("privacy policy"),
+                allow=_("allow"),
+                deny=_("don't allow")),
+  ))}</script>
+  ${unsafe(js.use('privacy-choice'))}
   %endif
 </%def>
 
@@ -629,7 +423,7 @@ ${unsafe(txt)}
       <input type="hidden" name="dest" value="${dest}"/>
     %endif
     
-    <a href="javascript:void(0)" onclick="$(this).parent().submit()"
+    <a href="javascript:void(0)" data-click="submit_parent"
        %if a_class:
          class="${a_class}" 
        %endif
@@ -741,14 +535,14 @@ ${unsafe(txt)}
   %endif
 </%def>
 
-<%def name="pretty_button(label, func=None, func_vars='', extra_class='', event_action=None)">
+## func: the tippr.js function the button runs (js_click), with func_vars
+## (one argument, or a tuple of them) after the button
+<%def name="pretty_button(label, func=None, func_vars=(), extra_class='', event_action=None)">
   <a class="pretty-button access-required ${extra_class}" href="#"
      %if func is None:
-       onclick="alert('please don\'t do that again');return false;"
-     %elif func_vars:
-       onclick="return ${func}($(this), ${func_vars})"
+       ${js_click("alert_text", _("please don't do that again"))}
      %else:
-       onclick="return ${func}($(this))"
+       ${js_click(func, *(func_vars if isinstance(func_vars, tuple) else (func_vars,)))}
      %endif
      %if event_action:
        data-event-action="${event_action}"

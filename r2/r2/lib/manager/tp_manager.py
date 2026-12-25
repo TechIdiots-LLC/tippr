@@ -26,6 +26,7 @@
 
 import hashlib
 import inspect
+import re
 
 from mako.exceptions import TemplateLookupException
 from mako.template import Template as mTemplate
@@ -33,6 +34,35 @@ from pylons import app_globals as g
 
 NULL_TEMPLATE = mTemplate("")
 NULL_TEMPLATE.is_null = True
+
+# the other templates one draws on, by name (not ones named with ${...})
+_USES = re.compile(rb'<%(?:inherit|namespace|include)\s[^>]*?file="([^"$]+)"')
+
+
+def template_hash(filename, lookup):
+    """A hash of a template and every template it inherits, imports or
+    includes, so the render cache (wrapped.pyx) misses when any of them
+    changes, not only the template's own file."""
+    digest = hashlib.sha1()
+    seen = set()
+
+    def add(path):
+        if path in seen:
+            return
+        seen.add(path)
+        with open(path, "rb") as handle:
+            text = handle.read()
+        digest.update(text)
+        for name in _USES.findall(text):
+            try:
+                used = lookup.get_template("/" + name.decode().lstrip("/"))
+            except TemplateLookupException:
+                continue
+            if getattr(used, "filename", None):
+                add(used.filename)
+
+    add(filename)
+    return digest.hexdigest()
 
 class tp_manager:
     def __init__(self, template_cls=mTemplate):
@@ -53,8 +83,8 @@ class tp_manager:
         if use_cache:
             if (not hasattr(template, "hash") and
                     getattr(template, "filename", None)):
-                with open(template.filename, "rb") as handle:
-                    template.hash = hashlib.sha1(handle.read()).hexdigest()
+                template.hash = template_hash(template.filename,
+                                              g.mako_lookup)
             key = (cls.__name__.lower(), style)
             self.templates[key] = template
 

@@ -21,65 +21,7 @@ r.analytics = {
       r.analytics.fireFunnelEvent('ads', r.config.ads_virtual_page);
     }
 
-    r.analytics.contextData = {
-      dnt: window.DO_NOT_TRACK,
-      language: document.getElementsByTagName('html')[0].getAttribute('lang'),
-      link_id: r.config.cur_link ? r.utils.fullnameToId(r.config.cur_link) : null,
-      loid: null,
-      loid_created: null,
-      referrer_url: document.referrer || '',
-      referrer_domain: null,
-      vault_id: r.config.cur_site ? r.utils.fullnameToId(r.config.cur_site) : null,
-      vault_name: r.config.post_site || null,
-      user_id: null,
-      user_name: null,
-      user_in_beta: r.config.pref_beta,
-    };
-
-    if (r.config.user_id) {
-      r.analytics.contextData.user_id = r.config.user_id;
-      r.analytics.contextData.user_name = r.config.logged;
-    } else {
-      var tracker = new redditlib.Tracker();
-      var loggedOutData = tracker.getTrackingData();
-      if (loggedOutData && loggedOutData.loid) {
-        r.analytics.contextData.loid = loggedOutData.loid;
-        if (loggedOutData.loidcreated) {
-          r.analytics.contextData.loid_created = decodeURIComponent(loggedOutData.loidcreated);
-        }
-      }
-    }
-
-    if (document.referrer) {
-      var referrerDomain = document.referrer.match(/\/\/([^\/]+)/);
-      if (referrerDomain && referrerDomain.length > 1) {
-        r.analytics.contextData.referrer_domain = referrerDomain[1];
-      }
-    }
-
-    if ($('body').hasClass('comments-page')) {
-      r.analytics.contextData.page_type = 'comments';
-    } else if ($('body').hasClass('listing-page')) {
-      r.analytics.contextData.page_type = 'listing';
-
-      if (r.config.cur_listing) {
-        r.analytics.contextData.listing_name = r.config.cur_listing;
-      }
-    }
-
-    if (r.config.feature_screenview_events) {
-      r.analytics.screenviewEvent();
-    }
-
-    if (r.config.expando_preference) {
-      r.analytics.contextData.expando_preference = r.config.expando_preference;
-    }
-
-    if (r.config.pref_no_profanity) {
-      r.analytics.contextData.media_preference_hide_nsfw = r.config.pref_no_profanity
-    }
-
-    r.analytics.firePageTrackingPixel(r.analytics.stripAnalyticsParams);
+    r.analytics.stripAnalyticsParams();
 
     // a search (what was searched for isn't sent)
     if ($('body').hasClass('search-page')) {
@@ -237,13 +179,8 @@ r.analytics = {
       return;
     }
 
-    var pixel = new Image();
-    var impPixel = $el.data('impPixel');
-
-    if (impPixel) {
-      pixel.src = impPixel;
-    }
-
+    // (tippr counts the impression itself, r2.lib.ad_traffic; these are
+    // the sponsor's own trackers)
     if (!adBlockIsEnabled) {
       var thirdPartyTrackingUrl = $el.data('thirdPartyTrackingUrl');
       if (thirdPartyTrackingUrl) {
@@ -267,60 +204,6 @@ r.analytics = {
     }
 
     $el.data('trackerFired', true);
-  },
-
-  fireUITrackingPixel: function(action, srname, extraParams) {
-    var pixel = new Image();
-    pixel.src = r.config.uitracker_url + '?' + $.param(
-      _.extend(
-        {
-          act: action,
-          vault: srname,
-          r: Math.round(Math.random() * 2147483647), // cachebuster
-        },
-        r.analytics.breadcrumbs.toParams(),
-        extraParams
-      )
-    );
-  },
-
-  firePageTrackingPixel: function(callback) {
-    var url = r.config.tracker_url;
-    if (!url) {
-      return;
-    }
-    var params = {
-      dnt: this.contextData.dnt,
-    };
-
-    if (this.contextData.loid) {
-      params.loid = this.contextData.loid;
-    }
-    if (this.contextData.loid_created) {
-      params.loidcreated = decodeURIComponent(this.contextData.loid_created);
-    }
-
-    var querystring = [
-      'r=' + Math.random(),
-    ];
-
-    if (this.contextData.referrer_domain) {
-      querystring.push(
-        'referrer_domain=' + encodeURIComponent(this.contextData.referrer_domain)
-      );
-    }
-
-    for(var p in params) {
-      if (params.hasOwnProperty(p)) {
-        querystring.push(
-          encodeURIComponent(p) + '=' + encodeURIComponent(params[p])
-        );
-      }
-    }
-
-    var pixel = new Image();
-    pixel.onload = pixel.onerror = callback;
-    pixel.src = url + '&' + querystring.join('&');
   },
 
   // If we passed along referring tags to this page, after it's loaded, remove them from the URL so that 
@@ -351,192 +234,11 @@ r.analytics = {
       window.history.replaceState({}, document.title, a.href);
     }
   },
-
-  addContextData: function(properties, payload) {
-    /* jshint sub: true */
-    payload = payload || {};
-
-    if (this.contextData.user_id) {
-      payload['user_id'] = this.contextData.user_id;
-      payload['user_name'] = this.contextData.user_name;
-    } else {
-      payload['loid'] = this.contextData.loid;
-      payload['loid_created'] = decodeURIComponent(this.contextData.loid_created);
-    }
-
-    properties.forEach(function(contextProperty) {
-      /* jshint eqnull: true */
-      if (this.contextData[contextProperty] != null) {
-        payload[contextProperty] = this.contextData[contextProperty];
-      }
-    }.bind(this));
-
-    return payload;
-  },
-
-  screenviewEvent: function() {
-    var eventTopic = 'screenview_events';
-    var eventType = 'cs.screenview';
-    var payload = this.addContextData([
-      'vault_name',
-      'vault_id',
-      'listing_name',
-      'language',
-      'dnt',
-      'referrer_domain',
-      'referrer_url',
-      'user_in_beta',
-    ]);
-
-    if (r.config.event_target) {
-      for (var key in r.config.event_target) {
-        var value = r.config.event_target[key];
-        if (value !== null) {
-          payload[key] = value;
-        }
-      }
-    }
-
-    var rank_by_link = {};
-    $('.linklisting .thing.link').each(function() {
-        var $thing = $(this);
-        var fullname = $thing.data('fullname');
-        var rank = parseInt($thing.data('rank')) || '';
-        rank_by_link[fullname] = rank;
-    });
-    if (!_.isEmpty(rank_by_link)) {
-        payload['rank_by_link'] = rank_by_link;
-    }
-
-    // event collector
-    r.events.track(eventTopic, eventType, payload).send();
-  },
-
-  loginRequiredEvent: function(actionName, actionDetail, targetType, targetFullname) {
-    var eventTopic = 'login_events';
-    var eventType = 'cs.loggedout_' + actionName;
-    var payload = this.addContextData([
-      'vault_name',
-      'vault_id',
-      'listing_name',
-      'referrer_domain',
-      'referrer_url',
-    ]);
-
-    payload['process_notes'] = 'LOGIN_REQUIRED';
-
-    if (actionDetail) {
-      payload['details_text'] = actionDetail;
-    }
-
-    if (targetType) {
-      payload['target_type'] = targetType;
-    }
-
-    if (targetFullname) {
-      payload['target_fullname'] = targetFullname;
-      payload['target_id'] = r.utils.fullnameToId(targetFullname);
-    }
-
-    // event collector
-    r.events.track(eventTopic, eventType, payload).send();
-  },
-
-  timeoutForbiddenEvent: function(actionName, actionDetail, targetType, targetFullname) {
-    var eventTopic = 'forbidden_actions';
-    var eventType = 'cs.forbidden_' + actionName;
-    var payload = this.addContextData([
-      'vault_name',
-      'vault_id',
-    ]);
-
-    payload['process_notes'] = 'IN_TIMEOUT';
-
-    if (actionDetail) {
-      payload['details_text'] = actionDetail;
-    }
-
-    if (targetType) {
-      payload['target_type'] = targetType;
-    }
-
-    if (targetFullname) {
-      payload['target_fullname'] = targetFullname;
-      payload['target_id'] = r.utils.fullnameToId(targetFullname);
-    }
-
-    // event collector
-    r.events.track(eventTopic, eventType, payload).send();
-  },
-
-  expandoEvent: function(actionName, targetData) {
-    var eventTopic = 'expando_events';
-    var eventType = 'cs.' + actionName;
-    var payload = this.addContextData([
-      'page_type',
-      'listing_name',
-      'referrer_domain',
-      'referrer_url',
-      'expando_preference',
-      'media_preference_hide_nsfw',
-    ]);
-
-    if ('linkIsNSFW' in targetData) {
-      payload['nsfw'] = targetData.linkIsNSFW;
-    }
-
-    if ('linkType' in targetData) {
-      payload['target_type'] = targetData.linkType;
-      
-    }
-
-    if ('provider' in targetData) {
-      payload['provider'] = targetData.provider;
-    }
-
-    if ('linkFullname' in targetData) {
-      payload['target_fullname'] = targetData.linkFullname;
-      payload['target_id'] = r.utils.fullnameToId(targetData.linkFullname);
-    }
-
-    if ('linkCreated' in targetData) {
-      payload['target_create_ts'] = targetData.linkCreated;
-    }
-
-    if ('linkURL' in targetData) {
-      payload['target_url'] = targetData.linkURL;
-    }
-
-    if ('linkDomain' in targetData) {
-      payload['target_url_domain'] = targetData.linkDomain;
-    }
-
-    if ('authorFullname' in targetData) {
-      payload['target_author_id'] = r.utils.fullnameToId(targetData.authorFullname);
-    }
-      
-    if ('VaultName' in targetData) {
-      payload['vault_name'] = targetData.VaultName;
-    }
-
-    if ('VaultFullname' in targetData) {
-      payload['vault_id'] = r.utils.fullnameToId(targetData.VaultFullname);
-    }
-
-    r.events.track(eventTopic, eventType, payload).send();
-  },
-
-  sendEvent: function(eventTopic, actionName, defaultFields, customFields, done) {
-    var eventType = 'cs.' + actionName;
-    var payload = this.addContextData(defaultFields, customFields);
-    r.events.track(eventTopic, eventType, payload).send(done);
-  },
 };
 
 r.analytics.breadcrumbs = {
   selector: '.thing, .side, .vault-list, .srdrop, .tagline, .md, .organic-listing, .gadget, .vault-interest-bar, .trending-vaults, a, button, input',
   maxLength: 3,
-  sendLength: 2,
 
   init: function() {
     this.hasSessionStorage = this._checkSessionStorage();
@@ -627,16 +329,6 @@ r.analytics.breadcrumbs = {
       var match = lastClick.click.match(/.*data-fullname="(\w+)"/);
       return match && match[1];
     }
-  },
-
-  toParams: function() {
-    params = [];
-    for (var i = 0; i < this.sendLength; i++) {
-      _.each(this.data[i], function(v, k) {
-        params['c' + i + '_' + k] = v;
-      });
-    }
-    return params;
   },
 
 };

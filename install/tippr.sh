@@ -94,9 +94,9 @@ if [ "$DISTRIB_ID" != "Ubuntu" ]; then
     exit 1
 fi
 
-# Support Ubuntu 24.04 (noble) with Python 3.12
-if [ "$DISTRIB_RELEASE" != "24.04" ] && [ "$DISTRIB_RELEASE" != "14.04" ]; then
-    echo "ERROR: Only Ubuntu 14.04 and 24.04 are supported."
+# Ubuntu 24.04 (noble), Python 3.12
+if [ "$DISTRIB_RELEASE" != "24.04" ]; then
+    echo "ERROR: Only Ubuntu 24.04 is supported."
     exit 1
 fi
 
@@ -373,6 +373,16 @@ function record_built {
 function clone_tippr_service_repo {
     local name=$1
     local repo=${2:-tippr/tippr-service-$1}
+    local destination=$TIPPR_SRC/$name
+    # A checkout from an earlier install is brought up to date (fast-forward
+    # only): the tippr code it runs with may need its newer version, e.g. one
+    # without a package the venv no longer has (requirements-retired.txt). A
+    # release's copy (no .git) stays the version it was released with.
+    if [ -d "$destination/.git" ]; then
+        echo "Updating $destination"
+        sudo -u $TIPPR_USER -H git -C "$destination" pull --ff-only --quiet ||
+            echo "WARNING: couldn't update $destination (changed by hand, or no network?); keeping it as it is"
+    fi
     clone_tippr_repo $name "$repo"
 }
 
@@ -1156,6 +1166,12 @@ fi
 # this every visitor looks like 127.0.0.1 (rate limits, bans, spam checks).
 function proxy_settings {
     echo "trust_local_proxies = true"
+    # visitors' countries from Cloudflare (r2.lib.providers.cdn.cloudflare)
+    if [ "$TIPPR_BEHIND_CLOUDFLARE" = "1" ]; then
+        echo "cdn_provider = cloudflare"
+    else
+        echo "cdn_provider = null"
+    fi
 }
 
 function environment_settings {
@@ -1358,21 +1374,21 @@ else
     sudo -u $TIPPR_USER chown $TIPPR_USER run.ini || true
 fi
 
-# Production serves pre-built, minified CSS and JS from r2/build/public. Build
-# them with the tool versions the stylesheets and scripts were written for:
-# LESS 1.4 and uglify-js 1.x (r2/lib/js.py uses its -nc flag).
+# Production serves pre-built, minified CSS and JS from r2/build/public,
+# built with less (lessc) and terser (r2/lib/js.py), at these versions.
 if [ "$TIPPR_ENVIRONMENT" = "production" ]; then
     TIPPR_NODE_TOOLS=$TIPPR_HOME/node-tools
+    # (an install from before 0.42.0 has less 1.4, which this replaces, and
+    # uglify-js 1.x, which the uninstall removes)
     sudo -u $TIPPR_USER -H npm install --no-audit --no-fund \
-        --prefix "$TIPPR_NODE_TOOLS" less@1.4.2 uglify-js@1.3.5
-    # LESSC: less 1.4's own lessc prints nothing on current Node, so use
-    # scripts/lessc.js, which calls the library directly.
+        --prefix "$TIPPR_NODE_TOOLS" less@4.9.1 terser@5.51.4
+    sudo -u $TIPPR_USER -H npm uninstall --no-audit --no-fund \
+        --prefix "$TIPPR_NODE_TOOLS" uglify-js >/dev/null 2>&1 || true
     function make_static {
         sudo -u $TIPPR_USER \
             PATH="$TIPPR_NODE_TOOLS/node_modules/.bin:$TIPPR_VENV/bin:/usr/bin:/bin" \
             PYTHONPATH="$TIPPR_SRC/tippr:$TIPPR_SRC/tippr/r2" \
-            NODE_PATH="$TIPPR_NODE_TOOLS/node_modules" \
-            make static LESSC="node $TIPPR_SRC/tippr/scripts/lessc.js"
+            make static
     }
     if built_already static; then
         echo "Static files: already built for this code and these translations"
@@ -1563,7 +1579,7 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
 fi
 
 ###############################################################################
-# pixel and click server
+# app directories
 ###############################################################################
 mkdir -p /var/opt/tippr/
 chown $TIPPR_USER:$TIPPR_GROUP /var/opt/tippr/
@@ -1572,9 +1588,10 @@ chown $TIPPR_USER:$TIPPR_GROUP /var/opt/tippr/
 mkdir -p /var/opt/tippr/mako
 chown $TIPPR_USER:$TIPPR_GROUP /var/opt/tippr/mako
 
-mkdir -p /srv/www/pixel
-chown $TIPPR_USER:$TIPPR_GROUP /srv/www/pixel
-cp $TIPPR_SRC/tippr/r2/r2/public/static/pixel.png /srv/www/pixel
+# reddit's tracking pixels are gone (nothing read their log): their
+# directory, log and log format from earlier installs
+rm -rf /srv/www/pixel /var/log/nginx/traffic
+rm -f /etc/nginx/conf.d/tippr-log.conf
 
 if [ ! -d /etc/gunicorn.d ]; then
     mkdir -p /etc/gunicorn.d
@@ -1594,9 +1611,8 @@ rm -f /etc/gunicorn.d/click.conf /var/opt/tippr/click.sock
 # nginx
 ###############################################################################
 # nginx is the only web server in front of the app. It routes websocket
-# upgrades to the websockets service, serves media and the tracking pixel
-# from disk, passes /click to the click tracker and everything else to
-# gunicorn (which it shields from slow clients).
+# upgrades to the websockets service, serves media from disk and passes
+# everything else to gunicorn (which it shields from slow clients).
 #
 # Standalone (the default): HTTPS on 443; port 80 redirects to it and
 # answers Let's Encrypt's challenges.
@@ -1607,7 +1623,6 @@ rm -f /etc/gunicorn.d/click.conf /var/opt/tippr/click.sock
 
 mkdir -p /srv/www/media
 chown $TIPPR_USER:$TIPPR_GROUP /srv/www/media
-mkdir -p /var/log/nginx/traffic
 install -d -m 0755 /var/www/letsencrypt
 
 # Earlier installs had haproxy in front of nginx on port 80/8080, and
@@ -1621,13 +1636,6 @@ rm -f /etc/nginx/sites-enabled/default \
       /etc/nginx/sites-enabled/tippr-ssl /etc/nginx/sites-available/tippr-ssl \
       /etc/nginx/sites-enabled/tippr-acme /etc/nginx/sites-available/tippr-acme \
       /etc/nginx/conf.d/tippr-cloudflare.conf
-
-# The pixel log's format (http context)
-cat > /etc/nginx/conf.d/tippr-log.conf <<'LOGCONF'
-log_format directlog '$remote_addr - $remote_user [$time_local] '
-                   '"$request_method $request_uri $server_protocol" $status $body_bytes_sent '
-                   '"$http_referer" "$http_user_agent"';
-LOGCONF
 
 # Routing (http context): websocket upgrades go to the websockets service
 cat > /etc/nginx/conf.d/tippr-upstreams.conf <<'UPSTREAMS'
@@ -1681,6 +1689,17 @@ done
         echo "$CF_RANGES" | sed 's/^/set_real_ip_from /; s/$/;/'
         echo "real_ip_header CF-Connecting-IP;"
     fi
+    # the visitor's country from Cloudflare (CF-IPCountry), only on a
+    # connection from Cloudflare's addresses; tippr-proxy.conf passes it on
+    # (r2.lib.providers.cdn.cloudflare)
+    echo 'geo $realip_remote_addr $tippr_from_cloudflare {'
+    echo '    default 0;'
+    echo "$CF_RANGES" | grep . | sed 's/^/    /; s/$/ 1;/'
+    echo '}'
+    echo 'map $tippr_from_cloudflare $tippr_cloudflare_country {'
+    echo '    1 $http_cf_ipcountry;'
+    echo '    default "";'
+    echo '}'
 } > /etc/nginx/conf.d/tippr-realip.conf
 
 # What every site server answers ($tippr_proto: https or http, as the
@@ -1697,6 +1716,7 @@ proxy_set_header Host $http_host;
 # these headers from local proxies
 proxy_set_header X-Forwarded-For $remote_addr;
 proxy_set_header X-Forwarded-Proto $tippr_proto;
+proxy_set_header X-Tippr-Cloudflare-Country $tippr_cloudflare_country;
 proxy_set_header Upgrade $http_upgrade;
 proxy_set_header Connection $connection_upgrade;
 proxy_pass_header Server;
@@ -1791,15 +1811,6 @@ include snippets/tippr-static.conf;
 # /media/ (and /s3/, for uploads): snippets/tippr-media.conf, written below
 include snippets/tippr-media.conf;
 
-location /pixel/ {
-    access_log /var/log/nginx/traffic/traffic.log directlog;
-    rewrite ^/pixel/of_ /pixel.png break;
-    root /srv/www/pixel/;
-    add_header Last-Modified "";
-    add_header Pragma "no-cache";
-    expires -1;
-}
-
 location /.well-known/acme-challenge/ {
     root /var/www/letsencrypt;
     try_files $uri =404;
@@ -1873,6 +1884,9 @@ LETSENCRYPT_KEY=/etc/letsencrypt/live/$TIPPR_DOMAIN/privkey.pem
 # With a certificate: HTTPS on 443, port 80 redirecting to it (TRUSTED=1
 # adds HSTS, which must not be sent with a self-signed certificate).
 # Without (behind an external proxy): plain HTTP on port 80.
+# TIPPR_LISTEN_ADDRESS (CI): listen on that IPv4 address only, where another
+# program has the port on another one. The smoke check, the monitor and the
+# updater ask 127.0.0.1.
 function write_nginx_site {
     if [ -z "$1" ]; then
         cat > /etc/nginx/sites-available/tippr <<'SITE'
@@ -1921,6 +1935,11 @@ $hsts
     include snippets/tippr-locations.conf;
 }
 SITE
+    fi
+    if [ -n "${TIPPR_LISTEN_ADDRESS:-}" ]; then
+        sed -i -e '/^ *listen \[::\]:/d' \
+            -e "s/^\( *listen \)\([0-9]\)/\1$TIPPR_LISTEN_ADDRESS:\2/" \
+            /etc/nginx/sites-available/tippr
     fi
     ln -nsf /etc/nginx/sites-available/tippr /etc/nginx/sites-enabled/tippr
 }
@@ -2019,9 +2038,19 @@ CONFIG = {
 GEOIP
 fi
 
+# its country database (ip-location-db's, public domain; scripts/update_geoip.py,
+# then tippr-job-update_geoip.timer daily): without one the service answers
+# with no countries, so a failed fetch doesn't stop the install
+install -d -m 0755 -o $TIPPR_USER /var/lib/tippr/geoip
+sudo -u $TIPPR_USER $TIPPR_VENV/bin/python $TIPPR_SRC/tippr/scripts/update_geoip.py \
+    /var/lib/tippr/geoip/country.mmdb ||
+    echo "WARNING: couldn't fetch the GeoIP country database; the daily job will try again"
+
 # Create a per-app systemd service for the geoip server
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     systemctl enable --now gunicorn-geoip.service || true
+    # (a service from before 0.42.0 has the old database open)
+    systemctl restart gunicorn-geoip.service || true
 fi
 
 ###############################################################################
@@ -2065,18 +2094,15 @@ else
     echo 0 > $CONSUMER_CONFIG_ROOT/automoderator_q
 fi
 set_consumer_count butler_q 1
-# analytics events (r2.lib.eventcollector) only go somewhere with an event
-# collector service (events_collector_url in the ini). Without one the site
-# makes none, and what older versions queued for nothing is emptied: it
-# held members' ids, IP addresses and browsers.
-if grep -qE '^events_collector_url *= *[^ ]' "$TIPPR_SRC/tippr/r2/run.ini" 2>/dev/null; then
-    set_consumer_count event_collector_q 1
-else
-    echo 0 > $CONSUMER_CONFIG_ROOT/event_collector_q
-    for queue in event_collector event_collector_test event_collector_failed; do
-        rabbitmqctl -q purge_queue -p / "$queue" >/dev/null 2>&1 || true
-    done
-fi
+# reddit's analytics events went to an event collector service; tippr only
+# counts them (r2.lib.activity_counter). Older versions' queues held
+# members' ids, IP addresses and browsers: delete them and their processor.
+rm -f $CONSUMER_CONFIG_ROOT/event_collector_q
+systemctl disable --now 'tippr-consumer-event_collector_q@*' >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/tippr-consumer-event_collector_q@.service
+for queue in event_collector event_collector_test event_collector_failed; do
+    rabbitmqctl -q delete_queue -p / "$queue" >/dev/null 2>&1 || true
+done
 set_consumer_count author_query_q 1
 set_consumer_count vault_query_q 1
 set_consumer_count domain_query_q 1
@@ -2182,15 +2208,18 @@ TIPPR_TIMERS=(
     tippr-job-llm.timer
     # this server's state for /admin/servers, every minute (on every server)
     tippr-job-server_status.timer
+    # refreshes the GeoIP service's country database (scripts/update_geoip.py)
+    tippr-job-update_geoip.timer
     # the smoke check every 5 minutes, alerting when it changes (on every
     # server; TIPPR_ALERT_*)
     tippr-monitor.timer
 )
 # A frontend runs the queue processors and scheduled jobs on its backend:
 # only the timers every server has (its state for /admin/servers, its
-# alerts, and updates from there, below).
+# alerts, its own GeoIP service's database, and updates from there, below).
 if [ "$TIPPR_ROLE" = "frontend" ]; then
-    EVERY_SERVER=(tippr-job-server_status.timer tippr-monitor.timer)
+    EVERY_SERVER=(tippr-job-server_status.timer tippr-monitor.timer
+                  tippr-job-update_geoip.timer)
     FRONTEND_OFF=(tippr-consumers.service tippr-backup.path)
     for timer in "${TIPPR_TIMERS[@]}"; do
         [[ " ${EVERY_SERVER[*]} " == *" $timer "* ]] || FRONTEND_OFF+=("$timer")
@@ -2286,6 +2315,4 @@ if [ "$TIPPR_ROLE" != "frontend" ]; then
     tippr-run -c "from r2.lib import vault_similarity; vault_similarity.run()" || echo "Note: vault similarity skipped (tippr-job-vault_similarity runs it daily)"
 fi
 
-# print this out here. if vagrant's involved, it's gonna do more steps
-# afterwards and then re-run this script but that's ok.
 $RUNDIR/done.sh

@@ -46,14 +46,19 @@ r.multi = {
 }
 
 r.multi.MultiVaultList = Backbone.Collection.extend({
-    model: Backbone.Model.extend({
-        initialize: function() {
-            this.id = this.get('name').toLowerCase()
-        }
-    }),
+    model: Backbone.Model.extend({idAttribute: 'name'}),
+
+    initialize: function(models, options) {
+        this.url = options && options.url
+    },
+
+    // vault names match in any case
+    modelId: function(attrs) {
+        return attrs && attrs.name ? attrs.name.toLowerCase() : undefined
+    },
 
     comparator: function(model) {
-        return model.id
+        return model.get('name').toLowerCase()
     },
 
     getByName: function(name) {
@@ -225,10 +230,14 @@ r.multi.MultiVaultItem = Backbone.View.extend({
         return {'data-name': this.model.get('name')}
     },
 
-    template: _.template('<a href="/v/<%- vault_name %>">/v/<%- vault_name %></a><button class="remove-vault"><%- remove %></button>'),
+    template: r.template('<a href="/v/<%- vault_name %>">/v/<%- vault_name %></a><button class="remove-vault"><%- remove %></button>'),
 
     events: {
         'click .remove-vault': 'removeVault'
+    },
+
+    initialize: function(options) {
+        this.options = options
     },
 
     render: function() {
@@ -265,7 +274,8 @@ r.multi.VaultList = Backbone.View.extend({
         'submit .add-vault': 'addVault'
     },
 
-    initialize: function() {
+    initialize: function(options) {
+        this.options = options || {}
         this.listenTo(this.model.vaults, 'add', this.addOne)
         this.listenTo(this.model.vaults, 'remove', this.removeOne)
         this.listenTo(this.model.vaults, 'sort', this.resort)
@@ -292,19 +302,19 @@ r.multi.VaultList = Backbone.View.extend({
             multi: this.model,
             bubbleGroup: this.bubbleGroup
         })
-        this.itemViews[vault.id] = view
+        this.itemViews[vault.cid] = view
         this.$('.vaults').append(view.render().$el)
     },
 
     resort: function() {
         this.model.vaults.each(function(vault) {
-            this.itemViews[vault.id].$el.appendTo(this.$('.vaults'))
+            this.itemViews[vault.cid].$el.appendTo(this.$('.vaults'))
         }, this)
     },
 
     removeOne: function(vault) {
-        this.itemViews[vault.id].remove()
-        delete this.itemViews[vault.id]
+        this.itemViews[vault.cid].remove()
+        delete this.itemViews[vault.cid]
     },
 
     addVault: function(ev) {
@@ -509,7 +519,7 @@ r.multi.MultiDetails = Backbone.View.extend({
 
 r.multi.MultiAddNoticeBubble = r.ui.Bubble.extend({
     className: 'multi-add-notice hover-bubble anchor-right',
-    template: _.template('<h3><%- awesomeness_goes_here %></h3><p><%- add_multi_sr %></p>'),
+    template: r.template('<h3><%- awesomeness_goes_here %></h3><p><%- add_multi_sr %></p>'),
 
     render: function() {
         this.$el.html(this.template({
@@ -522,6 +532,10 @@ r.multi.MultiAddNoticeBubble = r.ui.Bubble.extend({
 r.multi.SubscribeButton = Backbone.View.extend({
     events: {
         'mouseenter': 'createBubble'
+    },
+
+    initialize: function(options) {
+        this.options = options || {}
     },
 
     createBubble: function() {
@@ -547,18 +561,18 @@ r.multi.SubscribeButton = Backbone.View.extend({
 
 r.multi.MultiSubscribeBubble = r.ui.Bubble.extend({
     className: 'multi-selector hover-bubble anchor-right',
-    template: _.template('<div class="title"><strong><%- title %></strong><a class="vault" href="/v/<%- vault_name %>">/v/<%- vault_name %></a></div><div class="throbber"></div>'),
-    itemTemplate: _.template('<label><input class="add-to-multi" type="checkbox" data-path="<%- path %>" <%- checked %>><%- name %><a href="<%- path %>" target="_blank" title="<%- open_multi %>">&rsaquo;</a></label>'),
-    itemCreateTemplate: _.template('<label><form class="create-multi"><input type="text" class="multi-name" placeholder="<%- create_msg %>"><div class="error create-multi-error"></div></form></label>'),
+    template: r.template('<div class="title"><strong><%- title %></strong><a class="vault" href="/v/<%- vault_name %>">/v/<%- vault_name %></a></div><div class="throbber"></div>'),
+    itemTemplate: r.template('<label><input class="add-to-multi" type="checkbox" data-path="<%- path %>" <%- checked %>><%- name %><a href="<%- path %>" target="_blank" title="<%- open_multi %>">&rsaquo;</a></label>'),
+    itemCreateTemplate: r.template('<label><form class="create-multi"><input type="text" class="multi-name" placeholder="<%- create_msg %>"><div class="error create-multi-error"></div></form></label>'),
 
     events: {
         'click .add-to-multi': 'toggleSubscribed'
     },
 
-    initialize: function() {
+    initialize: function(options) {
         this.listenTo(this, 'show', this.load)
         this.listenTo(r.multi.mine, 'reset add', _.debounce(this.render, 100))
-        r.ui.Bubble.prototype.initialize.apply(this)
+        r.ui.Bubble.prototype.initialize.apply(this, arguments)
     },
 
     load: function() {
@@ -610,6 +624,10 @@ r.multi.MultiSubscribeBubble = r.ui.Bubble.extend({
 r.multi.MultiCreateForm = Backbone.View.extend({
     events: {
         'submit': 'createMulti'
+    },
+
+    initialize: function(options) {
+        this.options = options || {}
     },
 
     createMulti: function(ev) {
@@ -679,7 +697,7 @@ r.multi.MultiRenameForm = r.multi.MultiCopyForm.extend({
 r.multi.ListingChooser = Backbone.View.extend({
     events: {
         'click .create button': 'createClick',
-        'click .grippy': 'toggleCollapsed'
+        'click .grippy': 'grippyClick'
     },
 
     initialize: function() {
@@ -690,6 +708,7 @@ r.multi.ListingChooser = Backbone.View.extend({
             this.toggleCollapsed(true)
         }
         store.safeSet('ui.collapse.listingchooser')
+        r.multi.ListingChooser.updateExpanded()
 
         // HACK: fudge page heights for long lists of multis / short pages
         var thisHeight = this.$('.contents').height(),
@@ -711,8 +730,13 @@ r.multi.ListingChooser = Backbone.View.extend({
         }
     },
 
+    grippyClick: function() {
+        this.toggleCollapsed()
+    },
+
     toggleCollapsed: function(value) {
         $('body').toggleClass('listing-chooser-collapsed', value)
+        r.multi.ListingChooser.updateExpanded()
         // on phones it's opened and closed over the page; keep the saved
         // (desktop) preference as it is
         if (r.ui.mobileLayout && r.ui.mobileLayout.active) {
@@ -725,5 +749,11 @@ r.multi.ListingChooser = Backbone.View.extend({
                 'collapsed': $('body').is('.listing-chooser-collapsed')
             }
         })
+    }
+}, {
+    // the grippy says whether the list is open
+    updateExpanded: function() {
+        $('.listing-chooser .grippy').attr('aria-expanded',
+            String(!$('body').hasClass('listing-chooser-collapsed')))
     }
 })

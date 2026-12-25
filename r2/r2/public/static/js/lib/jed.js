@@ -62,7 +62,16 @@ in order to offer easy upgrades -- jsgettext.berlios.de
   // just change this at any time and it will use that instead.
   Jed.context_delimiter = String.fromCharCode( 4 );
 
-  // tippr: this function was modified to bypass the (removed) parser
+  // tippr: this function was modified to bypass the (removed) parser. The
+  // build writes each language's rule out as a function (r2.lib.js
+  // PluralForms → r.i18n.setPluralForms), kept here by its expression,
+  // instead of new Function, which a Content Security Policy blocks.
+  Jed.pluralForms = {};
+
+  function englishPluralForm( n ) {
+    return n != 1;
+  }
+
   var getPluralFormFunc = _.memoize(function( pluralFormString ) {
     // turns true/false into 1 and 0 for plural indexing
     function pluralFormsCoerced( pluralFormFunc, n ) {
@@ -70,8 +79,9 @@ in order to offer easy upgrades -- jsgettext.berlios.de
       return (val === true ? 1 : val ? val : 0);
     }
 
-    var pluralFormString = pluralFormString || '(n != 1)';
-    return _.partial(pluralFormsCoerced, new Function('n', 'return ' + pluralFormString));
+    var rule = (pluralFormString && Jed.pluralForms[pluralFormString]) ||
+               englishPluralForm;
+    return _.partial(pluralFormsCoerced, rule);
   })
 
   // tippr: *snip* - Jed's fluent API was removed since we won't be using it.
@@ -230,8 +240,8 @@ in order to offer easy upgrades -- jsgettext.berlios.de
 
   // tippr: *snip* - the Jed-supplied sprintf implementation was removed from here
 
-  // tippr: *snip* - Jed's plural forms expression parser was replaced with an
-  // eval-based system relying on build-time validity checking
+  // tippr: *snip* - Jed's plural forms expression parser was replaced with
+  // functions the build writes out (see getPluralFormFunc)
 
   // tippr: *snip* the npm stuff was removed
   root["Jed"] = Jed;

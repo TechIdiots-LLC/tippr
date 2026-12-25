@@ -27,65 +27,57 @@
 
 <%!
    from pylons.i18n import _
-   from r2.lib.template_helpers import get_domain, style_line, format_html, _wsf
-   from r2.models.vault import FakeVault, DefaultVault
+   from r2.lib.template_helpers import embed_scheme, get_domain, static, style_line, format_html, _wsf
+   from r2.models.vault import FakeVault
 %>
 
 <div class="rembeddit"
-     ${optionalstyle("font-family:verdana,arial,helvetica,sans-serif;" + 
-                     style_line(bgcolor="FFFFFF", bordercolor="336699"))}>
+     ${optionalstyle("font-family:'Noto Sans',verdana,arial,helvetica,sans-serif;" + 
+                     style_line(bgcolor="FFFFFF", bordercolor="0b7a87"))}>
   %if not request.GET.get("nobranding"):
   <div class="tippr-header" 
        ${optionalstyle("padding: 5px; padding-bottom:1px;" + 
-                    ("background-color:#CEE3F8" if not c.bgcolor else ""))}>
+                    ("background-color:#e3f6f8" if not c.bgcolor else ""))}>
   <h4 class="tippr-title" 
       ${optionalstyle("margin:0;" + 
                       "padding-bottom:3px")}
       >
-    <a href="${g.default_scheme}://${get_domain()}/" ${optionalstyle("margin:5px;")}
+    <a href="${embed_scheme()}://${get_domain()}/" ${optionalstyle("margin:5px;")}
       %if c.link_target:
          target="${c.link_target}"
       %endif
        >
-      <img src="${g.default_scheme}://${get_domain(vault=False)}/static/sptippr1.gif"
+      <img src="${static('sptippr1.gif', absolute=True)}"
            alt="" 
            ${optionalstyle("border:none")} />
     </a>
     <%
-       style = unsafe(capture(optionalstyle, "text-decoration:none;color:#336699"))
+       style = unsafe(capture(optionalstyle, "text-decoration:none;color:#0b7a87"))
        name = c.site.name
        if not isinstance(c.site, FakeVault):
-           name += ".%s" % g.domain
+           name = "v/%s" % name
        if c.link_target:
-          link = format_html('<a %s href="%s://%s/" target="%s">%s</a></h3>',
-                             style, g.default_scheme, get_domain(), c.link_target, name)
+          link = format_html('<a %s href="%s://%s/" target="%s">%s</a>',
+                             style, embed_scheme(), get_domain(), c.link_target, name)
        else:
-          link = format_html('<a %s href="%s://%s/">%s</a></h3>',
-                             style, g.default_scheme, get_domain(), name)
+          link = format_html('<a %s href="%s://%s/">%s</a>',
+                             style, embed_scheme(), get_domain(), name)
      %>
     ${self.titlebar(link)}
   </h4>
-  %if g.domain != "tippr.net":
-  <p ${optionalstyle("margin: 0px 30px 5px 30px; color: gray;")}
-     class="powered-by-tippr">
-    <small>
-      powered by&#32; 
-      <a href="${g.default_scheme}://${g.domain}"
-         ${optionalstyle("text-decoration:none;color:#336699")}
-        %if c.link_target:
-          target="${c.link_target}"
-        %endif
-      >
-        ${DefaultVault.name}
-      </a>
-    </small>
-  </p>
-  %endif
   </div>
   %endif
   <div class="rembeddit-content" ${optionalstyle("padding:5px;")}>
     ${next.body()}
   </div>
+  ## the software, as reddit's widget named reddit (the CPAL attribution is
+  ## the logo in every page's footer)
+  <p class="powered-by-tippr"
+     ${optionalstyle("margin:0 5px 5px 5px;text-align:right;color:gray;")}>
+    <small>powered by&#32;<a href="https://github.com/TechIdiots-LLC/tippr"
+      target="_blank"
+      ${optionalstyle("text-decoration:none;color:#0b7a87")}>tippr</a></small>
+  </p>
 </div>
 
 <%def name="titlebar(site)">

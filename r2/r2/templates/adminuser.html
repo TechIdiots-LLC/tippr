@@ -41,7 +41,7 @@
 ## one model call, shown here (r2.lib.admin_help)
 %if thing.llm_help_on:
   <form action="/api/admin_llm_help" method="post" class="pretty-form admin-llm-help"
-        onsubmit="return post_form(this, 'admin_llm_help');">
+        data-post="admin_llm_help">
     <input type="hidden" name="do" value="account_summary">
     <input type="hidden" name="name" value="${a.name}">
     <button class="btn" type="submit">${_("sum up this account (language model)")}</button>
@@ -99,7 +99,7 @@
     <div class="admin-user-gold">
       %if thing.gold != "permanent":
         <form action="/api/admin_user" method="post" class="pretty-form admin-user-action"
-              onsubmit="return post_form(this, 'admin_user');">
+              data-post="admin_user">
           <input type="hidden" name="username" value="${a.name}">
           <input type="hidden" name="do" value="give_gold">
           <input type="number" name="months" value="1" min="-${thing.max_gold_months}"
@@ -109,7 +109,7 @@
           <span class="status"></span>
         </form>
         <form action="/api/admin_user" method="post" class="pretty-form admin-user-action"
-              onsubmit="return post_form(this, 'admin_user');">
+              data-post="admin_user">
           <input type="hidden" name="username" value="${a.name}">
           <input type="hidden" name="do" value="permanent_gold">
           <button class="btn" type="submit">${_("make it permanent")}</button>
@@ -118,7 +118,7 @@
       %endif
       %if thing.gold:
         <form action="/api/admin_user" method="post" class="pretty-form admin-user-action"
-              onsubmit="return post_form(this, 'admin_user');">
+              data-post="admin_user">
           <input type="hidden" name="username" value="${a.name}">
           <input type="hidden" name="do" value="remove_gold">
           <input type="text" name="reason" size="24" maxlength="500"
@@ -138,7 +138,7 @@
   <tr><td>${_("staff permission")}</td><td>
     %if thing.staff_editable:
       <form action="/api/admin_user" method="post" class="pretty-form admin-user-action"
-            onsubmit="return post_form(this, 'admin_user');">
+            data-post="admin_user">
         <input type="hidden" name="username" value="${a.name}">
         <input type="hidden" name="do" value="set_staff">
         <select name="level">
@@ -161,7 +161,7 @@
       ${_("yes: the site's %(kind)s") % dict(kind=_(thing.site_account))}
     %else:
       <form action="/api/admin_user" method="post" class="pretty-form admin-user-action"
-            onsubmit="return post_form(this, 'admin_user');">
+            data-post="admin_user">
         <input type="hidden" name="username" value="${a.name}">
         <input type="hidden" name="do" value="set_internal">
         <label><input type="checkbox" name="internal" ${'checked' if thing.site_account else ''}>
@@ -176,7 +176,7 @@
 
 <h2>${_("internal status")}</h2>
 <form action="/api/admin_user" method="post" class="pretty-form admin-user-action admin-user-status"
-      onsubmit="return post_form(this, 'admin_user');">
+      data-post="admin_user">
   <input type="hidden" name="username" value="${a.name}">
   <input type="hidden" name="do" value="set_status">
   <input type="text" name="status" value="${thing.internal_status}" size="20"
@@ -198,7 +198,7 @@
 
 <%def name="act(what, label, reason=False, days=False, confirm=None)">
   <form action="/api/admin_user" method="post" class="pretty-form admin-user-action"
-        onsubmit="return post_form(this, 'admin_user');">
+        data-post="admin_user">
     <input type="hidden" name="username" value="${thing.account.name}">
     <input type="hidden" name="do" value="${what}">
     %if days:
@@ -241,7 +241,7 @@
     </td></tr>
     <tr><td>${_("quick tools")}</td><td>
       <form action="/api/admin_user" method="post" class="pretty-form admin-user-action"
-            onsubmit="return post_form(this, 'admin_user');">
+            data-post="admin_user">
         <input type="hidden" name="username" value="${a.name}">
         <select name="do">
           <option value="">${_("choose a tool")}</option>
@@ -250,6 +250,9 @@
           <option value="delete_content">${_("delete all their posts and comments")}</option>
           %if a.email:
             <option value="reverify_email">${_("require them to verify their email again")}</option>
+            %if not a.email_verified:
+              <option value="verify_email">${_("mark their email address verified")}</option>
+            %endif
             <option value="remove_email">${_("remove their email address")}</option>
           %endif
         </select>
@@ -270,7 +273,7 @@
       ## inside its onsubmit
       <form action="/api/admin_user" method="post" class="pretty-form admin-user-action"
             data-confirm="${_("Delete %(name)s? This cannot be undone.") % dict(name=a.name)}"
-            onsubmit="return window.confirm(this.getAttribute('data-confirm')) &amp;&amp; post_form(this, 'admin_user');">
+            data-post="admin_user">
         <input type="hidden" name="username" value="${a.name}">
         <input type="hidden" name="do" value="delete_account">
         <select name="posts">

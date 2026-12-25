@@ -25,37 +25,41 @@
 
 <%!
    from r2.lib.filters import jssafe, websafe
-   from r2.lib.template_helpers import static, get_domain
+   from r2.lib.template_helpers import static, get_domain, make_url_https
    from r2.lib.utils import query_string
    from r2.lib.strings import Score
  %>
 
-<%def name="submiturl(url, title='')">${("%s://%s/submit" % (g.default_scheme, get_domain(vault=True))) + query_string(dict(url=url, title=title))}</%def>
-
-<% 
+<%
+    # absolute addresses: this script runs on other sites' pages
+    def site_url(url):
+        return make_url_https(url) if g.https_endpoint else url
+    submit = site_url("%s://%s/submit" % (g.default_scheme, get_domain(vault=True)))
+    submit += query_string(dict(url=thing.url, title=thing.title or ""))
     if thing._fullname:
-        path = thing.make_permalink_slow(force_domain=True)
+        path = site_url(thing.make_permalink_slow(force_domain=True))
     else:
-        path = capture(submiturl, thing.url, thing.title)
+        path = submit
+    site_name = jssafe(websafe(g.site_name))
 %>
 (function() {
-       
-    var styled_submit = '<a style="color: #369; text-decoration: none;" href="${path}" target="${thing.target}">';
-    var unstyled_submit = '<a href="${submiturl(thing.url)}" target="${path}">';
-    var write_string='<span class="reddit_button" style="';
-%if thing.styled:    
+
+    var styled_submit = '<a style="color: #0b7a87; text-decoration: none;" href="${path}" target="${thing.target}">';
+    var unstyled_submit = '<a href="${submit}" target="${thing.target}">';
+    var write_string='<span class="tippr_button" style="';
+%if thing.styled:
     write_string += 'color: grey;';
 %endif
     write_string += '">';
 %if thing.image > 0:
-    write_string += unstyled_submit + '<img style="height: 2.3ex; vertical-align:top; margin-right: 1ex" src="${static('sptippr' + str(thing.image) + '.gif')}">' + "</a>";
+    write_string += unstyled_submit + '<img style="height: 2.3ex; vertical-align:top; margin-right: 1ex" src="${static('sptippr' + str(thing.image) + '.gif', absolute=True)}" alt="${site_name | n}">' + "</a>";
 %endif
 %if thing._fullname:
     write_string += '${jssafe(websafe(Score.safepoints(thing.score)))}';
-    %if thing.styled:  
-        write_string += ' on ' + styled_submit + 'tippr</a>';
+    %if thing.styled:
+        write_string += ' on ' + styled_submit + '${site_name | n}</a>';
     %else:
-        write_string += ' on ' + unstyled_submit + 'tippr</a>';
+        write_string += ' on ' + unstyled_submit + '${site_name | n}</a>';
     %endif
 %else:
     %if thing.styled:
@@ -66,7 +70,7 @@
     %if thing.image > 0:
     write_string += '</a>';
     %else:
-    write_string += ' to tippr</a>';
+    write_string += ' to ${site_name | n}</a>';
     %endif
 %endif
     write_string += '</span>';

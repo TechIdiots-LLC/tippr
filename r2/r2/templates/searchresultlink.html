@@ -48,7 +48,7 @@
 
 <%def name="search_result_content()">
   %if thing.thumbnail:
-    <a href="${thing.permalink}"
+    <a href="${thing.permalink}" tabindex="-1" aria-hidden="true"
        class="may-blank thumbnail ${thing.thumbnail if thing.thumbnail_sprited else ''}">
       ${thumbnail_img(thing)}
     </a>
@@ -121,7 +121,7 @@
         ${md(thing.selftext, wrap=True)}
       </%parent:search_result_body>
     </div>
-    <div class="search-expando-button collapsed">
+    <div class="search-expando-button collapsed" role="button" tabindex="0" aria-expanded="false">
       <span class="search-expando-button-label-collapsed">${_("more")}</span>
       <span class="search-expando-button-label-expanded">${_("less")}</span>
     </div>
