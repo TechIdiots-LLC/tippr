@@ -3,6 +3,12 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+
+### 🐞 Bug fixes
+- _...Add new stuff here..._
+
+## 0.42.0
+### ✨ Features and improvements
 - **The novelty languages are gone:** reddit's leet, LOL and pirate (tippr-i18n). Members who had chosen one see the site's default language, until they pick another.
 - **Accessibility.** Pages work from the keyboard and with screen readers, looking as before:
   - The Tab key moves through each page in reading order: post titles, the search box and the login forms no longer jump ahead of everything else, and "jump to content" is still the first stop. Where the keyboard is, an outline shows (the mouse doesn't draw it).
@@ -34,7 +40,6 @@
 - **reddit's old phone site is gone.** The compact interface (.compact, .i, i.<domain>, /try) and the older mobile one (.mobile, m.<domain>, simple.<domain>) send people to the same page on the normal site, which works on phones; /api/v1/authorize.compact goes to /api/v1/authorize, and .json-compact gives the same JSON as .json. Their 53 templates, stylesheets and scripts are removed, and a build no longer makes compact.css or mobile.css.
 
 ### 🐞 Bug fixes
-- _...Add new stuff here..._
 - **Docker builds take the current translations, websockets and activity services.** With a build cache (as CI and the release build have), the image could be built with an old copy of those repositories; the Dockerfile now checks for new commits on every build.
 - **Re-running the installer updates the websockets and activity services** where they're git checkouts (an install from the repository rather than a release), fast-forwarding them to their repository's branch; it left them as first cloned. A release's copy keeps its version, and a checkout changed by hand is kept, with a warning. Without it, such an install's websockets service would no longer start after this update, which removes raven, which its old code imported.
 - **A sponsored post's page opens once its campaign is live.** With pausing on (`feature_pause_ads`), the campaign list failed with an error as soon as a campaign went live, so its sponsor couldn't see, pause or end it.
