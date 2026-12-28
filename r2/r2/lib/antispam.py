@@ -308,9 +308,11 @@ def content_message(text, title=None, vault=None):
     return "\n\n".join(p.strip() for p in parts if p and p.strip())
 
 
-def check_content(user, text, kind, title=None, vault=None):
+def check_content(user, text, kind, title=None, vault=None,
+                  allow_links=False):
     """(allowed, reason) for a post, comment or message (kind: "link",
-    "comment" or "message"; vault: where a post goes)."""
+    "comment" or "message"; vault: where a post goes; allow_links: a link
+    is what's expected, as in a link post)."""
     c.cleantalk_request_id = None
     c.cleantalk_codes = None
     if not should_check_content(user):
@@ -324,6 +326,9 @@ def check_content(user, text, kind, title=None, vault=None):
                       sender_email=getattr(user, "email", "") or "",
                       sender_nickname=user.name,
                       message=content_message(text, title, vault),
+                      # (from CleanTalk's own client; its API docs leave it
+                      # out, so it may do nothing)
+                      allow_links=1 if allow_links else None,
                       post_info=json.dumps(post_info))
 
 

@@ -54,6 +54,10 @@ class TestContent(TipprTestCase):
         self.assertEqual((body["event_token_enabled"], body["event_token"]),
                          (1, "t"))
 
+    def test_links_are_expected_only_where_said(self):
+        self.assertNotIn("allow_links", self.sent()[0])
+        self.assertEqual(self.sent(allow_links=True)[0]["allow_links"], 1)
+
     def test_moderators_see_why(self):
         _, mark = self.sent(answer={"allow": 0, "id": "r1",
                                     "comment": "Forbidden.",

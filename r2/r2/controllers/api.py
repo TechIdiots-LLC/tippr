@@ -846,7 +846,7 @@ class ApiController(TipprController):
 
         spam_check = antispam.check_content(
             c.user, selftext if is_self else url, "link", title=cleaned_title,
-            vault=vault)
+            vault=vault, allow_links=not is_self)
 
         l = Link._submit(
             is_self=is_self,
