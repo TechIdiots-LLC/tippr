@@ -70,6 +70,14 @@ PROVIDERS = {
 CLEANTALK_URL = "https://moderate.cleantalk.org/api2.0"
 CLEANTALK_BOT_DETECTOR = "https://moderate.cleantalk.org/ct-bot-detector-wrapper.js"
 CLEANTALK_TOKEN_FIELD = "ct_bot_detector_event_token"
+# the request headers it's sent (all_headers): what a browser says about
+# itself, never cookies, authorization or anything else that lets someone in
+CLEANTALK_HEADERS = ("Accept", "Accept-Encoding", "Accept-Language",
+                     "Content-Type", "Origin", "Referer", "User-Agent",
+                     "X-Requested-With")
+# its codes for "nothing was checked": the account, not the member
+CLEANTALK_ACCOUNT_CODES = {"KEY_NOT_FOUND", "SERVICE_DISABLED",
+                           "TRIAL_EXPIRED"}
 
 # setting -> default (the ini can set any of them too)
 DEFAULTS = {
@@ -219,16 +227,22 @@ def bot_detector_html():
 
 
 def _sender():
+    token = request.POST.get(CLEANTALK_TOKEN_FIELD, "")
     return {
         "sender_ip": request.ip,
-        "event_token": request.POST.get(CLEANTALK_TOKEN_FIELD, ""),
-        "js_on": 1 if request.POST.get(CLEANTALK_TOKEN_FIELD) else 0,
+        "event_token": token,
+        # (without this CleanTalk doesn't go by the token)
+        "event_token_enabled": 1 if token else 0,
+        "js_on": 1 if token else 0,
         "submit_time": None,
         "agent": "tippr-%s" % os.environ.get("TIPPR_VERSION", "dev"),
         "sender_info": json.dumps({
             "REFFERRER": request.referer or "",
             "USER_AGENT": request.user_agent or "",
         }),
+        "all_headers": json.dumps({
+            name: request.headers[name] for name in CLEANTALK_HEADERS
+            if request.headers.get(name)}),
     }
 
 
@@ -250,14 +264,23 @@ def _cleantalk(method, **fields):
                       result.get("error_no"), result.get("error_message"))
         _record(method, "error", time.time() - started)
         return True, None
+    problem = CLEANTALK_ACCOUNT_CODES & set(
+        str(result.get("codes") or "").upper().split())
+    if problem:
+        g.log.warning("antispam: CleanTalk isn't checking (%s); allowing",
+                      ", ".join(sorted(problem)))
+        _record(method, "error", time.time() - started)
+        return True, None
     allowed = str(result.get("allow", 1)) == "1"
     seconds = time.time() - started
-    g.log.info("antispam: CleanTalk %s -> %s in %.2fs (%s)", method,
+    g.log.info("antispam: CleanTalk %s -> %s in %.2fs (%s) %s", method,
                "allow" if allowed else "spam", seconds,
-               result.get("comment", ""))
+               result.get("comment", ""), result.get("codes", ""))
     _record(method, "allow" if allowed else "spam", seconds)
     # the check's id, for feedback later (remember_check)
     c.cleantalk_request_id = result.get("id")
+    # why, in its codes ("DENIED BL"), for moderators (after_check)
+    c.cleantalk_codes = result.get("codes")
     return allowed, result.get("comment")
 
 
@@ -290,10 +313,26 @@ def should_check_content(user):
             user.comment_karma < g.live_config["captcha_exempt_comment_karma"])
 
 
-def check_content(user, text, kind, title=None):
+def content_message(text, title=None, vault=None):
+    """What CleanTalk reads: the title and where it's posted along with the
+    text. It judges the message alone, and a link post's text is only its
+    address, which looks like a link dropped in a contact form."""
+    parts = [title]
+    if vault is not None:
+        about = (getattr(vault, "title", "") or "").strip()
+        parts.append("Shared in the %s community%s" % (
+            vault.name, ": %s" % about if about else ""))
+    parts.append(text)
+    return "\n\n".join(p.strip() for p in parts if p and p.strip())
+
+
+def check_content(user, text, kind, title=None, vault=None,
+                  allow_links=False):
     """(allowed, reason) for a post, comment or message (kind: "link",
-    "comment" or "message")."""
+    "comment" or "message"; vault: where a post goes; allow_links: a link
+    is what's expected, as in a link post)."""
     c.cleantalk_request_id = None
+    c.cleantalk_codes = None
     if not should_check_content(user):
         return True, None
     post_info = {"comment_type": {"link": "general_post",
@@ -304,7 +343,10 @@ def check_content(user, text, kind, title=None):
     return _cleantalk("check_message",
                       sender_email=getattr(user, "email", "") or "",
                       sender_nickname=user.name,
-                      message=text or title or "",
+                      message=content_message(text, title, vault),
+                      # (from CleanTalk's own client; its API docs leave it
+                      # out, so it may do nothing)
+                      allow_links=1 if allow_links else None,
                       post_info=json.dumps(post_info))
 
 
@@ -325,7 +367,9 @@ def after_check(thing, allowed, reason):
         thing.cleantalk_spam = not allowed
         thing._commit()
     if not allowed:
-        mark_spam(thing, reason)
+        codes = getattr(c, "cleantalk_codes", None)
+        mark_spam(thing, " ".join(
+            part for part in (reason, codes and "[%s]" % codes) if part))
 
 
 def feedback(thing, spam):

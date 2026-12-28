@@ -63,13 +63,14 @@ makes moderators and staff turn two-factor on before their tools work.
 
 | Fetch | Guard |
 |---|---|
-| A member's link: previews, thumbnails, "suggest title" | public addresses only, redirects included (`r2/lib/safe_fetch.py`): no 127.0.0.1, LAN or cloud metadata address |
+| A member's link: previews, thumbnails, "suggest title", its text for the second look | public addresses only, redirects included (`r2/lib/safe_fetch.py`): no 127.0.0.1, LAN or cloud metadata address |
 | Feeds, model servers, payment providers, email, GitHub releases | none: an admin set the address |
 
 ## Language models
 
 The model servers an admin adds on `/admin/llm` are sent feed items,
-untrusted accounts' new posts and comments, reported posts and comments,
+untrusted accounts' new posts and comments, the pages linked by those
+CleanTalk held, reported posts and comments,
 and support tickets, and every prompt and answer is kept 30 days on
 `/admin/llm`. Use servers you run, as the page says.
 
@@ -80,6 +81,12 @@ allowed to do little:
   or none; the NSFW check can only mark an item NSFW.
 - The spam check only puts a post or comment in the spam queue, where
   moderators see it, or advises.
+- The second look at what CleanTalk held reads the page a stranger linked
+  to. Text the page hides is left out, the rest is marked off in the prompt
+  as something to judge, and the most a page that fools it gains is its post
+  let out: only in "act" mode, at most 2 per account ever, and still listed
+  on `/admin/queue` until a moderator decides. A page can still show the
+  site's fetcher something else than its visitors.
 - Report advice is shown to moderators; support help is a note and a
   draft reply for staff, never sent. Both are escaped when shown.
 - A call that fails is treated as no model.

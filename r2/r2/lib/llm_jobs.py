@@ -13,7 +13,8 @@
 # Copyright (c) 2026 TechIdiots LLC. All Rights Reserved.
 ###############################################################################
 """tippr-job-llm, every 5 minutes: the language model tasks that look at
-what members did (r2.lib.llm). Each does nothing while it has no server."""
+what members did (r2.lib.llm). Each does nothing while it has no server.
+It also tells the admins what waits for a moderator (r2.lib.mod_queue)."""
 
 from pylons import app_globals as g
 
@@ -26,6 +27,13 @@ def run():
     from r2.lib import llm
     with llm.time_limit(TIME_LIMIT_SECONDS):
         _run_tasks()
+    # after the second look, so its note is there when an admin comes (needs
+    # no model)
+    try:
+        from r2.lib import mod_queue
+        mod_queue.alert()
+    except Exception:
+        g.log.exception("llm_jobs: couldn't tell the admins what's waiting")
     try:
         llm.sweep()
     except Exception:
@@ -33,9 +41,10 @@ def run():
 
 
 def _run_tasks():
-    from r2.lib import (digest, modmail_help, report_advice, spam_check,
-                        support_help, vault_fit)
-    for name, job in (("spam", spam_check.run),
+    from r2.lib import (digest, modmail_help, report_advice, second_look,
+                        spam_check, support_help, vault_fit)
+    for name, job in (("second_look", second_look.run),
+                      ("spam", spam_check.run),
                       ("reports", report_advice.run),
                       ("support", support_help.run),
                       ("vault_fit", vault_fit.run),

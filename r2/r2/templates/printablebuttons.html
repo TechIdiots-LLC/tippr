@@ -349,6 +349,15 @@
 </ul>
 </%def>
 
+## a language model's second look, for moderators only (r2.lib.second_look)
+<%def name="llm_queue_note()">
+  %if thing.llm_queue_note:
+    <li class="llm-vault-note" title="${_('only moderators see this')}">
+      <em>${_("language model")}: ${thing.llm_queue_note}</em>
+    </li>
+  %endif
+</%def>
+
 <%def name="linkbuttons()">
   %if thing.show_comments:
     <li class="first">
@@ -426,6 +435,7 @@
   ${self.distinguish()}
   ${self.give_gold()}
   ${self.banbuttons()}
+  ${self.llm_queue_note()}
   ## a language model's note, for the vault's moderators only (r2.lib.vault_fit)
   %if thing.llm_vault_note:
     <li class="llm-vault-note" title="${_('only this vault\'s moderators see this')}">
@@ -570,6 +580,7 @@
     %endif
 
     ${self.banbuttons()}
+    ${self.llm_queue_note()}
     ${self.distinguish()}
     ${self.give_gold()}
     ${self.show_admin_context()}

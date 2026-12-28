@@ -70,7 +70,8 @@ class TestPolicy(CspTestCase):
         self.ads = True
         self.assertEqual(csp.script_sources(),
             ["'self'", "static.tippr.test", "https://challenges.cloudflare.com",
-             "https://moderate.cleantalk.org"] + csp.ADSENSE_SOURCES +
+             "https://moderate.cleantalk.org",
+             "https://fd.cleantalk.org"] + csp.ADSENSE_SOURCES +
             ["https://www.googletagmanager.com"])
 
     def test_a_captcha_and_what_it_loads(self):

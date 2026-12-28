@@ -130,14 +130,20 @@
     .live-config-log code { white-space: pre-wrap; word-break: break-all; }
 }
 
-// tabs with counts (/admin/support, /admin/apps)
-.admin-support, .admin-apps {
+// tabs with counts (/admin/support, /admin/apps, /admin/queue)
+.admin-support, .admin-apps, .admin-queue {
     .support-tabs { list-style: none; padding: 0; margin: 1em 0 0.5em; }
     .support-tabs li { display: inline-block; margin-right: 1em; }
     .support-tabs li.selected a { font-weight: bold; }
     .support-count { background: var(--tp-accent); color: var(--tp-on-accent);
                      border-radius: 8px; padding: 0 6px; margin-left: 3px;
                      font-size: 11px; }
+}
+
+// /admin/queue: its listing follows
+.admin-queue {
+    margin-bottom: 1.5em;
+    .support-categories a.selected { font-weight: bold; }
 }
 
 // /admin/support

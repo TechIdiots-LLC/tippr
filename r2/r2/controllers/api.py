@@ -845,7 +845,8 @@ class ApiController(TipprController):
         cleaned_title = cleaned_title.strip()
 
         spam_check = antispam.check_content(
-            c.user, selftext if is_self else url, "link", title=cleaned_title)
+            c.user, selftext if is_self else url, "link", title=cleaned_title,
+            vault=vault, allow_links=not is_self)
 
         l = Link._submit(
             is_self=is_self,
@@ -6221,6 +6222,22 @@ class ApiController(TipprController):
             llm.remove_server(server_id)
         g.log.info("llm_server: %s %s %s", c.user.name, do, server["url"])
         form.refresh()
+
+    @validatedForm(
+        VAdmin(),
+        VModhash(),
+        alert=VLength("alert", max_length=20, empty_error=None),
+    )
+    def POST_queue_alert(self, form, jquery, alert):
+        """What the admins are told is waiting for a moderator
+        (/admin/queue)."""
+        from r2.lib import mod_queue
+        if alert not in mod_queue.ALERTS:
+            form.set_text(".status", _("no such choice"))
+            return
+        mod_queue.save_alert(alert)
+        g.log.info("queue_alert: %s -> %s", c.user.name, alert)
+        form.set_text(".status", _("saved"))
 
     @validatedForm(
         VAdmin(),
