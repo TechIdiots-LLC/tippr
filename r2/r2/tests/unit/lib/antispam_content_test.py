@@ -17,6 +17,8 @@ class TestContent(TipprTestCase):
         ctx = SimpleNamespace()
         req = SimpleNamespace(
             ip="192.0.2.1", referer="", user_agent="x",
+            headers={"User-Agent": "x", "Cookie": "tippr_session=s",
+                     "Authorization": "bearer t"},
             POST={antispam.CLEANTALK_TOKEN_FIELD: token} if token else {})
         user = SimpleNamespace(name="newbie", email="a@example.invalid")
         reply = MagicMock()
@@ -57,6 +59,15 @@ class TestContent(TipprTestCase):
     def test_links_are_expected_only_where_said(self):
         self.assertNotIn("allow_links", self.sent()[0])
         self.assertEqual(self.sent(allow_links=True)[0]["allow_links"], 1)
+
+    def test_headers_without_what_signs_a_member_in(self):
+        self.assertEqual(json.loads(self.sent()[0]["all_headers"]),
+                         {"User-Agent": "x"})
+
+    def test_an_account_problem_isnt_the_members(self):
+        for codes in ("DENIED KEY_NOT_FOUND", "TRIAL_EXPIRED"):
+            _, mark = self.sent(answer={"allow": 0, "codes": codes})
+            self.assertFalse(mark.called)
 
     def test_moderators_see_why(self):
         _, mark = self.sent(answer={"allow": 0, "id": "r1",

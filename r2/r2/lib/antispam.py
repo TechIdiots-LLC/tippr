@@ -70,6 +70,14 @@ PROVIDERS = {
 CLEANTALK_URL = "https://moderate.cleantalk.org/api2.0"
 CLEANTALK_BOT_DETECTOR = "https://moderate.cleantalk.org/ct-bot-detector-wrapper.js"
 CLEANTALK_TOKEN_FIELD = "ct_bot_detector_event_token"
+# the request headers it's sent (all_headers): what a browser says about
+# itself, never cookies, authorization or anything else that lets someone in
+CLEANTALK_HEADERS = ("Accept", "Accept-Encoding", "Accept-Language",
+                     "Content-Type", "Origin", "Referer", "User-Agent",
+                     "X-Requested-With")
+# its codes for "nothing was checked": the account, not the member
+CLEANTALK_ACCOUNT_CODES = {"KEY_NOT_FOUND", "SERVICE_DISABLED",
+                           "TRIAL_EXPIRED"}
 
 # setting -> default (the ini can set any of them too)
 DEFAULTS = {
@@ -232,6 +240,9 @@ def _sender():
             "REFFERRER": request.referer or "",
             "USER_AGENT": request.user_agent or "",
         }),
+        "all_headers": json.dumps({
+            name: request.headers[name] for name in CLEANTALK_HEADERS
+            if request.headers.get(name)}),
     }
 
 
@@ -251,6 +262,13 @@ def _cleantalk(method, **fields):
     if result.get("error_message") or result.get("error_no"):
         g.log.warning("antispam: CleanTalk error %s: %s; allowing",
                       result.get("error_no"), result.get("error_message"))
+        _record(method, "error", time.time() - started)
+        return True, None
+    problem = CLEANTALK_ACCOUNT_CODES & set(
+        str(result.get("codes") or "").upper().split())
+    if problem:
+        g.log.warning("antispam: CleanTalk isn't checking (%s); allowing",
+                      ", ".join(sorted(problem)))
         _record(method, "error", time.time() - started)
         return True, None
     allowed = str(result.get("allow", 1)) == "1"

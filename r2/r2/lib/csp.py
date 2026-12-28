@@ -53,7 +53,9 @@ FLUSH_SECONDS = 30
 DEFAULT_SAMPLE = 0.1
 
 MODES = ("off", "report-only", "enforce")
-CLEANTALK_ORIGIN = "https://moderate.cleantalk.org"
+# its bot detector: a small script that adds the real one from fd.
+CLEANTALK_SOURCES = ["https://moderate.cleantalk.org",
+                     "https://fd.cleantalk.org"]
 GOOGLE_TAG_ORIGIN = "https://www.googletagmanager.com"
 # a captcha's widget script, and what it loads in turn
 CAPTCHA_SOURCES = {
@@ -98,7 +100,7 @@ def script_sources():
     spam = antispam.settings()
     sources += CAPTCHA_SOURCES.get(spam["captcha_provider"], [])
     if spam["cleantalk_enabled"]:
-        sources.append(CLEANTALK_ORIGIN)
+        sources += CLEANTALK_SOURCES
 
     if ad_settings.adsense_configured():
         sources += ADSENSE_SOURCES
