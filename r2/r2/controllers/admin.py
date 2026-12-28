@@ -103,10 +103,16 @@ class AdminToolController(TipprController):
         return AdminPage(content=AdminAntispam()).render()
 
     @base_listing
-    @validate(VAdmin(), view=nop("view"), own=nop("own"))
+    @validate(view=nop("view"), own=nop("own"))
     def GET_queue(self, view, own, num, after, reverse, count):
         """What waits for a moderator in every vault (r2.lib.mod_queue).
         own=no: only in vaults with no moderators of their own."""
+        if not c.user_is_admin:
+            # (the number by an admin's name and the message lead here with
+            # admin mode off too)
+            if c.user_is_loggedin and c.user.name in g.admins:
+                return self.redirect("/adminon?dest=/admin/queue")
+            return self.abort404()
         from r2.controllers.listingcontroller import ListingController
         from r2.lib import mod_queue
         from r2.lib.pages import PaneStack, UserText
