@@ -106,7 +106,7 @@ Unidecode==1.4.0
 urllib3==2.8.1
 vine==5.1.0
 waitress==3.0.2
-webauthn==3.0.1
+webauthn==3.1.0
 webencodings==0.6.1
 WebOb==1.8.11
 WebTest==3.0.7
