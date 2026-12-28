@@ -117,7 +117,7 @@ def to_check(things):
 def history(posts, vaults, url=None):
     """Lines on what else the account posted (posts: its other Links)."""
     if not posts:
-        return ["Its other posts: none, this is its first"]
+        return ["Its other posts: none"]
     lines = ["Its other posts, newest first:"]
     for p in posts:
         vault = vaults.get(p.vault_id)
