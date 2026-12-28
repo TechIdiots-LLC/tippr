@@ -49,6 +49,7 @@ MAX_KEPT_TEXT = 20000
 TASKS = {
     "feed_vaults": N_("check feed items: their vault, NSFW"),
     "spam": N_("second opinion on new members' posts and comments"),
+    "second_look": N_("a second look at what CleanTalk held as spam"),
     "reports": N_("advice on reported posts and comments"),
     "support": N_("draft replies to support tickets"),
     "feed_review": N_("review a feed: how much fits its vaults"),
@@ -58,11 +59,12 @@ TASKS = {
     "digest": N_("digests: daily for admins, weekly for moderators with something waiting"),
     "admin_help": N_("admin help: sum up an account, draft a vault's description"),
 }
-TASK_ORDER = ["feed_vaults", "same_story", "feed_review", "spam", "reports",
-              "vault_fit", "modmail", "support", "digest", "admin_help"]
+TASK_ORDER = ["feed_vaults", "same_story", "feed_review", "spam",
+              "second_look", "reports", "vault_fit", "modmail", "support", "digest", "admin_help"]
 # the tasks set here to only advise or to act (feeds choose their own)
 TASK_MODES = {
     "spam": ("advise", "act"),
+    "second_look": ("advise", "act"),
 }
 # what a task did with an answer (llm_calls.outcome) -> its name
 OUTCOMES = {
@@ -89,6 +91,11 @@ OUTCOMES = {
     "spam_marked": N_("spam: put in the spam queue"),
     "spam_advised": N_("spam, advice only"),
     "not_spam": N_("not spam"),
+    # second_look (r2.lib.second_look)
+    "looks_fine": N_("looks fine: note to moderators, still held"),
+    "let_out": N_("looks fine: let out of the spam queue"),
+    "stays_held": N_("stays in the spam queue"),
+    "dealt_with": N_("a moderator was first"),
     # reports (r2.lib.report_advice)
     "breaks_rule": N_("breaks a rule"),
     "no_rule": N_("breaks no rule"),

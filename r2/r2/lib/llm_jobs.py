@@ -33,9 +33,10 @@ def run():
 
 
 def _run_tasks():
-    from r2.lib import (digest, modmail_help, report_advice, spam_check,
-                        support_help, vault_fit)
-    for name, job in (("spam", spam_check.run),
+    from r2.lib import (digest, modmail_help, report_advice, second_look,
+                        spam_check, support_help, vault_fit)
+    for name, job in (("second_look", second_look.run),
+                      ("spam", spam_check.run),
                       ("reports", report_advice.run),
                       ("support", support_help.run),
                       ("vault_fit", vault_fit.run),

@@ -66,8 +66,15 @@ class PrintableButtons(Styled):
         show_approve = (thing.show_spam or show_ignore or
                         (is_link and approval_checkmark is None)) and not thing._deleted
 
+        # a language model's second look at what CleanTalk held, for
+        # moderators, until one decides (r2.lib.second_look)
+        llm_queue_note = (getattr(thing, "llm_queue_note", None)
+                          if thing.can_ban and not thing._deleted
+                          and not getattr(thing, "verdict", None) else None)
+
         Styled.__init__(self, style = style,
                         thing = thing,
+                        llm_queue_note = llm_queue_note,
                         fullname = thing._fullname,
                         can_ban = thing.can_ban and not thing._deleted,
                         show_spam = thing.show_spam,

@@ -185,6 +185,8 @@
             <small>${_("Each new ticket gets a note from the model once (tippr-job-llm), and \"ask the model\" on a ticket asks again: the category it seems to belong in, a summary and a draft reply. It never answers the member. Privacy and legal tickets are never sent to it.")}</small>
           %elif name == 'spam':
             <small>${_("Every 5 minutes, the last hour's posts and comments by untrusted accounts (as CleanTalk checks: below the captcha karma, not staff or feed bots), each once. Acting puts what it calls spam in the moderators' spam queue; approving it there brings it back.")}</small>
+          %elif name == 'second_look':
+            <small>${_("Every 5 minutes, what CleanTalk held in the last 7 days and no moderator has dealt with, each once: the model reads the linked page, the vault's description and rules and the account's other posts, and leaves moderators a note on whether it's what the title says, fits the vault, or is spam after all. Acting also lets out what looks fine, at most 2 per account and never when its page can't be read; it stays on /admin/queue until a moderator approves or removes it.")}</small>
           %endif
         </td>
       </tr>
