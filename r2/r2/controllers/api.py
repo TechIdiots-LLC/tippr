@@ -6225,6 +6225,22 @@ class ApiController(TipprController):
     @validatedForm(
         VAdmin(),
         VModhash(),
+        alert=VLength("alert", max_length=20, empty_error=None),
+    )
+    def POST_queue_alert(self, form, jquery, alert):
+        """What the admins are told is waiting for a moderator
+        (/admin/queue)."""
+        from r2.lib import mod_queue
+        if alert not in mod_queue.ALERTS:
+            form.set_text(".status", _("no such choice"))
+            return
+        mod_queue.save_alert(alert)
+        g.log.info("queue_alert: %s -> %s", c.user.name, alert)
+        form.set_text(".status", _("saved"))
+
+    @validatedForm(
+        VAdmin(),
+        VModhash(),
         task=VLength("task", max_length=40, empty_error=None),
         server_id=VLength("server_id", max_length=20, empty_error=None),
         mode=VOneOf("mode", (None, "", "advise", "act")),

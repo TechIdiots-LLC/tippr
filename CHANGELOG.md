@@ -3,6 +3,8 @@
 ## master
 ### ✨ Features and improvements
 - _...Add new stuff here..._
+- **A moderation queue for the whole site (/admin/queue).** Everything waiting for a moderator in every vault, on one page: held as spam by a filter, reported, or let out by the language model. Admins see how many wait beside their name on every page and get a message when something new is waiting, at most one an hour. The page sets whether that's for every vault, only those with no moderators of their own, or not at all.
+- **A language model's second look at what CleanTalk holds (/admin/llm).** CleanTalk judges a new member's link by its title and address; the model reads the page itself, the vault's description and rules and the account's other posts, and leaves moderators a note: whether the page is what the title says, fits the vault, or is spam all the same. Set to act, it also lets out what looks fine, at most 2 per account, and never when the page couldn't be read; those stay on /admin/queue until a moderator decides. Off until it's given a server.
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._

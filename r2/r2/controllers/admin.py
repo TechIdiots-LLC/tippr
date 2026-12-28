@@ -41,6 +41,7 @@ from r2.lib.pages import (
     AdminFeeds,
     AdminImages,
     AdminPrivacy,
+    AdminQueue,
     AdminLiveConfig,
     AdminLLM,
     AdminPostCleanup,
@@ -70,7 +71,7 @@ from r2.lib.validator import (
     validate,
 )
 
-from .tippr_base import TipprController
+from .tippr_base import TipprController, base_listing
 
 
 class AdminToolController(TipprController):
@@ -100,6 +101,40 @@ class AdminToolController(TipprController):
     @validate(VAdmin())
     def GET_antispam(self):
         return AdminPage(content=AdminAntispam()).render()
+
+    @base_listing
+    @validate(VAdmin(), view=nop("view"), own=nop("own"))
+    def GET_queue(self, view, own, num, after, reverse, count):
+        """What waits for a moderator in every vault (r2.lib.mod_queue).
+        own=no: only in vaults with no moderators of their own."""
+        from r2.controllers.listingcontroller import ListingController
+        from r2.lib import mod_queue
+        from r2.lib.pages import PaneStack, UserText
+        from r2.models import IDBuilder, LinkListing
+        if view not in mod_queue.VIEWS:
+            view = "waiting"
+        own = own == "no"
+        found = mod_queue.gather(own)
+        mod_queue.waiting_count(_update=True)
+        builder = IDBuilder([t._fullname for t in found[view]], num=num,
+                            after=after, reverse=reverse, count=count,
+                            skip=True, keep_fn=lambda x: not x._deleted,
+                            wrap=ListingController.builder_wrapper,
+                            spam_listing=True)
+        # (posts' and comments' "context" and vault, as on a profile page)
+        c.profilepage = True
+        listing = LinkListing(builder).listing()
+        for item in listing.things:
+            if hasattr(item, "body"):
+                item.child = None   # (no comment tree here)
+        panes = PaneStack([
+            AdminQueue(view, own, {k: len(v) for k, v in found.items()},
+                       bool(listing.things)),
+            # cloned for "reply"
+            UserText(item=None, display=False, cloneable=True, creating=True,
+                     post_form="comment"),
+            listing])
+        return AdminPage(content=panes).render()
 
     @validate(VAdmin())
     def GET_config(self):

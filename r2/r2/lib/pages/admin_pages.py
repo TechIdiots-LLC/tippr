@@ -40,6 +40,7 @@ from r2.lib.wrapped import Templated
 
 def admin_menu(**kwargs):
     buttons = [
+        NavButton(menu.mod_queue, "queue", vault_path=False),
         OffsiteButton("traffic", "/traffic"),
         NavButton(menu.awards, "awards", vault_path=False),
         NavButton(menu.errors, "errors", vault_path=False),

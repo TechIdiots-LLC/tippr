@@ -935,6 +935,14 @@ class Tippr(Templated):
                             (g.https_endpoint, quote(request.fullpath)),
                         target = "_self",
                     )]
+            # what waits for a moderator, for admins, admin mode on or off
+            if c.user.name in g.admins:
+                from r2.lib import mod_queue
+                waiting = mod_queue.waiting_count()
+                if waiting:
+                    buttons += [OffsiteButton(
+                        _("queue (%d)") % waiting, dest="/admin/queue",
+                        target="_self")]
             # the support queue, for employees given a part of it (admins
             # reach it from the admin bar)
             from r2.lib import support
@@ -4648,6 +4656,26 @@ class AdminAntispam(Templated):
             settings.get("cleantalk_auth_key"))
         self.flagged = cleantalk_scan.flagged_accounts()
         Templated.__init__(self)
+
+
+class AdminQueue(Templated):
+    """/admin/queue (r2.lib.mod_queue): what waits for a moderator in every
+    vault; the listing itself is beside it (GET_queue)."""
+    def __init__(self, view, own, counts, shown):
+        from r2.lib import mod_queue
+        self.view = view
+        self.own = own
+        self.views = [(name, mod_queue.VIEWS[name], counts[name])
+                      for name in mod_queue.VIEW_ORDER]
+        self.empty = not shown
+        self.alerts = mod_queue.ALERTS
+        self.alert = mod_queue.alert_setting()
+        Templated.__init__(self)
+
+    def link(self, view=None, own=None):
+        own = self.own if own is None else own
+        return "/admin/queue?view=%s%s" % (view or self.view,
+                                           "&own=no" if own else "")
 
 
 class AdminLLM(Templated):

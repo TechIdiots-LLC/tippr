@@ -114,6 +114,12 @@ def site_facts(now):
     except Exception:
         g.log.exception("digest: couldn't count the reports")
     try:
+        from r2.lib import mod_queue
+        lines.append("Posts and comments held as spam, waiting for a "
+                     "moderator: %d" % len(mod_queue.held()))
+    except Exception:
+        g.log.exception("digest: couldn't count what's held")
+    try:
         from r2.lib import feeds
         active = [f for f in feeds.all_feeds() if f["enabled"]]
         failing = [f for f in active if f["last_error"]]

@@ -1,0 +1,54 @@
+## The contents of this file are subject to the Common Public Attribution
+## License Version 1.0 (the "License"); you may not use this file except in
+## compliance with the License. You may obtain a copy of the License at
+## https://github.com/TechIdiots-LLC/tippr/blob/master/LICENSE.
+##
+## Software distributed under the License is distributed on an "AS IS" basis,
+## WITHOUT WARRANTY OF ANY KIND, either express or implied. See the License for
+## the specific language governing rights and limitations under the License.
+##
+## The Original Code is Tippr.
+##
+## The Initial Developer of the Original Code is TechIdiots LLC.
+## Copyright (c) 2026 TechIdiots LLC. All Rights Reserved.
+###############################################################################
+
+<div class="admin-queue">
+<h1>${_("moderation queue")}</h1>
+<p><small>${_("Posts and comments waiting for a moderator, in every vault: held as spam by a filter, reported, or let out by the language model without a moderator's word. Approving or removing one here takes it off, here and in its vault's own queue. The newest 1000 removed or reported posts, and as many comments, are looked through.")}</small></p>
+
+<ul class="support-tabs">
+  %for name, label, n in thing.views:
+    <li class="${'selected' if name == thing.view else ''}">
+      <a href="${thing.link(view=name)}">${_(label)}
+        %if n:
+          <span class="support-count">${n}</span>
+        %endif
+      </a>
+    </li>
+  %endfor
+</ul>
+
+<p class="support-categories">
+  ${_("vaults:")}
+  <a href="${thing.link(own=False)}" class="${'selected' if not thing.own else ''}">${_("all")}</a>
+  &#32;&middot;&#32;<a href="${thing.link(own=True)}" class="${'selected' if thing.own else ''}">${_("with no moderators of their own")}</a>
+</p>
+
+<form action="/api/queue_alert" method="post" class="pretty-form"
+      data-post="queue_alert">
+  <label for="queue-alert">${_("Tell the admins what's waiting:")}</label>
+  <select name="alert" id="queue-alert">
+    %for name, label in thing.alerts.items():
+      <option value="${name}" ${'selected' if name == thing.alert else ''}>${_(label)}</option>
+    %endfor
+  </select>
+  <button class="btn" type="submit">${_("save")}</button>
+  <span class="status"></span>
+  <br><small>${_("A number beside your name on every page, and a message when something new is waiting, at most one an hour.")}</small>
+</form>
+
+%if thing.empty:
+  <p>${_("Nothing is waiting.")}</p>
+%endif
+</div>
